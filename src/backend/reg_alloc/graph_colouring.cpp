@@ -272,6 +272,20 @@ void simplify(VariableGraph& graph, GraphAlloc& alloc)
 }
 
 
+// dtr_res select_colours(VariableGraph& graph, GraphAlloc& alloc)
+// {
+//     while(graph.to_colour_list)
+//     {
+//         auto& node = pop(graph.to_colour_list);
+
+//         // Look at all its adjacent nodes and figure out what colours are free
+
+//         // Finally allocate and colour this node.
+
+//         // If we cant colour the node mark it as a spill candidate.
+//     }
+// }
+
 // TODO:
 // - Coloring
 // - Make live range analysis spill aware. 
@@ -289,15 +303,24 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
         return;
     }
 
-    ProgramRange program = find_program_ranges(itl,func);
-    VariableGraph graph = make_variable_graph(func);
+    // First we need a flat view of the program.
+    // This only needs to be done once as all spill code will be inserted on odd boundaries
+    number_cfg(func);
 
-    build_interference_graph(graph,program);
-    calc_spill_costs(graph,alloc);
+    bool done = false;
 
-    simplify(graph,alloc);
+    while(!done)
+    {
+        ProgramRange program = find_program_ranges(itl,func);
+        VariableGraph graph = make_variable_graph(func);
 
-    // TODO: Actually attempt to colour it.
+        build_interference_graph(graph,program);
+        calc_spill_costs(graph,alloc);
 
-    assert(false);
+        simplify(graph,alloc);
+
+        // TODO: Actually attempt to colour it.
+
+        assert(false);
+    }
 }

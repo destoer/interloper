@@ -144,6 +144,11 @@ void optimise_func(Interloper& itl, Function& func)
         return;
     }
 
+    // do liveness analysis, this will be invalidated by the optimizer,
+    // and must be recomputed for the register allocator.
+    compute_var_live(itl,func);
+
+
     auto& start = func.emitter.program[0];
 
     // for now this is just peephole optimiser
@@ -181,7 +186,6 @@ Option<itl_error> optimise_ir(Interloper &itl)
         }
 
         optimise_func(itl,func);
-        destroy_liveness_info(func);
     }
 
     auto end = std::chrono::high_resolution_clock::now();

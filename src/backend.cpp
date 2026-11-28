@@ -51,10 +51,6 @@ Option<itl_error> func_graph_pass(Interloper& itl, Function& func)
     // connect up the cfg
     connect_flow_graph(func); 
 
-    // do liveness analysis
-    compute_var_live(itl,func);
-
-
     // now check a function exit is reachable from the entry block of the function
     // for a void func this should always be possible as everything should hit the bottom return
     // that does not have an early return.
