@@ -81,7 +81,7 @@ struct Reg
 
     // Registers that it has fixed interactions with
     // Attempt to allocate register into here to avoid shuffles.
-    u32 hint = 0;
+    u32 hint = REG_FREE;
 
     u32 flags = 0;
 

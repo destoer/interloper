@@ -116,7 +116,8 @@ struct VariableGraph
     LocalRegSet to_colour_set;
     Array<LocalSlot> to_colour_list;
 
-    Array<LocalSlot> potential_spill;
+    LocalRegSet to_spill_set;
+    Array<LocalSlot> to_spill_list;
 
     Array<u32> spill_cost;
     u32 spilled_registers = 0;
@@ -136,8 +137,24 @@ VariableGraph make_variable_graph(Function& func)
     }
 
     graph.to_colour_set = make_local_reg_set(func.local);
+    graph.to_spill_set = make_local_reg_set(func.local);
 
     return graph;
+}
+
+void clear_variable_graph(VariableGraph& graph)
+{
+    for(auto& node : graph.node)
+    {
+        clear_local_reg_set(node.adjacent_set);
+        clear_arr(node.adjacent_list);
+    }
+
+    clear_local_reg_set(graph.to_colour_set);
+    clear_arr(graph.to_colour_list);
+
+    clear_local_reg_set(graph.to_spill_set);
+    clear_arr(graph.to_spill_list);
 }
 
 void build_interference_graph(VariableGraph& graph, ProgramRange& program)
@@ -272,28 +289,57 @@ void simplify(VariableGraph& graph, GraphAlloc& alloc)
 }
 
 
-// dtr_res select_colours(VariableGraph& graph, GraphAlloc& alloc)
-// {
-//     while(graph.to_colour_list)
-//     {
-//         auto& node = pop(graph.to_colour_list);
+LocalRegisterFile make_local_reg_set(RegisterFile& file)
+{
+    LocalRegisterFile local;
+    local.free_set = file.free_set_full;
 
-//         // Look at all its adjacent nodes and figure out what colours are free
+    return local;
+}
 
-//         // Finally allocate and colour this node.
+bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
+{
+    while(graph.to_colour_list)
+    {
+        const auto slot = pop(graph.to_colour_list);
+        auto& ir_reg = reg_from_local(alloc.local,slot);
+        auto& file = get_register_file(alloc,ir_reg);
 
-//         // If we cant colour the node mark it as a spill candidate.
-//     }
-// }
+        LocalRegisterFile local = make_local_reg_set(file);
 
-// TODO:
-// - Coloring
-// - Make live range analysis spill aware. 
-// We require a fix for globals and for aliased variables so they can be tracked at proper ranges
-// for instance if we have
-// add x, y, z
-// spill x
-// Its range should die as soon as we see the spill 
+        auto& node = graph.node[slot.handle];
+
+        // Look at all its adjacent nodes deallocate any used colours
+        for(auto& adjacent_slot : node.adjacent_list)
+        {
+            const auto& adjacent = graph.node[adjacent_slot.handle];
+
+            if(adjacent.colour != REG_FREE && !contains(graph.to_spill_set,slot))
+            {
+                remove_reg(local,adjacent.colour);
+            }
+        }
+
+        // TODO: Deal with locked registers for IR setting.
+
+        // Finally allocate and colour this node.
+        // TODO: There is probably a more clever way of coloring this.
+        node.colour = alloc_reg(file,local,ir_reg.hint);
+
+        // If we cant colour the node mark it as one we need to spill.
+        if(node.colour == FFS_EMPTY)
+        {
+            node.colour = REG_FREE;
+
+            add(graph.to_spill_set,slot);
+            push_var(graph.to_spill_list,slot);
+        }
+    }
+
+    // If there is nothing left to colour we are good to go
+    return count(graph.to_spill_list) == 0;
+}
+
 
 void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
 {
@@ -303,24 +349,41 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
         return;
     }
 
-    // First we need a flat view of the program.
-    // This only needs to be done once as all spill code will be inserted on odd boundaries
+    // First we need a flat view of the program, so we can build variable ranges.
+    // This only needs to be done once as all spill code will be inserted on odd boundaries.
     number_cfg(func);
 
     bool done = false;
 
+    VariableGraph graph = make_variable_graph(func);
+
     while(!done)
     {
+        // Run liveness analysis and actually build the ranges
         ProgramRange program = find_program_ranges(itl,func);
-        VariableGraph graph = make_variable_graph(func);
+        
 
         build_interference_graph(graph,program);
         calc_spill_costs(graph,alloc);
 
         simplify(graph,alloc);
 
-        // TODO: Actually attempt to colour it.
+        done = select_colours(graph,alloc);
 
-        assert(false);
+        if(!done)
+        {
+            // We have items to spill so actually rattle through and spill them.
+            // TODO: We likely don't have to spill everything.
+            // NOTE: for now in this case we will just mark the ENTIRE function for stack allocation and move on.
+            assert(false);
+
+            // Now we have spilled rerun the entire process.
+            clear_variable_graph(graph);
+        }
     }
+
+    // TODO: Once this is done we have to actually assign the registers.
+    // For now we want to just push an allocation that exists for the entire range.
+    // as we are not allocating them separately
+    assert(false);
 }

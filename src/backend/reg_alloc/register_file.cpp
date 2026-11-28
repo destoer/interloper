@@ -140,8 +140,13 @@ u32 find_pref_register(u32 set, u32 pref)
 
 u32 find_free_register(u32 set, u32 used, u32 pref)
 {
-    // ATTEMPT passed pref first
-    u32 reg = find_pref_register(set,pref);
+    u32 reg = FFS_EMPTY;
+
+    if(pref != REG_FREE)
+    {
+        // ATTEMPT passed pref first
+        reg = find_pref_register(set,pref);
+    }
 
     if(reg == FFS_EMPTY)
     {
