@@ -1,6 +1,8 @@
 #include <ir.h>
 #include <reg_alloc.h>
 
+void log_reg(GraphAlloc& alloc, const String fmt_string, ...);
+
 void destroy_reg(Reg& ir_reg)
 {
     destroy_arr(ir_reg.global_alloc);
@@ -212,6 +214,22 @@ void print(const Reg& reg)
     {
         printf("global reg[%x,%x]: r%x\n",alloc.start,alloc.end,alloc.reg);
     }
+}
+
+lowered_reg_t find_allocation(GraphAlloc& alloc, const Reg& reg, OpcodeNode* node)
+{
+    const auto pc = node->value.pc;
+
+    for(const auto& alloc: reg.global_alloc)
+    {
+        if(in_range(pc,alloc.start,alloc.end))
+        {
+            return alloc.reg;
+        }
+    }
+
+    log_reg(alloc,"Could not find allocation for register %r\n",reg.reg_slot);
+    crash_and_burn("Cannot find allocation for register");
 }
 
 const char* spec_reg_name(spec_reg reg)

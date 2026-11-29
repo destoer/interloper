@@ -296,6 +296,11 @@ void allocate_registers(Interloper& itl,Function &func)
     auto alloc = make_graph_alloc(itl.print_reg_allocation,itl.stack_alloc,itl.debug,
         func.local,&itl.symbol_table,itl.arch);
 
+
+    // override with function stack alloc
+    alloc.stack_only = func.stack_alloc;
+
+
     log(alloc.print,"allocating registers for %s\n",func.name.buf);
 
     graph_allocate(alloc,itl,func);

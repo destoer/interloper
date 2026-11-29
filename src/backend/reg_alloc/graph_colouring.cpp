@@ -42,7 +42,8 @@ lowered_reg_t graph_allocate_var(GraphAlloc& alloc,Block& block,OpcodeNode* node
         return stack_allocate_and_rewrite_var(alloc,block,node,slot,arg_kind);
     }
 
-    assert(false);
+    const auto& reg = reg_from_slot(alloc,slot);
+    return find_allocation(alloc,reg,node);
 }
 
 
@@ -375,15 +376,24 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
             // We have items to spill so actually rattle through and spill them.
             // TODO: We likely don't have to spill everything.
             // NOTE: for now in this case we will just mark the ENTIRE function for stack allocation and move on.
-            assert(false);
+            func.stack_alloc = true;
 
             // Now we have spilled rerun the entire process.
             clear_variable_graph(graph);
+
+            return;
         }
     }
 
-    // TODO: Once this is done we have to actually assign the registers.
-    // For now we want to just push an allocation that exists for the entire range.
-    // as we are not allocating them separately
-    assert(false);
+    // Run through and assign the registers
+    for(const auto& node : graph.node)
+    {
+        if(node.colour != REG_FREE)
+        {
+            auto& reg = reg_from_local(alloc.local,node.slot);
+            // TODO: For now we are always allocating for the entire range.
+            RegAllocation alloc = {node.colour,0x0,0xffff'ffff};
+            push_var(reg.global_alloc,alloc);
+        }
+    }
 }

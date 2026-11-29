@@ -143,6 +143,8 @@ struct Function
     b32 from_generic = false;
 
     FuncCall call_info;
+
+    b32 stack_alloc = false;
 };
 
 using FuncOverloadTable = Array<Function*>;
