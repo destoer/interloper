@@ -88,9 +88,12 @@ void init_regs(GraphAlloc& alloc)
     }
 
     // add grps
-    add_reg(alloc.gpr.local,x86_reg::rax);
-    add_reg(alloc.gpr.local,x86_reg::rcx);
-    add_reg(alloc.gpr.local,x86_reg::rdx);
+
+    // Restrict register usage for fixed args
+    // add_reg(alloc.gpr.local,x86_reg::rax);
+    // add_reg(alloc.gpr.local,x86_reg::rcx);
+    // add_reg(alloc.gpr.local,x86_reg::rdx);
+
     add_reg(alloc.gpr.local,x86_reg::rbx);
 
     // Frame pointer is reserved in debug
@@ -99,8 +102,8 @@ void init_regs(GraphAlloc& alloc)
         add_reg(alloc.gpr.local,x86_reg::rbp);
     }
 
-    add_reg(alloc.gpr.local,x86_reg::rsi);
-    add_reg(alloc.gpr.local,x86_reg::rdi);
+    // add_reg(alloc.gpr.local,x86_reg::rsi);
+    // add_reg(alloc.gpr.local,x86_reg::rdi);
 
     add_reg(alloc.gpr.local,x86_reg::r8);
     add_reg(alloc.gpr.local,x86_reg::r9);
