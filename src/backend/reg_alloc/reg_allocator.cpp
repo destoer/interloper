@@ -302,7 +302,7 @@ void allocate_registers(Interloper& itl,Function &func)
     graph_allocate(alloc,itl,func);
 
     // override with function stack alloc
-    alloc.stack_only = func.stack_alloc;
+    alloc.stack_only |= func.stack_alloc;
 
     // Done after allocation pass to ensure these instructions are first!
     setup_passing_constraints(func);

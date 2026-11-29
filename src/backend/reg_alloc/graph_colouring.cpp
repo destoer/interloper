@@ -289,15 +289,6 @@ void simplify(VariableGraph& graph, GraphAlloc& alloc)
     }
 }
 
-
-LocalRegisterFile make_local_reg_set(RegisterFile& file)
-{
-    LocalRegisterFile local;
-    local.free_set = file.free_set_full;
-
-    return local;
-}
-
 bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
 {
     while(graph.to_colour_list)
@@ -306,7 +297,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
         auto& ir_reg = reg_from_local(alloc.local,slot);
         auto& file = get_register_file(alloc,ir_reg);
 
-        LocalRegisterFile local = make_local_reg_set(file);
+        LocalRegisterFile local = make_local_reg_file(file);
 
         auto& node = graph.node[slot.handle];
 
@@ -330,10 +321,16 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
         // If we cant colour the node mark it as one we need to spill.
         if(node.colour == FFS_EMPTY)
         {
+            log_reg(alloc,"%r is being spilled\n",RegSlot(node.slot));
             node.colour = REG_FREE;
 
             add(graph.to_spill_set,slot);
             push_var(graph.to_spill_list,slot);
+        }
+
+        else
+        {
+            log_reg(alloc,"%r allocated to %s\n",RegSlot(node.slot),reg_name(alloc.arch,node.colour));
         }
     }
 

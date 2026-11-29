@@ -176,6 +176,15 @@ u32 alloc_reg(RegisterFile& file, LocalRegisterFile& local, u32 pref)
     return reg;
 }
 
+
+LocalRegisterFile make_local_reg_file(RegisterFile& file)
+{
+    // TODO: Deal with locks
+    LocalRegisterFile local = {file.free_set_full, 0x0};
+
+    return local;
+}
+
 lowered_reg_t reload_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u32 reg,insertion_type type)
 {
     auto& ir_reg = reg_from_slot(alloc,slot);
