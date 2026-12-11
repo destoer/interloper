@@ -20,7 +20,21 @@ OpcodeNode* rewrite_x86_fixed_shift(GraphAlloc& alloc,Block& block, OpcodeNode* 
         return rewrite_x86_fixed_shift_stack(alloc,block,node);
     }
 
-    assert(false);
+    auto& fixed = node->value.x86_fixed;
+    const auto src = fixed.src.ir;
+    const auto dst = fixed.dst.ir;
+
+    // Allocate in src and dst
+    fixed.src.reg = graph_allocate_reg(alloc,block,node,src,reg_arg_kind::src);
+    fixed.dst.reg = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst_src);
+
+    // Copy src into rcx and rewrite.
+    const auto mov = make_mov_gpr_lowered_instr(x86_reg::rcx,fixed.src.reg);
+    insert_at(block.list,node,mov);
+    fixed.src.reg = x86_reg::rcx;
+
+    node->value.state = opcode_state::lowered;
+    
     return node->next;
 }
 
