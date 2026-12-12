@@ -82,7 +82,7 @@ Opcode make_lowered_arith_imm2_instr(lowered_reg_t dst, u64 imm, arith_bin_op ty
     instr.imm = imm;
     instr.type = type;
 
-    return Opcode(instr,opcode_state::lowered);
+    return {instr,opcode_state::lowered};
 }
 
 void emit_gpr_imm3(Interloper& itl, Function& func, RegSlot dst, RegSlot src, u64 imm, arith_bin_op type)

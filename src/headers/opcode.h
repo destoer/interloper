@@ -236,9 +236,9 @@ struct IrRegSpanStorage
 
 struct IrRegSpan
 {
-    Span<RegSlot> dst;
-    Span<RegSlot> src;
-    Span<RegSlot> dst_src;
+    std::span<RegSlot> dst;
+    std::span<RegSlot> src;
+    std::span<RegSlot> dst_src;
 };
 
 
@@ -255,34 +255,34 @@ struct ConstIrRegSpan
     ConstIrRegSpan()
     = default;
 
-    ConstSpan<RegSlot> dst;
-    ConstSpan<RegSlot> src;
-    ConstSpan<RegSlot> dst_src;
+    std::span<const RegSlot> dst{};
+    std::span<const RegSlot> src{};
+    std::span<const RegSlot> dst_src{};
 };
 
 IrRegSpan make_ir_reg_span(IrRegSpanStorage& storage)
 {
     IrRegSpan regs;
-    regs.dst = make_span(storage.dst,0,MAX_OPCODE_REGS);
-    regs.src = make_span(storage.src,0,MAX_OPCODE_REGS);
-    regs.dst_src = make_span(storage.dst_src,0,MAX_OPCODE_REGS);
+    regs.dst = {storage.dst,MAX_OPCODE_REGS};
+    regs.src = {storage.src,MAX_OPCODE_REGS};
+    regs.dst_src = {storage.dst_src,MAX_OPCODE_REGS};
 
     return regs;
 }
 
 struct LoweredRegSpanStorage
 {
-    lowered_reg_t src[MAX_OPCODE_REGS] = {};
-    lowered_reg_t dst[MAX_OPCODE_REGS] = {};
-    lowered_reg_t dst_src[MAX_OPCODE_REGS] = {};
+    std::array<lowered_reg_t,MAX_OPCODE_REGS> src;
+    std::array<lowered_reg_t,MAX_OPCODE_REGS> dst;
+    std::array<lowered_reg_t,MAX_OPCODE_REGS> dst_src;
 };
 
 
 struct LoweredRegSpan
 {
-    Span<lowered_reg_t> dst;
-    Span<lowered_reg_t> src;
-    Span<lowered_reg_t> dst_src; 
+    std::span<lowered_reg_t> dst;
+    std::span<lowered_reg_t> src;
+    std::span<lowered_reg_t> dst_src; 
 };
 
 LoweredRegSpan make_lowered_reg_span(LoweredRegSpanStorage& storage)
@@ -307,9 +307,9 @@ struct ConstLoweredRegSpan
     ConstLoweredRegSpan()
     = default;
 
-    ConstSpan<lowered_reg_t> dst;
-    ConstSpan<lowered_reg_t> src;
-    ConstSpan<lowered_reg_t> dst_src;
+    std::span<const lowered_reg_t> dst{};
+    std::span<const lowered_reg_t> src{};
+    std::span<const lowered_reg_t> dst_src{};
 };
 
 
@@ -1272,7 +1272,7 @@ enum class reg1_src_type
     push
 };
 
-const char* REG_ONE_SRC_NAMES[] = 
+const std::array<const char*> REG_ONE_SRC_NAMES = 
 {
     "push",
 };

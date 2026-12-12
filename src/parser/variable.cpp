@@ -252,7 +252,7 @@ ParserResult parse_struct_initializer(Parser &parser)
     return ast_struct_initializer(parser,type_info,list,struct_name); 
 }
 
-ParserResult declaration(Parser &parser, token_type terminator, b32 is_const_decl = false)
+Result<DeclNode*,ast_error> declaration(Parser &parser, token_type terminator, b32 is_const_decl = false)
 {
     // declaration
     // symbol ':' type ( ';' | '=' expression ';')
@@ -337,7 +337,7 @@ ParserResult declaration(Parser &parser, token_type terminator, b32 is_const_dec
         }
     }
 
-    return reinterpret_cast<AstNode*>(decl);
+    return decl;
 }
 
 ParserResult auto_decl(Parser &parser)

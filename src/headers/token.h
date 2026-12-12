@@ -141,15 +141,17 @@ enum class token_type
 
 struct TokInfo
 {
-    token_type type;
-    const char *name{};
-    s32 lbp{};
+    token_type type = token_type::eof;
+    const char *name = nullptr;
+    s32 lbp = -1;
     u32 size = 0;
 };
 
 static constexpr size_t TOKEN_SIZE = static_cast<size_t>(token_type::END)+1;
 
-static const TokInfo TOKEN_INFO[TOKEN_SIZE] = 
+// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers)
+// NOLINTNEXTLINE
+static constexpr TokInfo TOKEN_INFO[TOKEN_SIZE] = 
 {
     {.type=token_type::value,.name="value",.lbp=0},
     {.type=token_type::float_t,.name="float",.lbp=0},
@@ -287,6 +289,7 @@ static const TokInfo TOKEN_INFO[TOKEN_SIZE] =
 
     {.type=token_type::END,.name="end",.lbp=-1}
 };
+// NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
 inline const char *tok_name(token_type t)
 {

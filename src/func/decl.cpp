@@ -574,13 +574,13 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
     return option::none;
 }
 
-ConstSpan<SymSlot> sig_user_span(const FuncSig& sig)
+std::span<const SymSlot> sig_user_span(const FuncSig& sig)
 {
     const u32 user_arg_len = count(sig.args_sym) - (static_cast<u32>(sig.va_args) + sig.hidden_args);
     return make_const_span(sig.args_sym, sig.hidden_args, user_arg_len);    
 }
 
-ConstSpan<AstNode*> sig_any_span(const FuncSig& sig, const Array<AstNode*>& args)
+std::span<const AstNode*> sig_any_span(const FuncSig& sig, const Array<AstNode*>& args)
 {
     const u32 any_arg_len = count(sig.args_sym) - (static_cast<u32>(sig.va_args) + sig.hidden_args);
     return make_const_span(args, any_arg_len, count(args) - any_arg_len);      

@@ -146,7 +146,7 @@ Option<parse_error> type_alias(Interloper& itl, Parser &parser)
     return option::none;
 }
 
-Result<AliasNode*, parse_error> parse_alias_decl(Parser &parser)
+ParserResult parse_alias_decl(Parser &parser)
 {
     // type_alias literal '=' type ';'
     const auto token = next_token(parser);
@@ -236,7 +236,7 @@ Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
         {
             return decl_res.error();
         }
-        auto* forced_first = reinterpret_cast<DeclNode*>(*decl_res);
+        auto* forced_first = *decl_res;
         forced_first->flags |= FORCED_FIRST_FLAG;
         push_var(struct_node->members,forced_first);
     }
@@ -256,9 +256,7 @@ Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
             return decl_res.error();
         }
 
-        auto* decl = reinterpret_cast<DeclNode*>(*decl_res);
-
-        push_var(struct_node->members,decl);
+        push_var(struct_node->members,*decl_res);
     }
 
     // semi colon after decl is optional
@@ -299,7 +297,7 @@ Option<parse_error> enum_decl(Interloper& itl,Parser& parser, const ParsedAttr &
     return option::none;
 }
 
-Result<EnumNode*,parse_error> parse_enum_decl(Parser& parser,const ParsedAttr &attr)
+ParserResult parse_enum_decl(Parser& parser,const ParsedAttr &attr)
 {
     const auto name_tok = next_token(parser);
 
@@ -370,5 +368,5 @@ Result<EnumNode*,parse_error> parse_enum_decl(Parser& parser,const ParsedAttr &a
 
     // semi colon after decl is optional
     consume_match(parser,token_type::semi_colon);
-    return enum_node;
+    return reinterpret_cast<AstNode*>(enum_node);
 }

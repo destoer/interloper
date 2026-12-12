@@ -182,7 +182,7 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
                 return parser_error(parser,parse_error::invalid_terminator,paren,"unterminated function declaration!");
             }
 
-            FuncReturnVar var = {"",nullptr};
+            FuncReturnVar var = {.name="",.type=nullptr};
 
             const bool cur_named_return = match(parser,token_type::colon,1);
             if(named_return && !cur_named_return)
@@ -233,7 +233,7 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
     // single type
     else if(!match(parser,token_type::left_c_brace) && !match(parser,token_type::semi_colon))
     {
-        FuncReturnVar var = {"",nullptr};
+        FuncReturnVar var = {.name="",.type=nullptr};
 
         if(match(parser,token_type::colon,1))
         {
@@ -266,7 +266,7 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
         return_type->builtin = builtin_type::void_t;
         return_type->kind = type_node_kind::builtin;
 
-        const FuncReturnVar var = {"",return_type};
+        const FuncReturnVar var = {.name="",.type=return_type};
         push_var(f->return_type,var);
     }
 

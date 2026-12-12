@@ -251,19 +251,19 @@ void disass_branch_reg(const Opcode& opcode, const Disass& disass)
 
 
 template<typename type,op_group group>
-void disass_unary_reg2(const Opcode& opcode, const Disass& disass, const UnaryReg2<type,group>& unary, const char* names[])
+void disass_unary_reg2(const Opcode& opcode, const Disass& disass, const UnaryReg2<type,group>& unary, std::span<const char*> names)
 {
     print_disass(opcode,disass,"%s %r, %r\n",names[u32(unary.type)],unary.dst,unary.src);
 }
 
 template<typename type,op_group group>
-void disass_unary_reg1(const Opcode& opcode, const Disass& disass, const UnaryReg1<type,group>& unary, const char* names[])
+void disass_unary_reg1(const Opcode& opcode, const Disass& disass, const UnaryReg1<type,group>& unary, std::span<const char*> names)
 {
     print_disass(opcode,disass,"%s %r\n",names[u32(unary.type)],unary.dst);
 }
 
 template<typename type, const bool IS_LOAD, const bool IS_STRUCT,op_group group>
-void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<type,IS_LOAD,IS_STRUCT,group>& addr_op, const char* names[])
+void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<type,IS_LOAD,IS_STRUCT,group>& addr_op, std::span<const char*> names)
 {
     IrRegister base{};
     IrRegister index{};

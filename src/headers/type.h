@@ -62,7 +62,7 @@ enum class rtti_type_class
     enum_t,
 };
 
-static const char *TYPE_NAMES[BUILTIN_TYPE_SIZE] =
+static constexpr std::array<const char *,BUILTIN_TYPE_SIZE> TYPE_NAMES =
 {
     "u8",
     "u16",
@@ -105,7 +105,7 @@ struct BuiltinTypeInfo
 };
 
 
-extern const BuiltinTypeInfo builtin_type_info[BUILTIN_TYPE_SIZE];
+extern const std::array<BuiltinTypeInfo,BUILTIN_TYPE_SIZE> builtin_type_info;
 
 
 // is runtime but has an initial stack allocation
@@ -113,9 +113,9 @@ static constexpr u32 RUNTIME_SIZE = 0xffff'fff0;
 static constexpr u32 DEDUCE_SIZE = RUNTIME_SIZE + 1;
 
 
-inline int conv_builtin_type(builtin_type t)
+inline s32 conv_builtin_type(builtin_type t)
 {
-    return static_cast<int>(t);
+    return static_cast<s32>(t);
 }
 
 // First 3 same as first 3 in type_def_kind
@@ -131,7 +131,7 @@ enum class type_kind
 static constexpr u32 KIND_SIZE = 4;
 
 
-inline const char* TYPE_KIND_NAMES[KIND_SIZE] = 
+const std::array<const char*,KIND_SIZE> TYPE_KIND_NAMES = 
 {
     "enum",
     "struct",
@@ -177,7 +177,7 @@ struct NameSpace;
 
 static constexpr u32 CONSTRAINT_SIZE = 4;
 
-const char* CONSTRAINT_NAMES[CONSTRAINT_SIZE] =
+const std::array<const char*,CONSTRAINT_SIZE> CONSTRAINT_NAMES =
 {
     "Integer",
     "Real",
@@ -302,7 +302,7 @@ struct TypeDef
     TypeDecl decl;
 
     String filename;
-    type_def_kind kind;
+    type_def_kind kind = type_def_kind::struct_t;
     TopLevelDefinition type_def;
 
     TypeOverloadTable generic_overload;
@@ -329,7 +329,7 @@ enum class assign_type
 
 struct Type
 {
-    type_class kind;
+    type_class kind = type_class::builtin;
 
     // specifiers
     u32 flags = 0;
@@ -341,7 +341,7 @@ struct BuiltinType
 {
     Type type;
 
-    builtin_type builtin;
+    builtin_type builtin = builtin_type::void_t;
 };
 
 enum class pointer_type
@@ -355,21 +355,21 @@ struct PointerType
     Type type;
     Type* contained_type{};
 
-    pointer_type pointer_kind;
+    pointer_type pointer_kind = pointer_type::reference;
 };
 
 struct StructType
 {
     Type type;
 
-    u32 struct_idx{};
+    u32 struct_idx = 0;
 };
 
 struct EnumType
 {
     Type type;
 
-    u32 enum_idx{};
+    u32 enum_idx = 0;
 };
 
 
@@ -377,14 +377,14 @@ struct ArrayType
 {
     Type type;
 
-    Type* contained_type{};
+    Type* contained_type = nullptr;
 
     // RUNTIME_SIZE or current size!
-    u32 size{};
+    u32 size = 0;
 
     
     // size of indexing array
-    u32 sub_size{};
+    u32 sub_size = 0;
 };
 
 enum class array_member_access
@@ -410,7 +410,7 @@ struct TypeTrieNode
 
 struct RttiCache
 {
-    TypeTrieNode builtin_type_cache[BUILTIN_TYPE_SIZE];
+    std::array<TypeTrieNode,BUILTIN_TYPE_SIZE> builtin_type_cache;
     HashTable<u32,TypeTrieNode> enum_type_cache;
     HashTable<u32,TypeTrieNode> struct_type_cache;
 

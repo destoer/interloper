@@ -85,8 +85,8 @@ struct ArgPass
 {
     Array<RegSlot> args;
     u32 arg_clean = 0;
-    ConstSpan<u32> pass_as_reg;
-    ConstSpan<FixedArg> fixed_args;
+    std::span<const u32> pass_as_reg;
+    std::span<const FixedArg> fixed_args;
 };
 
 ArgPass make_arg_pass(const FuncSig& sig);
@@ -118,7 +118,7 @@ struct FuncCall
     };
 
     u32 flags = 0;
-    ConstSpan<Generic> generic;
+    std::span<const Generic> generic;
 };
 
 struct Function
@@ -170,6 +170,11 @@ struct GenericScopeGuard
             ctx.current_overload = ctx.overload[count(ctx.overload) - 1];
         }
     }
+
+    GenericScopeGuard(const GenericScopeGuard& other) = default;
+    GenericScopeGuard(GenericScopeGuard&& other) = default;
+    GenericScopeGuard& operator=(const GenericScopeGuard& other) = default;
+    GenericScopeGuard& operator=(GenericScopeGuard&& other) = default;
 
     GenericOverloadContext& ctx;
 };
@@ -232,7 +237,7 @@ enum class definition_type
 };
 
 
-inline const char* DEFINITION_TYPE_NAMES[] = 
+inline const std::array<char*> DEFINITION_TYPE_NAMES = 
 {
     "function",
     "variable",
@@ -292,6 +297,11 @@ struct [[nodiscard]] SymbolScopeGuard
     {
         destroy_scope(this->table);
     }
+
+    SymbolScopeGuard(const SymbolScopeGuard& other) = default;
+    SymbolScopeGuard(SymbolScopeGuard&& other) = default;
+    SymbolScopeGuard& operator=(const SymbolScopeGuard& other) = default;
+    SymbolScopeGuard& operator=(SymbolScopeGuard&& other) = default;
 
     SymbolTable& table;
 };

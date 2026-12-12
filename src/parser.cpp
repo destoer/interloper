@@ -121,7 +121,7 @@ builtin_type builtin_type_from_tok(const Token& tok)
 }
 
 
-TopLevelDefinition make_top_level_def(Parser& parser, const ConstSpan<Token>& tokens, const ParsedAttr& attr)
+TopLevelDefinition make_top_level_def(Parser& parser, std::span<const Token>& tokens, const ParsedAttr& attr)
 {
     TopLevelDefinition def;
     def.parsed = false;
@@ -133,7 +133,7 @@ TopLevelDefinition make_top_level_def(Parser& parser, const ConstSpan<Token>& to
     return def;
 }
 
-Result<ConstSpan<Token>,parse_error> scan_colon_stmt(Parser& parser, const String& type, const String& name, const ConstSpan<Token>& start_span)
+Result<std::span<const Token>,parse_error> scan_colon_stmt(Parser& parser, const String& type, const String& name, std::span<const Token>& start_span)
 {
     // Scan for function end
     for(u32 t = 0; t < start_span.size; t++)
@@ -157,7 +157,7 @@ Result<ConstSpan<Token>,parse_error> scan_colon_stmt(Parser& parser, const Strin
     return parser_error(parser,parse_error::malformed_stmt,start_span[0],"%s %s is not terminated by a ;",type.buf, name.buf);     
 }
 
-Result<ConstSpan<Token>,parse_error> scan_brace_stmt(Parser& parser, const String& type, const String& name, const ConstSpan<Token>& start_span)
+Result<std::span<const Token>,parse_error> scan_brace_stmt(Parser& parser, const String& type, const String& name, std::span<const Token> start_span)
 {
     s32 brace_depth = 0;
     const auto& start = start_span[0];
@@ -259,9 +259,9 @@ ParserResult parse_ret(Parser& parser, const Token& t)
     // Detect struct return
     if(count(ret_node->expr) == 1 && ret_node->expr[0]->type == ast_type::struct_initializer)
     {
-        auto initializer = (StructInitializerNode*)ret_node->expr[0];
+        auto initializer = reinterpret_cast<StructInitializerNode*>(ret_node->expr[0]);
         initializer->is_return = true;
-        return (AstNode*)initializer;
+        return reinterpret_cast<AstNode*>(initializer);
     }
 
 
@@ -320,7 +320,7 @@ ParserResult statement(Parser &parser)
 
         case token_type::constant_t:
         {
-            return declaration(parser,token_type::semi_colon,true);
+            return reinterpret_cast<AstNode*>(declaration(parser,token_type::semi_colon,true));
         }
 
         case token_type::symbol:
@@ -333,7 +333,7 @@ ParserResult statement(Parser &parser)
                 case token_type::colon:
                 {
                     prev_token(parser);
-                    return declaration(parser,token_type::semi_colon);    
+                    return reinterpret_cast<AstNode*>(declaration(parser,token_type::semi_colon));    
                 }
 
                 case token_type::decl:
@@ -891,9 +891,9 @@ Option<parse_error> parse_top_level_token(Interloper& itl, Parser& parser, FileQ
                 return decl_res.error();
             }
 
-            auto* decl = (DeclNode*)decl_res.value();
+            auto* decl = decl_res.value();
 
-            auto* const_decl = (GlobalDeclNode*)ast_global_decl(parser,decl,parser.ctx.cur_file,parser.ctx.cur_namespace,t);
+            auto* const_decl = ast_global_decl(parser,decl,parser.ctx.cur_file,parser.ctx.cur_namespace,t);
 
             push_var(itl.constant_decl,const_decl);
             break; 
@@ -908,9 +908,9 @@ Option<parse_error> parse_top_level_token(Interloper& itl, Parser& parser, FileQ
                 return decl_res.error();
             }
 
-            auto* decl = (DeclNode*)decl_res.value();
+            auto* decl = decl_res.value();
 
-            auto* global_decl = (GlobalDeclNode*)ast_global_decl(parser,decl,parser.ctx.cur_file,parser.ctx.cur_namespace,t);
+            auto* global_decl = ast_global_decl(parser,decl,parser.ctx.cur_file,parser.ctx.cur_namespace,t);
 
             push_var(itl.global_decl,global_decl);
             break; 
@@ -1052,7 +1052,7 @@ Option<parse_error> parse_type_def(Parser& parser, TypeDef* type_def)
                 return parse_res.error();
             }
 
-            type_def->decl.root = (AstNode*)parse_res.value();
+            type_def->decl.root = parse_res.value();
             break;
         }
         
@@ -1069,7 +1069,7 @@ Option<parse_error> parse_type_def(Parser& parser, TypeDef* type_def)
                 return parse_res.error();
             }
 
-            type_def->decl.root = (AstNode*)parse_res.value();
+            type_def->decl.root = parse_res.value();
             break;
         }
     }
@@ -1165,7 +1165,7 @@ void print_depth(u32 depth)
 void print_internal(Interloper& itl, const AstNode *root, int depth);
 
 template<typename T>
-void print_bin_oper(Interloper& itl, const ExprBinOperNode<T>* bin,ConstSpan<char*> NAMES, int depth)
+void print_bin_oper(Interloper& itl, const ExprBinOperNode<T>* bin,std::span<const char*> NAMES, int depth)
 {
     print_itl(itl,"%s %t",NAMES[u32(bin->oper)],bin->node.expr_type);
 

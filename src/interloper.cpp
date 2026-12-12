@@ -27,7 +27,7 @@ Option<itl_error> type_check_init_expr(Interloper& itl, Type* ltype, AstNode* ex
 const char* find_itl_install_dir()
 {
 
-    const char* local_paths[] = {"./interloper","./build/linux-debug/interloper","./build/linux-release/interloper"};
+    const std::array<char*> local_paths = {"./interloper","./build/linux-debug/interloper","./build/linux-release/interloper"};
 
     const char* itl_path = getenv("INTERLOPER_INSTALL_DIR");
     if(!itl_path)
@@ -196,7 +196,7 @@ void print_itl(Interloper& itl)
     for(u32 f = 0; f < count(itl.func_table.table); f++)
     {
         auto& func = itl.func_table.table[f];
-        print(itl, (AstNode*)func.root);    
+        print(itl, reinterpret_cast<AstNode*>(func.root));    
     }    
 }
 
@@ -249,7 +249,7 @@ Option<itl_error> compile(Interloper &itl,const String& initial_filename, const 
     itl.string_allocator = make_allocator(STRING_INITIAL_SIZE);
     itl.list_allocator = make_allocator(LIST_INITIAL_SIZE);
     itl.type_allocator = make_allocator(TYPE_INITIAL_SIZE);
-    itl.namespace_allocator = make_allocator(2 * 1024);
+    itl.namespace_allocator = make_allocator(2 * BYTES_IN_KB);
 
     itl.symbol_table.string_allocator = &itl.string_allocator;
     itl.symbol_table.namespace_allocator = &itl.namespace_allocator;

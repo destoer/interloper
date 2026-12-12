@@ -172,25 +172,25 @@ TypeResult check_known_cmp(Interloper& itl, CmpNode* cmp)
     {
         case comparison_op::lt: 
         {
-            cmp->node.known_value = sign? s64(left) < s64(right) : left < right;
+            cmp->node.known_value = sign? static_cast<s64>(left) < static_cast<s64>(right) : left < right;
             break;
         }
 
         case comparison_op::le: 
         {
-            cmp->node.known_value = sign? s64(left) <= s64(right) : left <= right;
+            cmp->node.known_value = sign? static_cast<s64>(left) <= static_cast<s64>(right) : left <= right;
             break;
         }
 
         case comparison_op::gt: 
         {
-            cmp->node.known_value = sign? s64(left) > s64(right) : left > right;
+            cmp->node.known_value = sign? static_cast<s64>(left) > static_cast<s64>(right) : left > right;
             break;
         }
 
         case comparison_op::ge: 
         {
-            cmp->node.known_value = sign? s64(left) >= s64(right) : left >= right;
+            cmp->node.known_value = sign? static_cast<s64>(left) >= static_cast<s64>(right) : left >= right;
             break;
         }
 

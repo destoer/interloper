@@ -306,7 +306,7 @@ enum class type_operator
     sizeof_data_t,
 };
 
-static const char* TYPE_OPER_NAMES[] =
+static const std::array<const char*> TYPE_OPER_NAMES =
 {
     "sizeof_type",
     "sizeof_data"
@@ -1145,7 +1145,7 @@ StructNode *ast_struct(Parser& parser,const String &name, const String& filename
     return struct_node;
 }  
 
-AstNode *ast_global_decl(Parser& parser,DeclNode* decl_node, const String& filename,NameSpace* name_space, const Token& token)
+GlobalDeclNode *ast_global_decl(Parser& parser,DeclNode* decl_node, const String& filename,NameSpace* name_space, const Token& token)
 {
     GlobalDeclNode* global_node = alloc_node<GlobalDeclNode>(parser,ast_type::global_decl,token);
 
@@ -1153,7 +1153,7 @@ AstNode *ast_global_decl(Parser& parser,DeclNode* decl_node, const String& filen
     global_node->name_space = name_space;
     global_node->decl = decl_node;
 
-    return reinterpret_cast<AstNode*>(global_node);
+    return global_node;
 }
 
 DeclNode* ast_decl(Parser& parser, const String& name,TypeNode* type, b32 is_const, const Token& token)

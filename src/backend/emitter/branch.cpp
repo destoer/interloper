@@ -33,7 +33,7 @@ ConstIrRegSpan branch_cmp_imm_reg_span(const BranchCmpImm&  branch, IrRegSpan& s
 
 Opcode make_branch_cmp(RegSlot v1, RegSlot v2, LabelSlot label, cmp_sign_op type)
 {
-    BranchCmp cmp;
+    BranchCmp cmp{};
     cmp.v1.ir = v1;
     cmp.v2.ir = v2;
     cmp.label = label;
@@ -44,7 +44,7 @@ Opcode make_branch_cmp(RegSlot v1, RegSlot v2, LabelSlot label, cmp_sign_op type
 
 Opcode make_branch_cmp_imm(RegSlot src, u64 imm, LabelSlot label, cmp_sign_op type)
 {
-    BranchCmpImm cmp;
+    BranchCmpImm cmp{};
     cmp.src.ir = src;
     cmp.imm = imm;
     cmp.label = label;
@@ -56,7 +56,7 @@ Opcode make_branch_cmp_imm(RegSlot src, u64 imm, LabelSlot label, cmp_sign_op ty
 
 Opcode make_branch_cond(RegSlot src, LabelSlot label, branch_cond_type type)
 {   
-    BranchCond cond;
+    BranchCond cond{};
     cond.type = type;
     cond.src.ir = src;
     cond.label = label;
@@ -67,7 +67,7 @@ Opcode make_branch_cond(RegSlot src, LabelSlot label, branch_cond_type type)
 
 Opcode make_branch_label(branch_type type, LabelSlot label)
 {   
-    return Opcode(BranchLabel {type,label},opcode_state::ir);
+    return Opcode(BranchLabel {.type=type,.label=label},opcode_state::ir);
 }
 
 void emit_branch_reg(Interloper& itl, Function& func, branch_type type, RegSlot src)

@@ -9,7 +9,7 @@ void store_ptr(Interloper &itl,Function& func,RegSlot src_slot,RegSlot ptr,u32 o
 void compile_move(Interloper &itl, Function &func, const TypedReg& dst, const TypedReg& src);
 
 // NOTE: This only handles gpr sized returns, and does not handle hidden args
-void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, const ConstSpan<TypedReg>& regs, RegSlot dst_slot)
+void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, std::span<const TypedReg> regs, RegSlot dst_slot)
 {
     const auto user_args = sig_user_span(func_call.sig);
 
@@ -75,7 +75,7 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
     unlock_reg_set(itl,func,func_call.sig.locked_regs);
 }
 
-void call_intrin_func_no_return(Interloper& itl, Function& func, const Function& func_call, const ConstSpan<TypedReg>& regs)
+void call_intrin_func_no_return(Interloper& itl, Function& func, const Function& func_call, std::span<const TypedReg>& regs)
 {
     call_intrin_func(itl,func,func_call,regs,spec_reg::null);
 }

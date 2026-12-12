@@ -1,7 +1,7 @@
 #include <lexer.h>
 
 
-void print_tokens(const ConstSpan<Token> &tokens)
+void print_tokens(std::span<const Token> &tokens)
 {
     for(const auto& token : tokens)
     {

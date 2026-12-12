@@ -6,6 +6,8 @@ namespace x86
 // https://wiki.osdev.org/X86_Instruction_Encoding
 
 
+//NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers)
+
 // base rex
 static constexpr u8 REX = 0x40;
 
@@ -1194,8 +1196,8 @@ void emit_load_store(AsmEmitter& emitter, const Opcode& opcode, const T& addr_op
         index = x86_reg(raw_index);
     }
     
-    s64 offset = s64(addr_op.addr.offset);
-    const s64 scale = s64(addr_op.addr.scale);
+    s64 offset = static_cast<s64>(addr_op.addr.offset);
+    const s64 scale = static_cast<s64>(addr_op.addr.scale);
 
     const bool is_data_sect = (addr == static_cast<u32>(spec_reg::const_seg) || addr == static_cast<u32>(spec_reg::global_seg));
 
@@ -1533,7 +1535,7 @@ void emit_arith_imm2(AsmEmitter& emitter, const ArithImm2& arith)
         case arith_bin_op::sub_t: sub_imm(emitter,dst,imm); break;
         case arith_bin_op::xor_t: xor_imm(emitter,dst,imm); break;
         case arith_bin_op::and_t: and_imm(emitter,dst,imm); break;
-        default: panic_lowered(ARITH_BIN_NAMES[u32(arith.type)]);
+        default: panic_lowered(ARITH_BIN_NAMES[static_cast<u32>(arith.type)]);
     }
 }
 
@@ -1546,7 +1548,7 @@ void emit_arith_imm3(AsmEmitter& emitter, const ArithImm3& arith)
     switch(arith.type)
     {
         case arith_bin_op::add_t: add_imm(emitter,dst,src,imm); break;
-        default: panic_lowered(ARITH_BIN_NAMES[u32(arith.type)]);
+        default: panic_lowered(ARITH_BIN_NAMES[static_cast<u32>(arith.type)]);
     }
 }
 
@@ -1628,7 +1630,7 @@ void emit_arith_gpr2(AsmEmitter& emitter, const ArithGpr2& arith)
         case arith_bin_op::or_t: bitwise_or(emitter,dst,src); break;
         case arith_bin_op::and_t: bitwise_and(emitter,dst,src); break;
         
-        default: panic_lowered(ARITH_BIN_NAMES[u32(arith.type)]);
+        default: panic_lowered(ARITH_BIN_NAMES[static_cast<u32>(arith.type)]);
     }
 }
 
@@ -1642,7 +1644,7 @@ void emit_arith_gpr3(AsmEmitter& emitter, const ArithGpr3& arith)
     switch(arith.type)
     {
         case arith_bin_op::add_t: add(emitter,dst,v1,v2); break;
-        default: panic_lowered(ARITH_BIN_NAMES[u32(arith.type)]);
+        default: panic_lowered(ARITH_BIN_NAMES[static_cast<u32>(arith.type)]);
     }
 }
 
@@ -1925,5 +1927,7 @@ void emit_asm(Interloper& itl)
         emit_func(itl,*func);
     }
 }
+
+//NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
 }

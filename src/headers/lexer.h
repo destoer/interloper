@@ -25,7 +25,7 @@ struct ParserContext
     
     // what is our current token?
     u32 tok_idx = 0;
-    ConstSpan<Token> tokens;
+    std::span<const Token> tokens;
 
     // error handling
     u32 error_count = 0;
