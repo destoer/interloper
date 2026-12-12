@@ -275,7 +275,7 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
     {
         case ast_type::symbol:
         {
-            auto* sym_node = (SymbolNode*)assign->left;
+            auto* sym_node = reinterpret_cast<SymbolNode*>(assign->left);
             const auto slot = sym_node->slot.reg;
             auto& reg = reg_from_slot(itl,func,slot);
 
@@ -294,7 +294,7 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
 
         case ast_type::deref:
         {
-            auto* deref = (DerefNode*)assign->left;
+            auto* deref = reinterpret_cast<DerefNode*>(assign->left);
             const auto src = compile_oper(itl,func,assign->right);
             auto ptr = compile_oper(itl,func,deref->expr);
 
@@ -307,13 +307,13 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
         case ast_type::struct_access:
         {
             const auto src = compile_oper(itl,func,assign->right);
-            write_struct(itl,func,src,(StructAccessNode*)assign->left);
+            write_struct(itl,func,src,reinterpret_cast<StructAccessNode*>(assign->left));
             break;
         }
 
         case ast_type::index:
         {
-            const auto dst = index_arr(itl,func,(IndexNode*)assign->left);
+            const auto dst = index_arr(itl,func,reinterpret_cast<IndexNode*>(assign->left));
             const auto src = compile_oper(itl,func,assign->right);
 
             do_addr_store(itl,func,src,dst);
@@ -418,7 +418,7 @@ void compile_globals(Interloper& itl)
 
     for(GlobalDeclNode* decl_node : itl.global_decl)
     {
-        compile_decl(itl,func,(AstNode*)decl_node->decl);
+        compile_decl(itl,func,reinterpret_cast<AstNode*>(decl_node->decl));
     }
 }
 

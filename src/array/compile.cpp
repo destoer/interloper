@@ -336,7 +336,7 @@ TypedAddr index_arr(Interloper& itl, Function& func, IndexNode* index)
         {
             const auto ptr_slot = load_arr_data(itl,func,array);
             const auto pointer_addr = make_pointer_addr(ptr_slot,0);
-            return compile_array_index(itl,func,index,(ArrayType*)array.type,pointer_addr);
+            return compile_array_index(itl,func,index,reinterpret_cast<ArrayType*>(array.type),pointer_addr);
         }
     }
 

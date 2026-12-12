@@ -656,7 +656,7 @@ static const std::array<ArithBinInfo,ARITH_BIN_TYPE_SIZE> ARITH_BIN_INFO =
     {.flags=ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::or_t,.unsigned_form=arith_bin_op::or_t}
 };
 
-static const std::array<char*,ARITH_BIN_TYPE_SIZE> ARITH_BIN_NAMES =
+static const std::array<const char*,ARITH_BIN_TYPE_SIZE> ARITH_BIN_NAMES =
 {
     "+",
     "-",
@@ -717,7 +717,7 @@ enum class op_group
     x86_fixed,
 };
 
-const char* OP_GROUP_NAMES[] =
+static constexpr std::array OP_GROUP_NAMES[] =
 {
     "implicit",
     "branch_label",
@@ -801,6 +801,8 @@ enum class directive_operand_type
 
 struct DirectiveOperand
 {
+    DirectiveOperand() = default;
+
     union 
     {
         f64 decimal;
@@ -839,7 +841,7 @@ enum class directive_type
     spill_func_bounds
 };
 
-static const char* DIRECTIVE_NAMES[] = 
+static constexpr std::array DIRECTIVE_NAMES = 
 {
     "push_arg",
     "push_float_arg",
@@ -865,8 +867,8 @@ static const char* DIRECTIVE_NAMES[] =
 
 struct Directive
 {
-    directive_type type;
-    DirectiveOperand operand[3];
+    directive_type type{};
+    std::array<DirectiveOperand,MAX_OPCODE_REGS> operand;
     u32 size = 0;
 };
 
@@ -878,7 +880,7 @@ enum class implicit_type
     leave
 };
 
-static const char* IMPLICIT_NAMES[] = 
+static constexpr std::array IMPLICIT_NAMES = 
 {
     "syscall",
     "ret",
@@ -899,7 +901,7 @@ enum class branch_type
     branch,
 };
 
-static const char* BRANCH_NAMES[] = 
+static constexpr std::array BRANCH_NAMES = 
 {
     "call",
     "b",
@@ -945,7 +947,7 @@ enum class branch_cond_type
     nez,
 };
 
-static const char* BRANCH_COND_NAMES[] =
+static constexpr std::array BRANCH_COND_NAMES =
 {
     "beqz",
     "bnez"
@@ -999,7 +1001,7 @@ enum class load_type
     lf,
 };
 
-const char* LOAD_NAMES[] =
+static constexpr std::array LOAD_NAMES =
 {
     "lb",
     "lh",
@@ -1013,7 +1015,7 @@ const char* LOAD_NAMES[] =
     "lf",
 };
 
-const char* LOAD_STRUCT_NAMES[] =
+static constexpr std::array LOAD_STRUCT_NAMES =
 {
     "load_struct_u8",
     "load_struct_u16",
@@ -1037,7 +1039,7 @@ enum class store_type
     sf,
 };
 
-const char* STORE_NAMES[] = 
+const std::array STORE_NAMES = 
 {
     "sb",
     "sh",
@@ -1048,7 +1050,7 @@ const char* STORE_NAMES[] =
 };
 
 
-const char* STORE_STRUCT_NAMES[] =
+const std::array STORE_STRUCT_NAMES =
 {
     "store_struct_u8",
     "store_struct_u16",
@@ -1059,12 +1061,12 @@ const char* STORE_STRUCT_NAMES[] =
 };
 
 
-static const char* LEA_NAME[] =
+static constexpr std::array LEA_NAME =
 {
     "lea"
 };
 
-static const char* ADDROF_NAME[] =
+static constexpr std::array ADDROF_NAME = 
 {
     "addrof"
 };
@@ -1088,7 +1090,7 @@ using AddrOf = AddrOpcode<take_addr_type,true,true,op_group::addrof>;
 template<typename op_type, op_group group>
 struct ImmThree
 {
-    op_type type;
+    op_type type{};
 
     IrRegister dst{};
     IrRegister src{};
@@ -1100,7 +1102,7 @@ struct ImmThree
 template<typename op_type, op_group group>
 struct ImmTwoDst
 {
-    op_type type;
+    op_type type{};
     IrRegister dst{};
 
     u64 imm = 0;
@@ -1111,14 +1113,14 @@ enum class imm_two_src
     cmp_flags_imm
 };
 
-static const char* IMM_TWO_SRC_NAMES[] =
+static constexpr std::array IMM_TWO_SRC_NAMES =
 {
     "cmp_flags_imm",
 };
 
 struct ImmTwoSrc
 {
-    imm_two_src type;
+    imm_two_src type{};
     IrRegister src{};
 
     u64 imm = 0;
@@ -1155,7 +1157,7 @@ enum class x86_fixed_type
 	smod,
 };
 
-const char* X86_FIXED_NAMES[] = 
+static constexpr std::array X86_FIXED_NAMES = 
 {
 	"lsl_x86",
 	"asr_x86",
@@ -1173,7 +1175,7 @@ enum class reg_two_src
     test
 };
 
-static const char* REG_TWO_SRC_NAMES[] = 
+static constexpr std::array REG_TWO_SRC_NAMES = 
 {
     "cmp_flags",
     "cmp_flags_float",
@@ -1218,7 +1220,7 @@ enum class unary_reg2_op
     cvt_fi
 };
 
-static const char* UNARY_REG_TWO_NAMES[] =
+static constexpr std::array UNARY_REG_TWO_NAMES = 
 {
     "mov",
     "movf",
@@ -1232,7 +1234,7 @@ enum class unary_reg1_op
     bitwise_not,
 };
 
-static const char* UNARY_REG_ONE_NAMES[] = 
+static constexpr std::array UNARY_REG_ONE_NAMES =
 {
     "not",
 };
@@ -1244,7 +1246,7 @@ enum class sign_extend_op
     sxw
 };
 
-const char* SIGN_EXTEND_NAMES[] =
+static constexpr std::array SIGN_EXTEND_NAMES = 
 {
     "sxb",
     "sxh",
@@ -1272,7 +1274,7 @@ enum class reg1_src_type
     push
 };
 
-const std::array<const char*> REG_ONE_SRC_NAMES = 
+static constexpr std::array REG_ONE_SRC_NAMES = 
 {
     "push",
 };
@@ -1288,7 +1290,7 @@ enum class reg1_dst_type
     pop
 };
 
-const char* REG_ONE_DST_NAMES[] =
+static constexpr std::array REG_ONE_DST_NAMES = 
 {
     "pop"
 };
@@ -1317,7 +1319,7 @@ struct Opcode
 {
     op_group group = op_group::directive;
 
-    Opcode(const Directive& value,opcode_state state) : , directive(value), state(state) {}
+    Opcode(const Directive& value,opcode_state state) : directive(value), state(state) {}
     Opcode(const BranchLabel& value,opcode_state state) : group(op_group::branch_label), branch_label(value), state(state) {}
     Opcode(const BranchCond& value,opcode_state state) : group(op_group::branch_cond), branch_cond(value), state(state) {}
     Opcode(const BranchCmp& value, opcode_state state) : group(op_group::branch_cmp), branch_cmp(value), state(state) {}

@@ -88,10 +88,9 @@ void ir_mem_equal(Interloper& itl, Function& func, AddrSlot v1_addr, AddrSlot v2
     const TypedReg v2 = {.slot=collapse_struct_addr_oper(itl,func,v2_addr),.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
     const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
 
-    static constexpr u32 REGS_SIZE = 3;
-    const TypedReg regs[REGS_SIZE] = {v1,v2,imm};    
+    const std::array regs = {v1,v2,imm};    
 
-    call_intrin_func(itl,func,*itl.mem_equal,make_const_span(regs,0,REGS_SIZE),dst_slot);
+    call_intrin_func(itl,func,*itl.mem_equal,regs,dst_slot);
 }
 
 void ir_array_equal(Interloper& itl, Function& func, TypedReg v1, TypedReg v2, RegSlot dst_slot)
@@ -101,9 +100,8 @@ void ir_array_equal(Interloper& itl, Function& func, TypedReg v1, TypedReg v2, R
     // Already bytes we can just pass this directly with no conversion
     if(size == sizeof(u8))
     {
-        static constexpr u32 REGS_SIZE = 2;
-        const TypedReg regs[REGS_SIZE] = {v1,v2};    
-        call_intrin_func(itl,func,*itl.array_equal,make_const_span(regs,0,REGS_SIZE),dst_slot);
+        const std::array regs = {v1,v2};    
+        call_intrin_func(itl,func,*itl.array_equal,regs,dst_slot);
         return;
     }
 
@@ -114,10 +112,9 @@ void ir_array_equal(Interloper& itl, Function& func, TypedReg v1, TypedReg v2, R
     recast_array(itl,func,reinterpret_cast<ArrayType*>(itl.const_byte_type),v1,v1_bytes.slot);
     recast_array(itl,func,reinterpret_cast<ArrayType*>(itl.const_byte_type),v2,v2_bytes.slot);
 
-    static constexpr u32 REGS_SIZE = 2;
-    const TypedReg regs[REGS_SIZE] = {v1_bytes,v2_bytes};    
+    const std::array TypedReg regs = {v1_bytes,v2_bytes};    
 
-    call_intrin_func(itl,func,*itl.array_equal,make_const_span(regs,0,REGS_SIZE),dst_slot);
+    call_intrin_func(itl,func,*itl.array_equal,regs,dst_slot);
 }
 
 
@@ -152,10 +149,10 @@ void ir_memcpy(Interloper&itl, Function& func, AddrSlot dst_addr, AddrSlot src_a
     const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
     const TypedReg src = {.slot=src_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
     const TypedReg dst = {.slot=dst_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    static constexpr u32 REGS_SIZE = 3;
-    const TypedReg regs[REGS_SIZE] = {dst,src,imm};    
 
-    call_intrin_func_no_return(itl,func,*itl.memcpy,make_const_span(regs,0,REGS_SIZE));
+    const std::array regs = {dst,src,imm};    
+
+    call_intrin_func_no_return(itl,func,*itl.memcpy,regs);
 }
 
 
@@ -183,10 +180,9 @@ void ir_zero(Interloper&itl, Function& func, RegSlot dst_ptr, u32 size)
     const RegSlot imm_slot = mov_imm_res(itl,func,size);
     const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
     const TypedReg dst = {.slot=dst_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    static constexpr u32 REGS_SIZE = 2;
-    const TypedReg regs[REGS_SIZE] = {dst,imm};
+    const std::array regs = {dst,imm};
     
-    call_intrin_func_no_return(itl,func,*itl.zero_mem,make_const_span(regs,0,REGS_SIZE));
+    call_intrin_func_no_return(itl,func,*itl.zero_mem,regs);
 }
 
 

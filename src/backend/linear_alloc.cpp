@@ -2,7 +2,7 @@
 
 struct LinearRange
 {
-    u32 start = 0xffff'ffff;
+    u32 start = U32_MAX;
     u32 end = 0;
     LocalSlot slot = {INVALID_HANDLE};
     u32 global_reg = REG_FREE;
@@ -492,7 +492,7 @@ void acquire_local_reg(LinearAlloc& alloc, Reg& ir_reg, RegisterFile& regs,Block
 
         if(candidate.cur_local_uses >= count(candidate.local_uses))
         {
-            furthest_use = 0xffff'ffff;
+            furthest_use = U32_MAX;
             reg = slot;
         }
 
@@ -517,12 +517,12 @@ void acquire_local_reg(LinearAlloc& alloc, Reg& ir_reg, RegisterFile& regs,Block
 void reset_all_regs(LinearAlloc& alloc)
 {
     // All regs free (though this does not imply they are usable)
-    alloc.gpr.free_set = 0xffff'ffff;
-    alloc.fpr.free_set = 0xffff'ffff;
+    alloc.gpr.free_set = U32_MAX;
+    alloc.fpr.free_set = U32_MAX;
 
     // reg is locked until added
-    alloc.gpr.locked_set = 0xffff'ffff;
-    alloc.fpr.locked_set = 0xffff'ffff;
+    alloc.gpr.locked_set = U32_MAX;
+    alloc.fpr.locked_set = U32_MAX;
 }
 
 void reset_stack_only_registers(LinearAlloc& alloc)
@@ -599,7 +599,7 @@ static_assert(MACHINE_REG_SIZE == 32);
 
 struct ActiveReg
 {
-    LinearRange arr[MACHINE_REG_SIZE];
+    std::array<LinearRange,MACHINE_REG_SIZE> arr;
     u32 size = 0;
 };
 

@@ -91,7 +91,7 @@ Result<Array<AstNode*>,parse_error> parse_generic_args(Parser& parser, const Gen
                 return res.error();
             }
 
-            arg = (AstNode*)res.value();
+            arg = reinterpret_cast<AstNode*>(res.value());
 
             if(!match(parser,token_type::logical_gt))
             {

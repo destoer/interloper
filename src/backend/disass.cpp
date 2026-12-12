@@ -342,13 +342,13 @@ void disass_branch_cmp_flag(const Opcode& opcode, const Disass& disass)
 }
 
 template<typename type,op_group group>
-void disass_reg3(const Opcode& opcode, const Disass& disass,const RegThree<type,group>& reg, const char* names[])
+void disass_reg3(const Opcode& opcode, const Disass& disass,const RegThree<type,group>& reg, std::span<const char*> names)
 {
     print_disass(opcode,disass,"%s %r, %r, %r\n",names[u32(reg.type)],reg.dst,reg.v1,reg.v2);
 }
 
 template<typename type,op_group group>
-void disass_reg2_dst(const Opcode& opcode, const Disass& disass,const RegTwoDst<type,group>& reg, const char* names[])
+void disass_reg2_dst(const Opcode& opcode, const Disass& disass,const RegTwoDst<type,group>& reg, std::span<const char*> names)
 {
     print_disass(opcode,disass,"%s %r, %r\n",names[u32(reg.type)],reg.dst,reg.src);
 }
@@ -369,13 +369,13 @@ void disass_reg1_dst(const Opcode& opcode, const Disass& disass,const RegOneDst&
 }
 
 template<typename type,op_group group>
-void disass_imm3(const Opcode& opcode, const Disass& disass,const ImmThree<type,group>& imm, const char* names[])
+void disass_imm3(const Opcode& opcode, const Disass& disass,const ImmThree<type,group>& imm, std::span<const char*> names)
 {
     print_disass(opcode,disass,"%s %r, %r, %x\n",names[u32(imm.type)],imm.dst,imm.src,imm.imm);
 }
 
 template<typename type,op_group group>
-void disass_imm2_dst(const Opcode& opcode, const Disass& disass,const ImmTwoDst<type,group>& imm, const char* names[])
+void disass_imm2_dst(const Opcode& opcode, const Disass& disass,const ImmTwoDst<type,group>& imm, std::span<const char*> names)
 {
     print_disass(opcode,disass,"%s %r, %x\n",names[u32(imm.type)],imm.dst,imm.imm);
 }

@@ -450,7 +450,7 @@ void add_hidden_return(Interloper& itl, RegTable* local, FuncSig& sig, const Str
 Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* name_space,FuncSig& sig,const FuncNode& node, func_sig_kind kind)
 {
     // about to move to a different context
-    const auto context_guard = switch_context(itl,node.filename,name_space,(AstNode*)&node);
+    const auto context_guard = switch_context(itl,node.filename,name_space,reinterpret_cast<AstNode*>(&node));
     const auto generic_guard = switch_generic_context(itl,node.generic);
     sig.attribute = node.attr;
 
@@ -459,7 +459,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
     // NOTE: void return's will have a void type
     if(count(node.return_type) == 1)
     {
-        itl.ctx.expr = (AstNode*)node.return_type[0].type;
+        itl.ctx.expr = reinterpret_cast<AstNode*>(node.return_type[0].type);
         auto type_res = get_complete_type(itl,node.return_type[0].type);
         if(!type_res)
         {
@@ -481,7 +481,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
     {
         for(u32 a = 0; a < count(node.return_type); a++)
         {
-            itl.ctx.expr = (AstNode*)node.return_type[a].type;
+            itl.ctx.expr = reinterpret_cast<AstNode*>(node.return_type[a].type);
             auto type_res = get_complete_type(itl,node.return_type[a].type);
             if(!type_res)
             {
@@ -504,7 +504,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
     for(u32 i = 0; i < count(decl); i++)
     {
         const auto a = decl[i];
-        itl.ctx.expr = (AstNode*)a;
+        itl.ctx.expr = reinterpret_cast<AstNode*>(a);
 
         const auto name = a->sym.name;
         if(contains(name_to_arg,name))

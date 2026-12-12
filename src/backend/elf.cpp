@@ -10,6 +10,9 @@ struct ElfFunc
     u32 size;
 };
 
+static constexpr u32 PAGE_SIZE = 4096;
+
+
 
 struct ElfAllocSection
 {
@@ -106,7 +109,8 @@ void setup_header(Elf& elf)
     header.e_shentsize = sizeof(Elf64_Shdr);
 
     // setup ident
-    header.e_ident[EI_MAG0] = 0x7f;
+    // NOLINTNEXTLINE
+    header.e_ident[EI_MAG0] = 0x7f; 
     header.e_ident[EI_MAG1] = 'E';
     header.e_ident[EI_MAG2] = 'L';
     header.e_ident[EI_MAG3] = 'F';
@@ -222,6 +226,7 @@ void setup_alloc_section(Elf& elf,ElfAllocSection& section, const String& name,c
 
     section_header.sh_type = SHT_PROGBITS;
     section_header.sh_flags = shf_flags;
+    // NOLINTNEXTLINE
     section_header.sh_addralign = 16;
 
     // setup program header
@@ -229,9 +234,9 @@ void setup_alloc_section(Elf& elf,ElfAllocSection& section, const String& name,c
 
     memset(&program_header,0,sizeof(program_header));
 
-    // load, align to 4096 byte page, read | execute
+    // load,  read | execute on page
     program_header.p_type = PT_LOAD;
-    program_header.p_align = 4096;
+    program_header.p_align = PAGE_SIZE;
     program_header.p_flags = program_flags;
 
     section.program_idx = add_program_header(elf);   
@@ -259,9 +264,9 @@ void setup_global(Interloper& itl,Elf& elf)
 
     memset(&program_header,0,sizeof(program_header));
 
-    // load, align to 4096 byte page, read | execute
+    // load, read | execute on page
     program_header.p_type = PT_LOAD;
-    program_header.p_align = 4096;
+    program_header.p_align = PAGE_SIZE;
     program_header.p_flags = PF_R | PF_W;
     
     program_header.p_memsz = itl.global_alloc.size;
@@ -296,7 +301,7 @@ void setup_symtab(Elf& elf)
 
     header.sh_entsize = sizeof(Elf64_Sym);
 
-    header.sh_addralign = 8;
+    header.sh_addralign = GPR_SIZE;
 
     // link to the sym table we are going to use
     header.sh_link = elf.symtab_string_table.section_idx;

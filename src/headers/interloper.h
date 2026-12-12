@@ -245,7 +245,7 @@ inline u32 log2(u32 idx)
     return std::bit_width(idx) - 1;      
 }
 
-inline bool is_pow2(s32 x)
+inline bool is_pow2(u64 x)
 {
     return (x & (x - 1)) == 0 && x != 0;
 }

@@ -58,7 +58,7 @@ enum class ast_type
 
 struct AstNode
 {
-    ast_type type;
+    ast_type type{};
     u32 idx{};
 
     Type* expr_type = nullptr;
@@ -105,7 +105,7 @@ struct AstInfo
     COMPILE_STMT_FPTR compile_stmt = nullptr;
 };
 
-extern const AstInfo AST_INFO[];
+extern const std::array<AstInfo> AST_INFO;
 
 
 // Subtype expr bin oper
@@ -126,7 +126,7 @@ using BooleanLogicNode = ExprBinOperNode<boolean_logic_op>;
 struct ArithUnaryNode
 {
     AstNode node;
-    arith_unary_op oper;
+    arith_unary_op oper{};
     AstNode* expr = nullptr;
 };
 
@@ -146,7 +146,7 @@ struct BuiltinAccessNode
 {
     AstNode node;
 
-    builtin_type type;
+    builtin_type type = builtin_type::void_t;
     String field;
 };
 
@@ -173,7 +173,7 @@ enum class compound_type
     arr_fixed_size,
 };
 
-static const char* COMPOUND_TYPE_NAMES[] =
+static constexpr std::array<const char*> COMPOUND_TYPE_NAMES =
 {
     "nullable ptr",
     "ptr",
@@ -184,7 +184,7 @@ static const char* COMPOUND_TYPE_NAMES[] =
 
 struct CompoundType
 { 
-    compound_type type;
+    compound_type type = compound_type::ptr;
     // ^ on arr_fixed_sized
     AstNode* array_size = nullptr;
 };
@@ -315,7 +315,7 @@ static const std::array<const char*> TYPE_OPER_NAMES =
 struct TypeOperatorNode
 {
     AstNode node;
-    type_operator oper;
+    type_operator oper = type_operator::sizeof_type_t;
     TypeNode* type = nullptr;
 };
 
@@ -793,6 +793,12 @@ struct ParserContextScopeGuard
         parser.ctx = pop(parser.saved_ctx);
     }
 
+    ParserContextScopeGuard(const ParserContextScopeGuard& other) = default;
+    ParserContextScopeGuard(ParserContextScopeGuard&& other) = default;
+    ParserContextScopeGuard& operator=(const ParserContextScopeGuard& other) = default;
+    ParserContextScopeGuard& operator=(ParserContextScopeGuard&& other) = default;
+
+
     Parser& parser;
 };
 
@@ -827,10 +833,10 @@ void add_ast_pointer(Parser& parser, void* pointer);
 template<typename T>
 T* alloc_node(Parser& parser,ast_type type, const Token& token)
 {
-    auto* node = (AstNode*)allocate(parser.alloc->ast_allocator,sizeof(T));
+    auto* node = reinterpret_cast<AstNode*>(allocate(parser.alloc->ast_allocator,sizeof(T)));
 
     // default init the actual type
-    T* ret_node = (T*)node;
+    auto* ret_node = reinterpret_cast<T*>(node);
     *ret_node = {};
 
     node->type = type;
@@ -858,7 +864,7 @@ ParserResult ast_expr_oper_bin(Parser& parser, T oper, ParserResult left_res, Pa
     arith_node->left = *left_res;
     arith_node->right = *right_res;
 
-    return (AstNode*)arith_node;
+    return reinterpret_cast<AstNode*>(arith_node);
 }
 
 
@@ -915,7 +921,7 @@ ParserResult ast_expr_bin(Parser& parser, ParserResult left_res, ParserResult ri
     bin_node->left = *left_res;
     bin_node->right = *right_res;
 
-    return (AstNode*)bin_node;    
+    return reinterpret_cast<AstNode*>(bin_node);    
 }
 
 
@@ -1025,7 +1031,7 @@ AstNode* ast_unary(Parser& parser, AstNode* expr, const Token& token)
     UnaryNode<type>* unary = alloc_node<UnaryNode<type>>(parser,type,token);
     unary->expr = expr;
 
-    return (AstNode*)unary;
+    return reinterpret_cast<AstNode*>(unary);
 }
 
 

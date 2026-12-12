@@ -604,7 +604,7 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
     auto* addr = reinterpret_cast<AddrOfNode*>(expr);
     if(addr->expr->type == ast_type::struct_access)
     {
-        auto* access = (StructAccessNode*)addr->expr;
+        auto* access = reinterpret_cast<StructAccessNode*>(addr->expr);
         access->flags |= STRUCT_TAKE_ADDR_FLAG;
     }
 
@@ -625,7 +625,7 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
     {
         if(addr->expr->type == ast_type::symbol)
         {
-            auto* sym_node = (SymbolNode*)addr->expr;
+            auto* sym_node = reinterpret_cast<SymbolNode*>(addr->expr);
             // Taken directly on a function name just return the type
             if(sym_node->func)
             {

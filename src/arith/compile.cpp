@@ -259,6 +259,7 @@ void compile_arith_unary(Interloper& itl, Function& func, AstNode* expr, RegSlot
 void emit_integer_compare(Interloper& itl, Function& func, comparison_op type, bool sign, RegSlot dst, RegSlot left, RegSlot right)
 {
     // 0 is unsigned, 1 is signed
+    // NOLINTNEXTLINE
     static constexpr cmp_sign_op COMPARISON_OPCODE[2][CMP_SIGN_OP_SIZE] = 
     {
         {cmp_sign_op::ult,cmp_sign_op::ule,cmp_sign_op::ugt,cmp_sign_op::uge,
@@ -346,7 +347,7 @@ void compile_boolean_logic_op(Interloper& itl,Function &func,BooleanLogicNode* l
 
     if(logic->left->type == ast_type::boolean_logic)
     {
-        auto* logic_left = (BooleanLogicNode*)logic->left;
+        auto* logic_left = reinterpret_cast<BooleanLogicNode*>(logic->left);
 
         if(logic_left->oper == logic->oper)
         {

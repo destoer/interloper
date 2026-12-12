@@ -25,6 +25,7 @@ BlockSlot new_block(ArenaAllocator* list_allocator,Function& func,LabelSlot labe
 
 String label_name(SymbolTable& table,u32 slot)
 {
+    // NOLINTNEXTLINE
     char name[40];
     const u32 len = sprintf(name,"L%d",slot);
 
@@ -420,7 +421,7 @@ void handle_src_regs(Function& func, Block& block, std::span<const RegSlot> src_
 }
 
 
-void handle_dst_regs(Function& func, Block& block, std::span<const RegSlot>& dst_span)
+void handle_dst_regs(Function& func, Block& block, const std::span<const RegSlot>& dst_span)
 {
     for(const auto& dst : dst_span)
     {

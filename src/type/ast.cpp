@@ -429,7 +429,7 @@ Option<itl_error> type_check_globals(Interloper& itl)
 
     for(GlobalDeclNode* decl_node : itl.global_decl)
     {
-        auto context_guard = switch_context(itl,decl_node->filename,decl_node->name_space,(AstNode*)decl_node);
+        auto context_guard = switch_context(itl,decl_node->filename,decl_node->name_space,reinterpret_cast<AstNode*>(decl_node));
         const auto decl_err = type_check_decl(itl,nullptr,decl_node->decl);
         if(decl_err)
         {

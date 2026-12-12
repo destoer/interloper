@@ -1632,7 +1632,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
             for(DeclNode* member : struct_node->members)
             {
-                print_internal(itl,(AstNode*)member, depth + 1);
+                print_internal(itl,reinterpret_cast<AstNode*>(member), depth + 1);
             }
 
             break;
@@ -1906,7 +1906,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
                 print_itl(itl,"%D Args", depth + 1);
                 for(DeclNode* decl : func->args)
                 {
-                    print_internal(itl,(AstNode*)decl, depth + 2);
+                    print_internal(itl,reinterpret_cast<AstNode*>(decl), depth + 2);
                 }
             }
 
@@ -1919,13 +1919,13 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
                 {
                     if(!var.name)
                     {
-                        print_internal(itl,(AstNode*)var.type, depth + 2);
+                        print_internal(itl,reinterpret_cast<AstNode*>(var.type), depth + 2);
                     }
 
                     else
                     {
                         print_itl(itl,"%D%S",depth,var.name);
-                        print_internal(itl,(AstNode*)var.type, depth + 3);
+                        print_internal(itl,reinterpret_cast<AstNode*>(var.type), depth + 3);
                     }
                 }
             }

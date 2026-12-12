@@ -1,7 +1,6 @@
-static constexpr store_type STORE_TYPE[] = {store_type::sb,store_type::sh,store_type::sw,store_type::sd};
-
-static constexpr load_type UNSIGNED_LOAD_TYPE[] = {load_type::lb,load_type::lh,load_type::lw,load_type::ld};
-static constexpr load_type SIGNED_LOAD_TYPE[] = {load_type::lsb,load_type::lsh,load_type::lsw,load_type::ld};
+static constexpr std::array STORE_TYPE = {store_type::sb,store_type::sh,store_type::sw,store_type::sd};
+static constexpr std::array UNSIGNED_LOAD_TYPE = {load_type::lb,load_type::lh,load_type::lw,load_type::ld};
+static constexpr std::array SIGNED_LOAD_TYPE = {load_type::lsb,load_type::lsh,load_type::lsw,load_type::ld};
 
 
 Addr make_addr(RegSlot base, u32 offset)
