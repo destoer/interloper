@@ -4,7 +4,8 @@ Checks:          'clang-diagnostic-*,clang-analyzer-*,cppcoreguidelines-*,modern
     -cppcoreguidelines-pro-type-vararg, -cppcoreguidelines-no-malloc, -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
     -cppcoreguidelines-owning-memory, -cppcoreguidelines-pro-type-reinterpret-cast, -cppcoreguidelines-pro-type-union-access,
     -cppcoreguidelines-prefer-member-initializer, -cppcoreguidelines-avoid-const-or-ref-data-members,
-    -cppcoreguidelines-pro-bounds-constant-array-index'
+    -cppcoreguidelines-pro-bounds-constant-array-index, -cppcoreguidelines-avoid-goto'
+    
 WarningsAsErrors: '*'
 HeaderFilterRegex: '.*'
 FormatStyle:     google

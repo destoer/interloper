@@ -6,7 +6,7 @@ FuncNode* copy_ast_func(Interloper& itl, FuncNode* function);
 template<typename T>
 T* alloc_node_copy(Interloper& itl, T* src)
 {
-    T* copy = (T*)allocate(itl.parser_alloc.ast_allocator,sizeof(T));
+    auto* copy = reinterpret_cast<T*>(allocate(itl.parser_alloc.ast_allocator,sizeof(T)));
     *copy = {};
     copy->node = src->node;
 
@@ -27,7 +27,7 @@ void copy_ast_array(Interloper& itl, Array<T>& copy, const Array<T>& src)
     copy = {};
     for(auto arg : src)
     {
-        push_var(copy,(T)copy_ast(itl,(AstNode*)arg));
+        push_var(copy,reinterpret_cast<T>(copy_ast(itl,reinterpret_cast<AstNode*>(arg))));
     }
 
     add_copy_data_pointer(itl,&copy.data);
@@ -90,7 +90,7 @@ IfStmt copy_ast_if_stmt(Interloper& itl, const IfStmt& stmt)
     IfStmt out;
     out.expr = copy_ast(itl,stmt.expr);
 
-    out.block = (AstBlock*)allocate(itl.parser_alloc.ast_allocator,sizeof(AstBlock));
+    out.block = reinterpret_cast<AstBlock*>(allocate(itl.parser_alloc.ast_allocator,sizeof(AstBlock)));
     *out.block = copy_ast_block(itl,*stmt.block);
     add_copy_data_pointer(itl,&out.block->statement.data);
 
@@ -273,7 +273,7 @@ TypeOperatorNode* copy_type_operator(Interloper& itl, TypeOperatorNode* type_ope
 
 AstNode* copy_ast_plain(Interloper& itl, AstNode* node)
 {
-    auto* copy = (AstNode*)allocate(itl.parser_alloc.ast_allocator,sizeof(AstNode));
+    auto* copy = reinterpret_cast<AstNode*>(allocate(itl.parser_alloc.ast_allocator,sizeof(AstNode)));
     *copy = *node;
 
     return copy;
@@ -303,14 +303,6 @@ StructAccessNode* copy_ast_struct_access(Interloper& itl, StructAccessNode* acce
     return copy;
 }
 
-    AstNode node;
-
-    String name;
-    String filename;
-    Array<DeclNode*> members;
-
-    Array<Generic> generic;
-    u32 attr_flags = 0;
 
 StructNode* copy_ast_struct(Interloper& itl, StructNode* struct_node)
 {
@@ -398,22 +390,22 @@ AstNode* copy_ast(Interloper& itl, AstNode* node)
 
         case ast_type::comparison:
         {
-            return (AstNode*)copy_ast_expr_bin_oper_node(itl,reinterpret_cast<CmpNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_expr_bin_oper_node(itl,reinterpret_cast<CmpNode*>(node)));
         }
 
         case ast_type::boolean_logic:
         {
-            return (AstNode*)copy_ast_expr_bin_oper_node(itl,reinterpret_cast<BooleanLogicNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_expr_bin_oper_node(itl,reinterpret_cast<BooleanLogicNode*>(node)));
         }
 
         case ast_type::arith_bin:
         {
-            return (AstNode*)copy_ast_expr_bin_oper_node(itl,reinterpret_cast<ArithBinNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_expr_bin_oper_node(itl,reinterpret_cast<ArithBinNode*>(node)));
         }
 
         case ast_type::shift:
         {
-            return (AstNode*)copy_ast_expr_bin_oper_node(itl,reinterpret_cast<ShiftNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_expr_bin_oper_node(itl,reinterpret_cast<ShiftNode*>(node)));
         }
 
         case ast_type::cast:
@@ -423,27 +415,27 @@ AstNode* copy_ast(Interloper& itl, AstNode* node)
 
         case ast_type::symbol:
         {
-            return (AstNode*)copy_pod_node(itl,reinterpret_cast<SymbolNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_pod_node(itl,reinterpret_cast<SymbolNode*>(node)));
         }
 
         case ast_type::generic_var:
         {
-            return (AstNode*)copy_pod_node(itl,reinterpret_cast<GenericVarNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_pod_node(itl,reinterpret_cast<GenericVarNode*>(node)));
         }
 
         case ast_type::value:
         {
-            return (AstNode*)copy_pod_node(itl,reinterpret_cast<ValueNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_pod_node(itl,reinterpret_cast<ValueNode*>(node)));
         }
 
         case ast_type::float_t:
         {
-            return (AstNode*)copy_pod_node(itl,reinterpret_cast<FloatNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_pod_node(itl,reinterpret_cast<FloatNode*>(node)));
         }
 
         case ast_type::string:
         {
-            return (AstNode*)copy_pod_node(itl,reinterpret_cast<StringNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_pod_node(itl,reinterpret_cast<StringNode*>(node)));
         }
 
         case ast_type::arith_unary:
@@ -463,22 +455,22 @@ AstNode* copy_ast(Interloper& itl, AstNode* node)
 
         case ast_type::deref:
         {
-            return (AstNode*)copy_ast_unary(itl,reinterpret_cast<DerefNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_unary(itl,reinterpret_cast<DerefNode*>(node)));
         }
 
         case ast_type::addrof:
         {
-            return (AstNode*)copy_ast_unary(itl,reinterpret_cast<AddrOfNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_unary(itl,reinterpret_cast<AddrOfNode*>(node)));
         }
 
         case ast_type::sizeof_t:
         {
-            return (AstNode*)copy_ast_unary(itl,reinterpret_cast<SizeOfNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_unary(itl,reinterpret_cast<SizeOfNode*>(node)));
         }
 
         case ast_type::const_assert:
         {
-            return (AstNode*)copy_ast_unary(itl,reinterpret_cast<ConstAssertNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_unary(itl,reinterpret_cast<ConstAssertNode*>(node)));
         }
 
         case ast_type::struct_access:
@@ -488,7 +480,7 @@ AstNode* copy_ast(Interloper& itl, AstNode* node)
 
         case ast_type::assign:
         {
-            return (AstNode*)copy_ast_expr_bin_node(itl,reinterpret_cast<AssignNode*>(node));
+            return reinterpret_cast<AstNode*>(copy_ast_expr_bin_node(itl,reinterpret_cast<AssignNode*>(node)));
         }
 
         case ast_type::for_range:

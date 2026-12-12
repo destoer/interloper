@@ -644,7 +644,7 @@ struct ArithBinInfo
 
 static constexpr u32 ARITH_BIN_TYPE_SIZE = 8;
 
-static const ArithBinInfo ARITH_BIN_INFO[ARITH_BIN_TYPE_SIZE] = 
+static const std::array<ArithBinInfo,ARITH_BIN_TYPE_SIZE> ARITH_BIN_INFO = 
 {
     {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::add_t,.unsigned_form=arith_bin_op::add_t}, 
     {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT,.signed_form=arith_bin_op::sub_t,.unsigned_form=arith_bin_op::sub_t},
@@ -656,7 +656,7 @@ static const ArithBinInfo ARITH_BIN_INFO[ARITH_BIN_TYPE_SIZE] =
     {.flags=ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::or_t,.unsigned_form=arith_bin_op::or_t}
 };
 
-static const char* ARITH_BIN_NAMES[ARITH_BIN_TYPE_SIZE] =
+static const std::array<char*,ARITH_BIN_TYPE_SIZE> ARITH_BIN_NAMES =
 {
     "+",
     "-",

@@ -84,7 +84,7 @@ Option<parse_error> block_ast(Parser &parser, AstBlock* block)
 // NOTE: this is used to parse signatures for function pointers
 Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_name, const Token& token)
 {
-    auto *f = (FuncNode*)ast_func(parser,func_name,parser.ctx.cur_file,token);
+    auto *f = ast_func(parser,func_name,parser.ctx.cur_file,token);
 
     const auto paren = peek(parser,0);
 

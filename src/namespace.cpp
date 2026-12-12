@@ -149,7 +149,7 @@ NameSpace* find_name_space(Interloper& itl, const String& name)
     return nullptr;
 }
 
-void print_depth(int depth);
+void print_depth(u32 depth);
 
 void print_namespace_tree(NameSpace* root, u32 depth)
 {

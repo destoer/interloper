@@ -1284,7 +1284,7 @@ WhileNode* ast_while(Parser& parser,AstNode* expr,const Token& token)
     return while_node;   
 }
 
-AstNode *ast_func(Parser& parser,const String &name, const String& filename, const Token& token)
+FuncNode* *ast_func(Parser& parser,const String &name, const String& filename, const Token& token)
 {
     FuncNode* func_node = alloc_node<FuncNode>(parser,ast_type::function,token);
 
@@ -1294,7 +1294,7 @@ AstNode *ast_func(Parser& parser,const String &name, const String& filename, con
 
     func_node->name = name;
     func_node->filename = filename;
-    return reinterpret_cast<AstNode*>(func_node);
+    return func_node;
 }
 
 RetNode* ast_ret(Parser& parser, const Token& token)
