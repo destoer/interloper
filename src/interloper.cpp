@@ -24,6 +24,31 @@ Option<itl_error> type_check_init_expr(Interloper& itl, Type* ltype, AstNode* ex
 #include "ast_info.inl"
 
 
+const char* find_itl_install_dir()
+{
+
+    const char* local_paths[] = {"./interloper","./build/linux-debug/interloper","./build/linux-release/interloper"};
+
+    const char* itl_path = getenv("INTERLOPER_INSTALL_DIR");
+    if(!itl_path)
+    {
+        for(const auto& path : local_paths)
+        {
+            if(file_exists(path))
+            {
+                itl_path = ".";
+            }
+        }
+
+        if(!itl_path)
+        {
+            crash_and_burn("Could not find interloper dir");
+        }
+    }
+
+    return itl_path;
+}
+
 void setup_parser_allocator(Interloper& itl)
 {
     itl.parser_alloc.ast_allocator = make_allocator(AST_ALLOC_DEFAULT_SIZE);

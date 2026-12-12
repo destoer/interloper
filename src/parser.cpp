@@ -1079,32 +1079,7 @@ Option<parse_error> parse_type_def(Parser& parser, TypeDef* type_def)
 
 Option<parse_error> parse(Interloper& itl, const String& initial_filename)
 {
-    const char *itl_path = nullptr;
-
-    if(file_exists("interloper"))
-    {
-        char buffer[256];
-        if(!getcwd(buffer,sizeof(buffer)))
-        {
-            fprintf(stderr,"Could not find install dir env var INTERLOPER_INSTALL_DIR\n");
-            return parse_error::itl_error;
-        }
-
-        auto alloc_path = copy_string(itl.string_allocator,buffer);
-        itl_path = alloc_path.buf;
-    }
-
-    else
-    {
-        itl_path = getenv("INTERLOPER_INSTALL_DIR");
-
-        if(!itl_path)
-        {
-            fprintf(stderr,"Could not find install dir env var INTERLOPER_INSTALL_DIR\n");
-            return parse_error::itl_error;
-        }
-    }
-
+    const char *itl_path = find_itl_install_dir();
     itl.stl_path = cat_string(itl.string_allocator,itl_path,"/stl/");
 
     FileQueue queue;
