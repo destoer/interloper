@@ -367,7 +367,7 @@ enum class cmp_sign_op
     ne, 
 };
 
-static constexpr cmp_sign_op CMP_SIGN_INVERSE[] =
+static constexpr std::array CMP_SIGN_INVERSE =
 {
     cmp_sign_op::uge, // ult
     cmp_sign_op::ugt, // ule
@@ -498,7 +498,7 @@ enum class arith_unary_op
     logical_not_t,
 };
 
-static constexpr std::array ARITH_UNARY_NAMES[] =
+static constexpr std::array ARITH_UNARY_NAMES =
 {
     "+",
     "-",
