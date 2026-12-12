@@ -312,9 +312,9 @@ void print_ir_set(Interloper& itl, Function& func, const LocalRegSet& reg_set, c
 {
     printf("%s: {",tag);
 
-    for(const auto slot : reg_set)
+    for(const auto& slot : reg_set)
     {
-        const auto &reg = reg_from_slot(itl.symbol_table,func.local,slot);
+        const auto &reg = reg_from_local(func.local,slot);
         print_reg_name_internal(reg,itl.symbol_table);
         printf(",");
     }
