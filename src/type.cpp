@@ -17,10 +17,10 @@ const BuiltinTypeInfo builtin_type_info[BUILTIN_TYPE_SIZE] =
     {.type=builtin_type::u32_t, .is_integer=true, .is_signed=false ,.size=sizeof(u32), .min=0, .max=U32_MAX},
     {.type=builtin_type::u64_t, .is_integer=true, .is_signed=false ,.size=sizeof(u8),  .min=0, .max=U64_MAX},
 
-    {.type=builtin_type::s8_t, .is_integer=true, .is_signed=true, .size=1, .min=S8_MIN, .max=S8_MAX},
-    {.type=builtin_type::s16_t, .is_integer=true, .is_signed=true ,.size=2,  .min=S16_MIN, .max=S16_MAX},
-    {.type=builtin_type::s32_t, .is_integer=true, .is_signed=true ,.size=4,  .min=S32_MIN, .max=S32_MAX},
-    {.type=builtin_type::s64_t, .is_integer=true, .is_signed=true ,.size=8,  .min=S64_MIN, .max=S64_MAX},
+    {.type=builtin_type::s8_t, .is_integer=true, .is_signed=true, .size=1, .min=static_cast<u64>(S8_MIN), .max=S8_MAX},
+    {.type=builtin_type::s16_t, .is_integer=true, .is_signed=true ,.size=2,  .min=static_cast<u64>(S16_MIN), .max=S16_MAX},
+    {.type=builtin_type::s32_t, .is_integer=true, .is_signed=true ,.size=4,  .min=static_cast<u64>(S32_MIN), .max=S32_MAX},
+    {.type=builtin_type::s64_t, .is_integer=true, .is_signed=true ,.size=8,  .min=static_cast<u64>(S64_MIN), .max=S64_MAX},
 
     {.type=builtin_type::c8_t, .is_integer=true, .is_signed=false, .size=sizeof(u8), .min=0, .max=U8_MAX},
 

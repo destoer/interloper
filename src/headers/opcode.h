@@ -643,6 +643,7 @@ struct ArithBinInfo
 
 static constexpr u32 ARITH_BIN_TYPE_SIZE = 8;
 
+// NOLINTNEXTLINE
 static const ArithBinInfo ARITH_BIN_INFO[ARITH_BIN_TYPE_SIZE] = 
 {
     {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::add_t,.unsigned_form=arith_bin_op::add_t}, 

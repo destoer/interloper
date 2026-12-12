@@ -239,7 +239,7 @@ Result<TypeDecl*,itl_error> find_type_overload(Interloper& itl, TypeDef* def, co
     }
     
     // Record a new overload and return it ready for parsing
-    TypeDecl* generic_decl = alloc_type_decl<TypeDecl>(itl);
+    auto* generic_decl = alloc_type_decl<TypeDecl>(itl);
     *generic_decl = *decl;
 
     generic_decl->overload = overload;

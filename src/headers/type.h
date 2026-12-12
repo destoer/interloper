@@ -211,7 +211,7 @@ struct KnownValue
         f64 fpr;
     };
 
-    KnownValue() : , {}
+    KnownValue() = default;
     explicit KnownValue(u32 v) : gpr(v), type(known_value_type::gpr_t) {}
     explicit KnownValue(u64 v) : gpr(v), type(known_value_type::gpr_t) {}
     explicit KnownValue(s64 v) : gpr(v), type(known_value_type::gpr_t) {}
@@ -315,7 +315,7 @@ struct TypeLookupInfo
 
     // NOTE: Non owning
     Array<AstNode*> generic_args;
-    type_lookup_kind kind;
+    type_lookup_kind kind = type_lookup_kind::any_t;
 };
 
 enum class assign_type
