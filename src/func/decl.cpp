@@ -12,7 +12,8 @@ Function* find_func_overload(const FuncOverloadTable& overload, const Array<Gene
 FunctionTable make_func_table()
 {
     FunctionTable func_table;
-    func_table.arena = make_allocator(16 * 1024);
+    // NOLINTNEXTLINE
+    func_table.arena = make_allocator(16 * BYTES_IN_KB);
 
     return func_table;
 }
@@ -173,6 +174,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
 
         func.root->attr = func.sig.attribute;
 
+        // NOLINTNEXTLINE
         char overload_name[64] = {0};
         sprintf(overload_name,"__generic_0x%x",count(func_def.generic_overload));
 
@@ -206,7 +208,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
     func.label_slot = add_label(itl.symbol_table,func.name);
 
     // write back the slot
-    auto* func_ptr = (Function*)allocate(itl.func_table.arena,sizeof(Function));
+    auto* func_ptr = reinterpret_cast<Function*>(allocate(itl.func_table.arena,sizeof(Function)));
 
     // Cache the call information for the func
     func.call_info.label_slot = func.label_slot;
@@ -490,6 +492,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
 
             push_var(sig.return_type,*type_res);
 
+            // NOLINTNEXTLINE
             char name[40] = {0};
             sprintf(name,"_tuple_ret_0x%x",a);
 

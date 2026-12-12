@@ -198,7 +198,7 @@ Reg make_reg(const RegSlot& slot, u32 size, u32 flags)
 
 void print(const Reg& reg)
 {
-    const char* KIND_NAMES[] = {"local","global","constant","tmp"};
+    static constexpr std::array KIND_NAMES = {"local","global","constant","tmp"};
     const auto reg_slot = reg.reg_slot;
     printf("kind: %s\n",KIND_NAMES[static_cast<u32>(reg_slot.kind)]);
     printf("slot: 0x%x\n",reg_slot.kind == reg_kind::local? reg_slot.local.handle : reg_slot.global.handle);
@@ -432,11 +432,11 @@ struct AbiInfo
     lowered_reg_t sp;
     lowered_reg_t fp;
 
-    lowered_reg_t gpr_args[MACHINE_REG_SIZE];
+    std::array<lowered_reg_t,MACHINE_REG_SIZE> gpr_args;
     lowered_reg_t gpr_arg_count;
 };
 
-static constexpr AbiInfo ABI_INFO[] = 
+static constexpr std::array<AbiInfo> ABI_INFO = 
 {
     // arch_target::x86_64_t
     {

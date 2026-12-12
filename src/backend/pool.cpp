@@ -78,6 +78,7 @@ void write_const_pool_label(ConstPool& pool, PoolSection& section, u32 offset, L
 
     //printf("wrote label L%d %d\n",label_slot.handle,count(pool.label));
 
+    //NOLINTNEXTLINE
     static_assert(GPR_SIZE == 8);
 
     // promote the handle so it can fit the addr later

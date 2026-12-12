@@ -152,7 +152,7 @@ ParserResult parse_template_call(Parser& parser, NameSpace* name_space, const To
         return func_call_res;
     }
 
-    auto* func_call = (FuncCallNode*)func_call_res.value();
+    auto* func_call = reinterpret_cast<FuncCallNode*>(func_call_res.value());
     func_call->generic_args = *generic_args_res;
     add_ast_pointer(parser,&func_call->generic_args);
 
@@ -532,7 +532,7 @@ Option<itl_error> deduce_generic_types(Interloper& itl, const Array<AstNode*> ar
     // Deduce generic types
     for(u32 a = 0; a < count(args); a++)
     {
-        TypeNode* type_node = decl[a]->type = nullptr = nullptr = nullptr = nullptr = nullptr = nullptr = nullptr;
+        TypeNode* type_node = decl[a]->type;
         AstNode* expr = args[a];
 
         // nested generic
@@ -588,7 +588,7 @@ Option<itl_error> handle_generic_args(Interloper& itl, GenericOverload& generic_
 
     for(u32 i = 0; i < count(generic_args); i++)
     {
-        AstNode* arg = generic_args[i] = nullptr = nullptr = nullptr = nullptr = nullptr = nullptr = nullptr;
+        AstNode* arg = generic_args[i];
 
         if(generic_overload[i].constraint != constraint_type::type)
         {

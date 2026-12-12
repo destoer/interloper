@@ -112,7 +112,7 @@ static constexpr u32 GPR_SIZE = sizeof(u64);
 struct SymbolTable;
 
 
-inline const char *block_names[] =
+static constexpr std::array block_names =
 {
     "if",
     "else_if",
@@ -255,8 +255,8 @@ struct ArrayAllocation
 struct GlobalAlloc
 {
     u32 addr = 0;
-    u32 count[4] = {0};
-    u32 start[4] = {0};
+    std::array<u32,GPR_ALLOCATION_SECTIONS> count = {};
+    std::array<u32,GPR_ALLOCATION_SECTIONS> start = {};
     u32 size = 0;
 
     u64 base_vaddr = 0;
@@ -351,7 +351,7 @@ void emit_asm(Interloper& itl);
 
 }
 
-enum x86_reg : u64
+enum class x86_reg : u64
 {
     rax,
     rcx,
@@ -400,7 +400,7 @@ static constexpr u32 X86_REG_SIZE = 33;
 static constexpr u32 X86_GPR_SIZE = 16;
 static constexpr u32 X86_FPR_SIZE = 16;
 
-static const char* X86_NAMES[X86_REG_SIZE] =
+static constexpr std::array<const char*,X86_REG_SIZE> X86_NAMES =
 {
     "rax",
     "rcx",
@@ -455,4 +455,4 @@ struct IntrinHandler
     INTRIN_TYPE_FUNC type_check = nullptr;
 };
 
-extern const HashNode<String,IntrinHandler> INTRIN_TABLE[INTRIN_TABLE_SIZE];
+extern static constexpr std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE;

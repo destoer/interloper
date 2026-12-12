@@ -62,7 +62,7 @@ enum class rtti_type_class
     enum_t,
 };
 
-static constexpr std::array<const char *,BUILTIN_TYPE_SIZE> TYPE_NAMES =
+static constexpr std::array TYPE_NAMES =
 {
     "u8",
     "u16",

@@ -70,7 +70,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
 
             if(!(reg.flags & REG_FLOAT))
             {
-                static const store_type instr[4] = {store_type::sb, store_type::sh, store_type::sw,store_type::sd};
+                static constexpr std::array instr = {store_type::sb, store_type::sh, store_type::sw,store_type::sd};
                 node->value = make_lowered_store_instr(src,offset_reg,offset,instr[log2(reg.size)]);
             }
 
@@ -98,7 +98,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
                 if(is_signed(reg))
                 {
                     // word is register size (we dont need to extend it)
-                    static const load_type instr[4] = {load_type::lsb, load_type::lsh, load_type::lsw,load_type::ld};
+                    static constexpr std::array instr = {load_type::lsb, load_type::lsh, load_type::lsw,load_type::ld};
 
                     // this here does not otherwise need rewriting so we will emit SP directly
                     node->value = make_lowered_load_instr(dst,offset_reg,offset,instr[log2(reg.size)]);
@@ -108,7 +108,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
                 // just move by size
                 else
                 {
-                    static const load_type instr[4] = {load_type::lb, load_type::lh, load_type::lw,load_type::ld};
+                    static constexpr std::array instr = {load_type::lb, load_type::lh, load_type::lw,load_type::ld};
 
                     node->value = make_lowered_load_instr(dst,offset_reg,offset,instr[log2(reg.size)]);
                 }

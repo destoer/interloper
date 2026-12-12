@@ -173,7 +173,7 @@ enum class compound_type
     arr_fixed_size,
 };
 
-static constexpr std::array<const char*> COMPOUND_TYPE_NAMES =
+static constexpr std::array COMPOUND_TYPE_NAMES =
 {
     "nullable ptr",
     "ptr",

@@ -595,6 +595,7 @@ void init_regs(LinearAlloc& alloc)
 }
 
 // NOTE: this relies on pow2
+// NOLINTNEXTLINE
 static_assert(MACHINE_REG_SIZE == 32);
 
 struct ActiveReg
@@ -878,7 +879,7 @@ bool marked_for_expiry(LinearAlloc& alloc, RegSlot slot)
 
 void clean_dead_regs(LinearAlloc& alloc)
 {
-    RegSlot locked_regs[3];
+    std::array<RegSlot,MAX_OPCODE_REGS> locked_regs = {};
     u32 locked_count = 0;
 
     while(alloc.dead_count)

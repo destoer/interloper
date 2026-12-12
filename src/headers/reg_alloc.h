@@ -3,7 +3,7 @@
 // TODO: we need to handle 16 byte alignment
 // if we need to call external functions or use sse
 
-static constexpr u32 BUILTIN_SIZE_TYPES = 4;
+static constexpr u32 GPR_ALLOCATION_SECTIONS = 4;
 
 struct StackAlloc
 {

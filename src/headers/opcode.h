@@ -154,7 +154,7 @@ static constexpr u32 SPECIAL_REG_END = (SPECIAL_REG_START + SPECIAL_REG_SIZE) - 
 static constexpr u32 SPECIAL_REG_ARG_START = static_cast<u32>(spec_reg::a1);
 
 
-static const String SPECIAL_REG_NAMES[] = 
+static constexpr std::array<const char*,SPECIAL_REG_SIZE> SPECIAL_REG_NAMES = 
 {
     "sp",
     "pc",
@@ -182,7 +182,6 @@ static const String SPECIAL_REG_NAMES[] =
     "a2",
 };
 
-static_assert((sizeof(SPECIAL_REG_NAMES) / sizeof(String)) == SPECIAL_REG_SIZE);
 
 b32 is_raw_special_reg(lowered_reg_t reg)
 {
@@ -229,9 +228,9 @@ static constexpr u32 MAX_OPCODE_REGS = 8;
 
 struct IrRegSpanStorage
 {
-    RegSlot src[MAX_OPCODE_REGS] = {};
-    RegSlot dst[MAX_OPCODE_REGS] = {};
-    RegSlot dst_src[MAX_OPCODE_REGS] = {};
+    std::array<RegSlot,MAX_OPCODE_REGS> src;
+    std::array<RegSlot,MAX_OPCODE_REGS> dst;
+    std::array<RegSlot,MAX_OPCODE_REGS> dst_src;
 };
 
 struct IrRegSpan
@@ -263,9 +262,9 @@ struct ConstIrRegSpan
 IrRegSpan make_ir_reg_span(IrRegSpanStorage& storage)
 {
     IrRegSpan regs;
-    regs.dst = {storage.dst,MAX_OPCODE_REGS};
-    regs.src = {storage.src,MAX_OPCODE_REGS};
-    regs.dst_src = {storage.dst_src,MAX_OPCODE_REGS};
+    regs.dst = storage.dst;
+    regs.src = storage.src;
+    regs.dst_src = storage.dst_src;
 
     return regs;
 }
@@ -288,9 +287,9 @@ struct LoweredRegSpan
 LoweredRegSpan make_lowered_reg_span(LoweredRegSpanStorage& storage)
 {
     LoweredRegSpan regs;
-    regs.dst = make_span(storage.dst,0,MAX_OPCODE_REGS);
-    regs.src = make_span(storage.src,0,MAX_OPCODE_REGS);
-    regs.dst_src = make_span(storage.dst_src,0,MAX_OPCODE_REGS);
+    regs.dst = storage.dst;
+    regs.src = storage.src;
+    regs.dst_src = storage.dst_src;
 
     return regs;
 }
@@ -386,7 +385,7 @@ static constexpr cmp_sign_op CMP_SIGN_INVERSE[] =
 
 static constexpr u32 CMP_SIGN_OP_SIZE = 10;
 
-static const char* CMP_SIGN_NAMES[CMP_SIGN_OP_SIZE] = 
+static constexpr std::array<const char*,CMP_SIGN_OP_SIZE> CMP_SIGN_NAMES = 
 {
     "cmpult",
     "cmpule",
@@ -402,7 +401,7 @@ static const char* CMP_SIGN_NAMES[CMP_SIGN_OP_SIZE] =
     "cmpnez"
 };
 
-static const char* SET_FROM_GPR_NAMES[CMP_SIGN_OP_SIZE] = 
+static constexpr std::array<const char*,CMP_SIGN_OP_SIZE> SET_FROM_GPR_NAMES = 
 {
     "setult",
     "setule",
@@ -416,7 +415,7 @@ static const char* SET_FROM_GPR_NAMES[CMP_SIGN_OP_SIZE] =
     "setnez"
 };
 
-static const char* BRANCH_CMP_NAMES[CMP_SIGN_OP_SIZE] =
+static constexpr std::array<const char*,CMP_SIGN_OP_SIZE> BRANCH_CMP_NAMES =
 {
     "bult",
     "bule",
@@ -445,7 +444,7 @@ enum class comparison_op
 
 static constexpr u32 CMP_OP_SIZE = 6;
 
-static const char* CMP_NAMES[CMP_OP_SIZE] = 
+static constexpr std::array<const char*,CMP_OP_SIZE> CMP_NAMES = 
 {
     "<",
     "<=",
@@ -456,7 +455,7 @@ static const char* CMP_NAMES[CMP_OP_SIZE] =
     "!="
 };
 
-static const char* CMP_FPR_NAMES[CMP_OP_SIZE] = 
+static constexpr std::array<const char*,CMP_OP_SIZE> CMP_FPR_NAMES = 
 {
     "cmpflt",
     "cmpfle",
@@ -467,7 +466,7 @@ static const char* CMP_FPR_NAMES[CMP_OP_SIZE] =
     "cmpfne"
 };
 
-static const char* SET_FROM_FPR_NAMES[CMP_OP_SIZE] = 
+static constexpr std::array<const char*, CMP_OP_SIZE> SET_FROM_FPR_NAMES = 
 {
     "setflt",
     "setfle",
@@ -485,7 +484,7 @@ enum class boolean_logic_op
     or_t,
 };
 
-static const char* BOOLEAN_LOGIC_NAMES[] =
+static constexpr std::array BOOLEAN_LOGIC_NAMES =
 {
     "&&",
     "||"
@@ -499,7 +498,7 @@ enum class arith_unary_op
     logical_not_t,
 };
 
-static const char* ARITH_UNARY_NAMES[] =
+static constexpr std::array ARITH_UNARY_NAMES[] =
 {
     "+",
     "-",
@@ -532,13 +531,13 @@ inline shift_op shift_type_to_op(shift_type type, bool sign)
     assert(false);
 }
 
-static const char* SHIFT_NAMES[] = 
+static constexpr std::array SHIFT_NAMES = 
 {
     "<<",
     ">>"
 };
 
-static const char* SHIFT_OP_NAMES[] = 
+static constexpr std::array SHIFT_OP_NAMES = 
 {
     "lsr",
     "asr",
@@ -577,7 +576,7 @@ enum class arith_bin_op
     or_t,
 };
 
-static const char* ARITH_NAMES[] =
+static constexpr std::array ARITH_NAMES =
 {
     "add",
     "sub",
@@ -620,7 +619,7 @@ static constexpr u64 ARITH_FPR_COMMUTATIVE =
     false << 3;
 
 
-const char* FPR_ARITH_NAMES[] =
+static constexpr std::array FPR_ARITH_NAMES =
 {
     "addf",
     "subf",
@@ -717,7 +716,7 @@ enum class op_group
     x86_fixed,
 };
 
-static constexpr std::array OP_GROUP_NAMES[] =
+static constexpr std::array OP_GROUP_NAMES =
 {
     "implicit",
     "branch_label",

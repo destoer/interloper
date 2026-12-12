@@ -268,14 +268,14 @@ void push_reg_base_disp(AsmEmitter& emitter,x86_reg reg, x86_reg base, u64 imm)
         }
     }
 
-    else if(fit_into_s8(imm))
+    else if(fit_into_s8(static_cast<s8>(imm)))
     {
         push_u16(emitter,reg_base_disp_8(reg,base));
         push_u8(emitter,static_cast<s8>(imm));
     }
 
     // use 32 bit
-    else if(fit_into_s32(imm))
+    else if(fit_into_s32(static_cast<s32>(imm)))
     {
         push_u16(emitter,reg_base_disp_32(reg,base));
         push_u32(emitter,imm);
@@ -311,14 +311,14 @@ void push_reg_base_index_disp(AsmEmitter& emitter,x86_reg reg, x86_reg base, x86
         }
     }
 
-    else if(fit_into_s8(imm))
+    else if(fit_into_s8(static_cast<s8>(imm)))
     {
         push_u16(emitter,reg_base_index_disp_8(reg,base,index,scale));
         push_u8(emitter,static_cast<s8>(imm));
     }
 
     // use 32 bit
-    else if(fit_into_s32(imm))
+    else if(fit_into_s32(static_cast<s32>(imm)))
     {
         push_u16(emitter,reg_base_index_disp_32(reg,base,index,scale));
         push_u32(emitter,imm);
@@ -1703,7 +1703,7 @@ void emit_set_from_flag_gpr(AsmEmitter& emitter, const SetFromFlagGpr& set_flag)
 void emit_imm2_src(AsmEmitter& emitter, const ImmTwoSrc& imm_two)
 {
     const auto src = x86_reg(imm_two.src.reg);
-    const auto imm = imm_two.imm;
+    const auto imm = static_cast<s64>(imm_two.imm);
 
     switch(imm_two.type)
     {

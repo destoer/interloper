@@ -356,22 +356,22 @@ Type* make_nullable_ptr(Interloper& itl,Type* contained_type, u32 flags = 0)
 }
 
 
-Type* make_struct(Interloper& itl, u32 struct_idx, u32 flags = 0)
+StructType* make_struct(Interloper& itl, u32 struct_idx, u32 flags = 0)
 {
     StructType* struct_type = alloc_type_cast<StructType>(itl,type_class::struct_t,flags);
 
     struct_type->struct_idx = struct_idx;
 
-    return reinterpret_cast<Type*>(struct_type);
+    return struct_type;
 }
 
-Type* make_enum(Interloper& itl, u32 enum_idx, u32 flags = 0)
+EnumType* make_enum(Interloper& itl, u32 enum_idx, u32 flags = 0)
 {
     EnumType* enum_type = alloc_type_cast<EnumType>(itl,type_class::enum_t,flags);
 
     enum_type->enum_idx = enum_idx;
 
-    return reinterpret_cast<Type*>(enum_type);
+    return enum_type;
 }
 
 

@@ -17,6 +17,7 @@ struct Interloper
     Array<u8> program;
 
     u32 error_count = 0;
+    // NOLINTNEXTLINE
     u32 max_error_count = 15;
     itl_error first_error_code;
 
@@ -154,6 +155,11 @@ struct [[nodiscard]] FileContextGuard
     {
         pop_context(itl);
     }
+
+    FileContextGuard(const FileContextGuard& other) = default;
+    FileContextGuard(FileContextGuard&& other) = default;
+    FileContextGuard& operator=(const FileContextGuard& other) = default;
+    FileContextGuard& operator=(FileContextGuard&& other) = default;
 
     Interloper& itl;
 };

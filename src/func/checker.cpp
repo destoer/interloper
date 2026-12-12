@@ -100,7 +100,7 @@ Option<itl_error> check_unbound_return(Interloper& itl, const FuncCall& call_inf
 
     else if(is_enum(call_info.sig.return_type[0]))
     {
-        const auto& enumeration = enum_from_type(itl.enum_table,(EnumType*)call_info.sig.return_type[0]);
+        const auto& enumeration = enum_from_type(itl.enum_table,reinterpret_cast<EnumType*>(call_info.sig.return_type[0]));
 
         if(enumeration.use_result)
         {
@@ -378,7 +378,7 @@ Option<itl_error> type_check_tuple_assign(Interloper& itl, Function& func, AstNo
         // Handle any auto declarations.
         if(tuple_assign->auto_decl && symbol.expr->type == ast_type::symbol)
         {
-            auto* sym_node = (SymbolNode*)symbol.expr;
+            auto* sym_node = reinterpret_cast<SymbolNode*>(symbol.expr);
             const Symbol* sym_ptr = get_sym_internal(itl.symbol_table,sym_node->name,sym_node->name_space);
 
             // Handle a auto decl

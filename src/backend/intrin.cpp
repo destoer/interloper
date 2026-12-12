@@ -123,19 +123,19 @@ void ir_memcpy(Interloper&itl, Function& func, AddrSlot dst_addr, AddrSlot src_a
     static constexpr u32 COPY_LIMIT = 32;
 
     // multiple of 8 and under the copy limit (don't do this when stack only, as it generates awful code)
-    if(size < COPY_LIMIT && (size & 7) == 0 && !itl.stack_alloc) 
+    if(size < COPY_LIMIT && (size & (GPR_SIZE - 1)) == 0 && !itl.stack_alloc) 
     {
-        const auto tmp = new_tmp(func, 8);
+        const auto tmp = new_tmp(func, GPR_SIZE);
 
-        const u32 count = size / 8;
+        const u32 count = size / GPR_SIZE;
 
         for(u32 i = 0; i < count; i++)
         {
-            load_addr_slot(itl,func,tmp,src_addr,8,false,false);
-            store_addr_slot(itl,func,tmp,dst_addr,8,false);
+            load_addr_slot(itl,func,tmp,src_addr,GPR_SIZE,false,false);
+            store_addr_slot(itl,func,tmp,dst_addr,GPR_SIZE,false);
 
-            src_addr.addr.offset += 8;
-            dst_addr.addr.offset += 8;
+            src_addr.addr.offset += GPR_SIZE;
+            dst_addr.addr.offset += GPR_SIZE;
         } 
         
         return;
@@ -239,9 +239,9 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
     // rcx and r11 are trashed and rax is the return value
     u32 unlock_set = (1 << x86_reg::rax) | (1 << x86_reg::rcx) | (1 << x86_reg::r11);
     
-    const spec_reg REG_ARGS[6] = {spec_reg::rdi,spec_reg::rsi,spec_reg::rdx,spec_reg::r10,spec_reg::r8,spec_reg::r9};
+    const std::array REG_ARGS = {spec_reg::rdi,spec_reg::rsi,spec_reg::rdx,spec_reg::r10,spec_reg::r8,spec_reg::r9};
 
-    for(u32 arg = 1; arg <= 6; arg++)
+    for(u32 arg = 1; arg <= REG_ARGS.size(); arg++)
     {
         if(arg_size >= arg + 1)
         {
@@ -264,7 +264,7 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
     unlock_reg_set(itl,func,unlock_set);    
 }
 
-const HashNode<String,IntrinHandler> INTRIN_TABLE[INTRIN_TABLE_SIZE] = 
+static constexpr std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE = 
 {
     {"",{nullptr,nullptr}},
     {"intrin_syscall",{compile_syscall,type_check_syscall}},
