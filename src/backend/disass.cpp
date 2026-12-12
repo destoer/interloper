@@ -265,8 +265,8 @@ void disass_unary_reg1(const Opcode& opcode, const Disass& disass, const UnaryRe
 template<typename type, const bool IS_LOAD, const bool IS_STRUCT,op_group group>
 void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<type,IS_LOAD,IS_STRUCT,group>& addr_op, const char* names[])
 {
-    IrRegister base;
-    IrRegister index;
+    IrRegister base{};
+    IrRegister index{};
     u32 offset = 0;
     u32 scale = 0;
 
@@ -355,17 +355,17 @@ void disass_reg2_dst(const Opcode& opcode, const Disass& disass,const RegTwoDst<
 
 void disass_reg2_src(const Opcode& opcode, const Disass& disass,const RegTwoSrc& reg)
 {
-    print_disass(opcode,disass,"%s %r, %r\n",REG_TWO_SRC_NAMES[u32(reg.type)],reg.v1,reg.v2);
+    print_disass(opcode,disass,"%s %r, %r\n",REG_TWO_SRC_NAMES[static_cast<u32>(reg.type)],reg.v1,reg.v2);
 }
 
 void disass_reg1_src(const Opcode& opcode, const Disass& disass,const RegOneSrc& reg)
 {
-    print_disass(opcode,disass,"%s %r\n",REG_ONE_SRC_NAMES[u32(reg.type)],reg.src);
+    print_disass(opcode,disass,"%s %r\n",REG_ONE_SRC_NAMES[static_cast<u32>(reg.type)],reg.src);
 }
 
 void disass_reg1_dst(const Opcode& opcode, const Disass& disass,const RegOneDst& reg)
 {
-    print_disass(opcode,disass,"%s %r\n",REG_ONE_DST_NAMES[u32(reg.type)],reg.dst);
+    print_disass(opcode,disass,"%s %r\n",REG_ONE_DST_NAMES[static_cast<u32>(reg.type)],reg.dst);
 }
 
 template<typename type,op_group group>
@@ -382,7 +382,7 @@ void disass_imm2_dst(const Opcode& opcode, const Disass& disass,const ImmTwoDst<
 
 void disass_imm2_src(const Opcode& opcode, const Disass& disass,const ImmTwoSrc& imm)
 {
-    print_disass(opcode,disass,"%s %r, %x\n",IMM_TWO_SRC_NAMES[u32(imm.type)],imm.src,imm.imm);
+    print_disass(opcode,disass,"%s %r, %x\n",IMM_TWO_SRC_NAMES[static_cast<u32>(imm.type)],imm.src,imm.imm);
 }
 
 void disass_opcode(const Opcode& opcode, const Disass& disass)

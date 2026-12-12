@@ -147,11 +147,11 @@ inline b32 spec_reg_is_gpr(spec_reg reg)
     return reg >= spec_reg::rv_gpr && reg <= spec_reg::r10;
 }
 
-static constexpr u32 SPECIAL_REG_SIZE = (u32(spec_reg::a2) - SPECIAL_REG_START) + 1;
+static constexpr u32 SPECIAL_REG_SIZE = (static_cast<u32>(spec_reg::a2) - SPECIAL_REG_START) + 1;
 static constexpr u32 SPECIAL_REG_END = (SPECIAL_REG_START + SPECIAL_REG_SIZE) - 1;
 
 
-static constexpr u32 SPECIAL_REG_ARG_START = u32(spec_reg::a1);
+static constexpr u32 SPECIAL_REG_ARG_START = static_cast<u32>(spec_reg::a1);
 
 
 static const String SPECIAL_REG_NAMES[] = 
@@ -194,9 +194,9 @@ struct RegSlot
 {
     RegSlot() = default;
 
-    RegSlot(LocalSlot local) : local(local), kind(reg_kind::local) {}
-    RegSlot(GlobalSlot global) : global(global), kind(reg_kind::global) {}
-    RegSlot(spec_reg spec) : spec(spec), kind(reg_kind::spec) {}
+    explicit RegSlot(LocalSlot local) : local(local), kind(reg_kind::local) {}
+    explicit RegSlot(GlobalSlot global) : global(global), kind(reg_kind::global) {}
+    explicit RegSlot(spec_reg spec) : spec(spec), kind(reg_kind::spec) {}
 
     union 
     {
@@ -245,7 +245,7 @@ struct IrRegSpan
 
 struct ConstIrRegSpan
 {
-    ConstIrRegSpan(const IrRegSpan& span)
+    explicit ConstIrRegSpan(const IrRegSpan& span)
     {   
         dst = span.dst;
         src = span.src;
@@ -253,9 +253,7 @@ struct ConstIrRegSpan
     }
 
     ConstIrRegSpan()
-    {
-
-    }
+    = default;
 
     ConstSpan<RegSlot> dst;
     ConstSpan<RegSlot> src;
@@ -299,7 +297,7 @@ LoweredRegSpan make_lowered_reg_span(LoweredRegSpanStorage& storage)
 
 struct ConstLoweredRegSpan
 {
-    ConstLoweredRegSpan(const LoweredRegSpan& span)
+    explicit ConstLoweredRegSpan(const LoweredRegSpan& span)
     {   
         dst = span.dst;
         src = span.src;
@@ -307,9 +305,7 @@ struct ConstLoweredRegSpan
     }
 
     ConstLoweredRegSpan()
-    {
-
-    }
+    = default;
 
     ConstSpan<lowered_reg_t> dst;
     ConstSpan<lowered_reg_t> src;
@@ -328,8 +324,8 @@ struct Addr
 
 struct LoweredAddr
 {
-    lowered_reg_t base = u32(spec_reg::null);
-    lowered_reg_t index = u32(spec_reg::null);
+    lowered_reg_t base = static_cast<u32>(spec_reg::null);
+    lowered_reg_t index = static_cast<u32>(spec_reg::null);
     u32 scale = 1;
     u32 offset = 0;
 
@@ -636,7 +632,7 @@ const char* FPR_ARITH_NAMES[] =
 inline fpr_arith arith_bin_to_fpr(arith_bin_type type)
 {
     assert(type <= arith_bin_type::div_t);
-    return fpr_arith(u32(type));
+    return fpr_arith(static_cast<u32>(type));
 }
 
 struct ArithBinInfo
@@ -650,14 +646,14 @@ static constexpr u32 ARITH_BIN_TYPE_SIZE = 8;
 
 static const ArithBinInfo ARITH_BIN_INFO[ARITH_BIN_TYPE_SIZE] = 
 {
-    {ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,arith_bin_op::add_t,arith_bin_op::add_t}, 
-    {ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT,arith_bin_op::sub_t,arith_bin_op::sub_t},
-    {ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,arith_bin_op::mul_t,arith_bin_op::mul_t},
-    {ARITH_BIN_FLAG_FLOAT_ENABLED,arith_bin_op::sdiv_t,arith_bin_op::udiv_t},
-    {0,arith_bin_op::smod_t,arith_bin_op::umod_t},
-    {ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,arith_bin_op::xor_t,arith_bin_op::xor_t},
-    {ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,arith_bin_op::and_t,arith_bin_op::and_t},
-    {ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_COMMUTATIVE,arith_bin_op::or_t,arith_bin_op::or_t}
+    {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::add_t,.unsigned_form=arith_bin_op::add_t}, 
+    {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT,.signed_form=arith_bin_op::sub_t,.unsigned_form=arith_bin_op::sub_t},
+    {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::mul_t,.unsigned_form=arith_bin_op::mul_t},
+    {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED,.signed_form=arith_bin_op::sdiv_t,.unsigned_form=arith_bin_op::udiv_t},
+    {.flags=0,.signed_form=arith_bin_op::smod_t,.unsigned_form=arith_bin_op::umod_t},
+    {.flags=ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::xor_t,.unsigned_form=arith_bin_op::xor_t},
+    {.flags=ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::and_t,.unsigned_form=arith_bin_op::and_t},
+    {.flags=ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::or_t,.unsigned_form=arith_bin_op::or_t}
 };
 
 static const char* ARITH_BIN_NAMES[ARITH_BIN_TYPE_SIZE] =
@@ -674,7 +670,7 @@ static const char* ARITH_BIN_NAMES[ARITH_BIN_TYPE_SIZE] =
 
 inline arith_bin_op arith_type_to_op(arith_bin_type type, bool sign)
 {
-    const auto& arith_info = ARITH_BIN_INFO[u32(type)];
+    const auto& arith_info = ARITH_BIN_INFO[static_cast<u32>(type)];
     return sign? arith_info.signed_form : arith_info.unsigned_form;
 }
 
@@ -1094,8 +1090,8 @@ struct ImmThree
 {
     op_type type;
 
-    IrRegister dst;
-    IrRegister src;
+    IrRegister dst{};
+    IrRegister src{};
 
     u64 imm = 0;
 };
@@ -1105,7 +1101,7 @@ template<typename op_type, op_group group>
 struct ImmTwoDst
 {
     op_type type;
-    IrRegister dst;
+    IrRegister dst{};
 
     u64 imm = 0;
 };
@@ -1123,7 +1119,7 @@ static const char* IMM_TWO_SRC_NAMES[] =
 struct ImmTwoSrc
 {
     imm_two_src type;
-    IrRegister src;
+    IrRegister src{};
 
     u64 imm = 0;
 };
@@ -1321,7 +1317,7 @@ struct Opcode
 {
     op_group group = op_group::directive;
 
-    Opcode(const Directive& value,opcode_state state) : group(op_group::directive), directive(value), state(state) {}
+    Opcode(const Directive& value,opcode_state state) : , directive(value), state(state) {}
     Opcode(const BranchLabel& value,opcode_state state) : group(op_group::branch_label), branch_label(value), state(state) {}
     Opcode(const BranchCond& value,opcode_state state) : group(op_group::branch_cond), branch_cond(value), state(state) {}
     Opcode(const BranchCmp& value, opcode_state state) : group(op_group::branch_cmp), branch_cmp(value), state(state) {}
@@ -1361,7 +1357,7 @@ struct Opcode
     Opcode(const SetFromFlagGpr& value,opcode_state state) : group(op_group::set_from_flag_gpr), set_from_flag_gpr(value), state(state) {}
     Opcode(const X86Fixed& value,opcode_state state) : group(op_group::x86_fixed), x86_fixed(value), state(state) {}
 
-    Opcode() {}
+    Opcode() = default;
 
     union
     {

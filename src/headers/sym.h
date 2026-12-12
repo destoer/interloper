@@ -41,7 +41,7 @@ struct Label
 
     // NOTE: holds final label after asm pass
     // before this it holds a block slot associated with it
-    u64 offset;  
+    u64 offset{};  
 };
 
 
@@ -251,7 +251,7 @@ struct DefInfo
 
 inline const char* definition_type_name(const DefInfo* info)
 {
-    return DEFINITION_TYPE_NAMES[u32(info->type)];
+    return DEFINITION_TYPE_NAMES[static_cast<u32>(info->type)];
 }
 
 struct NameSpace
@@ -277,17 +277,17 @@ struct SymbolTable
     // I.e the address of the block
     LabelLookup label_lookup;
 
-    ArenaAllocator *string_allocator;
-    ArenaAllocator *namespace_allocator;
+    ArenaAllocator *string_allocator{};
+    ArenaAllocator *namespace_allocator{};
     
-    FileContext* ctx;
+    FileContext* ctx{};
 };
 
 void destroy_scope(SymbolTable &sym_table);
 
 struct [[nodiscard]] SymbolScopeGuard
 {
-    SymbolScopeGuard(SymbolTable& table) : table(table) {}
+    explicit SymbolScopeGuard(SymbolTable& table) : table(table) {}
     ~SymbolScopeGuard()
     {
         destroy_scope(this->table);

@@ -104,7 +104,7 @@ void compile_if_stmt(Interloper& itl, Function& func, const IfStmt& stmt, IfComp
 
 void compile_if(Interloper& itl, Function& func, AstNode* node)
 {
-    IfNode* if_node = (IfNode*)node;
+    auto* if_node = reinterpret_cast<IfNode*>(node);
 
     auto compile = make_if_compile(func,if_node);
 
@@ -133,12 +133,12 @@ void compile_range_for_idx(Interloper& itl, Function& func, ForRangeNode* range)
 {
     const bool is_inc = (range->flags & RANGE_FOR_INC) == RANGE_FOR_INC;
 
-    const auto cmp_type = (comparison_op)range->cmp_op;
+    const auto cmp_type = static_cast<comparison_op>(range->cmp_op);
 
     // save initial block so we can dump a branch later
     const BlockSlot initial_block = cur_block(func);
 
-    CmpNode* cmp = (CmpNode*)range->cond;
+    auto* cmp = reinterpret_cast<CmpNode*>(range->cond);
 
     const auto end = compile_oper(itl,func,cmp->right);
     const auto index = typed_reg(sym_from_slot(itl.symbol_table,range->sym_one.slot.sym));
@@ -196,7 +196,7 @@ void compile_range_for_array(Interloper& itl, Function& func, ForRangeNode* rang
         entry_arr.slot = copy_reg(itl,func,entry_arr.slot);
     }
 
-    ArrayType* arr_type = (ArrayType*)entry_arr.type;
+    auto* arr_type = reinterpret_cast<ArrayType*>(entry_arr.type);
 
     const u32 index_size = arr_type->sub_size;
 
@@ -221,7 +221,7 @@ void compile_range_for_array(Interloper& itl, Function& func, ForRangeNode* rang
         mov_imm(itl,func,index,0);
     }
 
-    RegSlot arr_end;
+    RegSlot arr_end{};
     const auto arr_data = load_arr_data(itl,func,entry_arr);
 
     if(is_fixed_array(arr_type))
@@ -258,7 +258,7 @@ void compile_range_for_array(Interloper& itl, Function& func, ForRangeNode* rang
     {
         // insert the array load inside the for block
         // before we compile the actual stmts
-        const TypedReg load_reg = {arr_data,arr_type->contained_type};
+        const TypedReg load_reg = {.slot=arr_data,.type=arr_type->contained_type};
         do_ptr_load(itl,func,data,load_reg);
     }
 
@@ -305,7 +305,7 @@ void compile_range_for_array(Interloper& itl, Function& func, ForRangeNode* rang
 
 void compile_range_for(Interloper& itl, Function& func, AstNode* stmt)
 {
-    ForRangeNode* range = (ForRangeNode*)stmt;
+    auto* range = reinterpret_cast<ForRangeNode*>(stmt);
 
     if(range->flags & RANGE_FOR_ARRAY)
     {
@@ -321,13 +321,13 @@ void compile_range_for(Interloper& itl, Function& func, AstNode* stmt)
 
 void compile_stmt(Interloper& itl, Function& func, AstNode* stmt)
 {
-    const auto& ast_info = AST_INFO[u32(stmt->type)];
+    const auto& ast_info = AST_INFO[static_cast<u32>(stmt->type)];
     ast_info.compile_stmt(itl,func,stmt);
 }
 
 void compile_for_iter(Interloper& itl, Function& func, AstNode* stmt)
 {
-    ForIterNode* iter = (ForIterNode*)stmt;
+    auto* iter = reinterpret_cast<ForIterNode*>(stmt);
 
     // Compile init stmt
     compile_stmt(itl,func,iter->initializer);
@@ -355,7 +355,7 @@ void compile_for_iter(Interloper& itl, Function& func, AstNode* stmt)
 
 void compile_while_node(Interloper& itl, Function& func, AstNode* stmt)
 {
-    WhileNode* while_node = (WhileNode*)stmt;
+    auto* while_node = reinterpret_cast<WhileNode*>(stmt);
 
 
     // compile cond
@@ -509,7 +509,7 @@ void compile_switch_jump_table(Interloper& itl, Function& func, SwitchNode* swit
 
 void compile_switch(Interloper& itl, Function& func, AstNode* stmt)
 {
-    SwitchNode* switch_node = (SwitchNode*)stmt;
+    auto* switch_node = reinterpret_cast<SwitchNode*>(stmt);
 
     // TODO: measure what a good value for this is
     static constexpr u32 JUMP_TABLE_LIMIT = 64;

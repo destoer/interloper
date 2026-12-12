@@ -84,9 +84,9 @@ void ir_mem_equal(Interloper& itl, Function& func, AddrSlot v1_addr, AddrSlot v2
 {
     const RegSlot imm_slot = mov_imm_res(itl,func,size);
 
-    const TypedReg v1 = {collapse_struct_addr_oper(itl,func,v1_addr),make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    const TypedReg v2 = {collapse_struct_addr_oper(itl,func,v2_addr),make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    const TypedReg imm = {imm_slot,itl.usize_type};
+    const TypedReg v1 = {.slot=collapse_struct_addr_oper(itl,func,v1_addr),.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const TypedReg v2 = {.slot=collapse_struct_addr_oper(itl,func,v2_addr),.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
 
     static constexpr u32 REGS_SIZE = 3;
     const TypedReg regs[REGS_SIZE] = {v1,v2,imm};    
@@ -111,8 +111,8 @@ void ir_array_equal(Interloper& itl, Function& func, TypedReg v1, TypedReg v2, R
     const TypedReg v1_bytes = new_typed_tmp(itl,func,itl.const_byte_type);
     const TypedReg v2_bytes = new_typed_tmp(itl,func,itl.const_byte_type);
 
-    recast_array(itl,func,(ArrayType*)itl.const_byte_type,v1,v1_bytes.slot);
-    recast_array(itl,func,(ArrayType*)itl.const_byte_type,v2,v2_bytes.slot);
+    recast_array(itl,func,reinterpret_cast<ArrayType*>(itl.const_byte_type),v1,v1_bytes.slot);
+    recast_array(itl,func,reinterpret_cast<ArrayType*>(itl.const_byte_type),v2,v2_bytes.slot);
 
     static constexpr u32 REGS_SIZE = 2;
     const TypedReg regs[REGS_SIZE] = {v1_bytes,v2_bytes};    
@@ -149,9 +149,9 @@ void ir_memcpy(Interloper&itl, Function& func, AddrSlot dst_addr, AddrSlot src_a
     const RegSlot src_ptr = collapse_struct_addr_oper(itl,func,src_addr);
     const RegSlot dst_ptr = collapse_struct_addr_oper(itl,func,dst_addr);
 
-    const TypedReg imm = {imm_slot,itl.usize_type};
-    const TypedReg src = {src_ptr,make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    const TypedReg dst = {dst_ptr,make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
+    const TypedReg src = {.slot=src_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const TypedReg dst = {.slot=dst_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
     static constexpr u32 REGS_SIZE = 3;
     const TypedReg regs[REGS_SIZE] = {dst,src,imm};    
 
@@ -181,8 +181,8 @@ void ir_zero(Interloper&itl, Function& func, RegSlot dst_ptr, u32 size)
 
 
     const RegSlot imm_slot = mov_imm_res(itl,func,size);
-    const TypedReg imm = {imm_slot,itl.usize_type};
-    const TypedReg dst = {dst_ptr,make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
+    const TypedReg dst = {.slot=dst_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
     static constexpr u32 REGS_SIZE = 2;
     const TypedReg regs[REGS_SIZE] = {dst,imm};
     

@@ -4,7 +4,7 @@
 SymbolScopeGuard enter_new_anon_scope(SymbolTable& sym_table)
 {
     sym_table.ctx->name_space = new_anon_scope(*sym_table.namespace_allocator,sym_table.ctx->name_space);
-    return SymbolScopeGuard(sym_table);
+    return {sym_table};
 }
 
 void destroy_scope(SymbolTable &sym_table)
@@ -303,12 +303,12 @@ String alloc_name_space_name(ArenaAllocator& allocator,const String& name_space,
 
 TypedReg typed_reg(const Symbol& sym)
 {
-    return TypedReg{sym.reg_slot,sym.type};
+    return TypedReg{.slot=sym.reg_slot,.type=sym.type};
 }
 
 TypedAddr typed_addr_from_reg(const TypedReg& reg, u32 offset)
 {
-    return TypedAddr{make_pointer_addr(reg.slot,offset),reg.type};
+    return TypedAddr{.addr_slot=make_pointer_addr(reg.slot,offset),.type=reg.type};
 }
 
 TypedAddr typed_addr(const Symbol& sym)
@@ -316,10 +316,10 @@ TypedAddr typed_addr(const Symbol& sym)
     // A fixed array is not a real struct so we have to lie.
     if(is_fixed_array(sym.type))
     {
-        return TypedAddr{make_pointer_addr(sym.reg_slot,0),sym.type};
+        return TypedAddr{.addr_slot=make_pointer_addr(sym.reg_slot,0),.type=sym.type};
     }
 
-    return TypedAddr{make_struct_addr(sym.reg_slot,0),sym.type};
+    return TypedAddr{.addr_slot=make_struct_addr(sym.reg_slot,0),.type=sym.type};
 }
 
 Reg& reg_from_global(SymbolTable& symbol_table, GlobalSlot slot)

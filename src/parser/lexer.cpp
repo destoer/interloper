@@ -168,7 +168,7 @@ std::pair<Value,b32> parse_value(const char** src_ptr)
     // make twos complement
     if(value.sign)
     {
-        value.v = (~value.v) + s64(1);
+        value.v = (~value.v) + static_cast<s64>(1);
     }
 
     *src_ptr = src;
@@ -198,8 +198,8 @@ s32 tokenize(const String& file,const String& file_name,ArenaAllocator* string_a
             len += state != LEX_STATE_START;
 
             const char c = *src++;
-            lex_class lc = LEX_CLASS[u32(c)];
-            state = LEX_ACTIVE_STATES[active_idx][u32(lc)];
+            lex_class lc = LEX_CLASS[static_cast<u32>(c)];
+            state = LEX_ACTIVE_STATES[active_idx][static_cast<u32>(lc)];
             lexer.lines += c == '\n';
         }
 

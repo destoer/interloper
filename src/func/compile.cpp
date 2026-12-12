@@ -47,9 +47,9 @@ u32 pass_args(Interloper& itl, Function& func, ArgPass& pass)
 
 void compile_return(Interloper &itl,Function &func, AstNode* stmt)
 {
-    RetNode* ret_node = (RetNode*)stmt;
+    auto* ret_node = reinterpret_cast<RetNode*>(stmt);
 
-    compile_defer(itl,func,NULL,ret_node->defer_end);
+    compile_defer(itl,func,nullptr,ret_node->defer_end);
 
     // No return value just issue a ret
     if(!ret_node->expr)
@@ -121,7 +121,7 @@ void push_array(Interloper& itl, Function& func, ArgPass& pass, ArrayType* arg_t
     // pass a static string, by inserting as const data in the program
     if(node->type == ast_type::string)
     {
-        StringNode* string_node = (StringNode*)node;
+        auto* string_node = reinterpret_cast<StringNode*>(node);
 
         const u32 size = string_node->string.size;
 
@@ -187,7 +187,7 @@ void pass_struct_value_as_ptr(Interloper& itl, Function& func, ArgPass& pass, As
     // If we are about to do a deref to get a pass, just directly pass the pointer instead
     if(node->type == ast_type::deref)
     {
-        DerefNode* deref = (DerefNode*)node;
+        auto* deref = reinterpret_cast<DerefNode*>(node);
 
         const auto ptr = compile_oper(itl,func,deref->expr);
         pass_arg(itl,func,pass,ptr,arg_idx);
@@ -199,7 +199,7 @@ void pass_struct_value_as_ptr(Interloper& itl, Function& func, ArgPass& pass, As
         const StructAddr struct_addr = {make_addr(reg.slot,0)};
 
         const auto ptr = addrof_res(itl,func,struct_addr);
-        const auto ptr_typed = TypedReg { ptr, make_reference(itl,node->expr_type) };
+        const auto ptr_typed = TypedReg { .slot=ptr, .type=make_reference(itl,node->expr_type) };
         pass_arg(itl,func,pass,ptr_typed,arg_idx);
     }
 
@@ -224,13 +224,13 @@ void push_arg(Interloper& itl, Function& func, ArgPass& pass, Type* arg_type, As
                 break;
             }
 
-            push_struct(itl,func,pass,(StructType*)arg_type,node);
+            push_struct(itl,func,pass,reinterpret_cast<StructType*>(arg_type),node);
             break;
         }
 
         case type_class::array_t:
         {
-            push_array(itl,func,pass,(ArrayType*)arg_type,node,arg_idx);
+            push_array(itl,func,pass,reinterpret_cast<ArrayType*>(arg_type),node,arg_idx);
             break;
         }
 
@@ -320,7 +320,7 @@ void push_struct_return(Interloper& itl, Function& func, ArgPass& pass,const Fun
             const StructAddr struct_addr = {make_addr(dst_slot,0)};
 
             const RegSlot addr = addrof_res(itl,func,struct_addr);
-            const TypedReg reg = {addr,make_reference(itl,type)};
+            const TypedReg reg = {.slot=addr,.type=make_reference(itl,type)};
             pass_arg(itl,func,pass,reg,0);
             break;
         }
@@ -370,7 +370,7 @@ void push_tuple_return(Interloper& itl, Function& func, ArgPass& pass, const Fun
 
             case ast_type::deref:
             {
-                DerefNode* deref = (DerefNode*)expr;
+                auto* deref = reinterpret_cast<DerefNode*>(expr);
                 const auto reg = compile_oper(itl,func,deref->expr);
                 pass_arg(itl,func,pass,reg,a);
                 break;
@@ -484,12 +484,12 @@ void compile_function_call(Interloper& itl, Function& func, AstNode* call_node_a
 
     if(call_node_ast->type == ast_type::function_call)
     {
-        call_node = (FuncCallNode*)call_node_ast;
+        call_node = reinterpret_cast<FuncCallNode*>(call_node_ast);
     }
 
     else
     {
-        tuple_assign = (TupleAssignNode*)call_node_ast;
+        tuple_assign = reinterpret_cast<TupleAssignNode*>(call_node_ast);
         call_node = tuple_assign->func_call;
     }
 

@@ -42,7 +42,7 @@ bool check_terminator(ExprCtx& ctx, const Token& token)
 
 Result<s32,parse_error> lbp(Parser &parser,const ExprCtx& ctx,const Token &token)
 {
-    const auto bp = TOKEN_INFO[u32(token.type)].lbp;
+    const auto bp = TOKEN_INFO[static_cast<u32>(token.type)].lbp;
 
     if(bp == -1)
     {
@@ -310,7 +310,7 @@ ParserResult parse_sym(Parser& parser,NameSpace* name_space, const Token& cur)
             if(member)
             {
                 destroy_arr(name_space_strings);
-                return (AstNode*)member;
+                return reinterpret_cast<AstNode*>(member);
             }
 
             NameSpace* name_space = scan_namespace(parser,name_space_strings);
@@ -454,7 +454,7 @@ ParserResult parse_value_initializer_list(Parser& parser, const Token& t)
         push_var(init->list,*e_res);
     }
 
-    return (AstNode*)init;
+    return reinterpret_cast<AstNode*>(init);
 }
 
 
@@ -518,7 +518,7 @@ ParserResult parse_designated_initializers(Parser& parser, const Token& t)
         }       
     }
 
-    return (AstNode*)list;
+    return reinterpret_cast<AstNode*>(list);
 }
 
 // unary operators

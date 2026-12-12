@@ -35,16 +35,16 @@ struct ElfGlobal
 struct ElfStringTable
 {
     u32 section_idx = 0;
-    Elf64_Shdr header;
+    Elf64_Shdr header{};
 
     Array<u8> buffer;
-    u32 cur_string_idx;
+    u32 cur_string_idx{};
 };
 
 struct ElfSymbolTable
 {
     u32 section_idx = 0;
-    Elf64_Shdr header;
+    Elf64_Shdr header{};
 
     Array<Elf64_Sym> table;
 };

@@ -46,9 +46,9 @@ u64 cast_const(Interloper& itl, Type* old_type, Type* new_type, u64 value)
     {
         switch(old_size)
         {
-            case 1: return sign_extend_type<u64>(s8(value)); 
-            case 2: return sign_extend_type<u64>(s16(value)); 
-            case 4: return sign_extend_type<u64>(s32(value)); 
+            case 1: return sign_extend_type<u64>(static_cast<s8>(value)); 
+            case 2: return sign_extend_type<u64>(static_cast<s16>(value)); 
+            case 4: return sign_extend_type<u64>(static_cast<s32>(value)); 
             default: return value;
         }
     }
@@ -69,7 +69,7 @@ u64 cast_const(Interloper& itl, Type* old_type, Type* new_type, u64 value)
 
 TypeResult type_check_cast(Interloper& itl, AstNode* expr)
 {
-    CastNode* cast = (CastNode*)expr;
+    auto* cast = reinterpret_cast<CastNode*>(expr);
     
     const auto old_type_res = type_check_expr(itl,cast->expr);
     if(!old_type_res)
@@ -239,7 +239,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
 
 TypeResult type_check_cast_ref(Interloper& itl, AstNode* expr)
 {
-    CastRefNode* cast = (CastRefNode*)expr;
+    auto* cast = reinterpret_cast<CastRefNode*>(expr);
     
     const auto expr_res = type_check_expr(itl,cast->expr);
     if(!expr_res)
@@ -262,7 +262,7 @@ TypedReg compile_oper(Interloper& itl,Function &func,AstNode *node);
 
 void compile_cast_ref(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    CastRefNode* cast = (CastRefNode*)expr;
+    auto* cast = reinterpret_cast<CastRefNode*>(expr);
 
     const auto reg = compile_oper(itl,func,cast->expr);
     mov_reg(itl,func,dst_slot,reg.slot);
@@ -301,7 +301,7 @@ void recast_array(Interloper& itl, Function& func,ArrayType* new_type, const Typ
 
 void compile_cast(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    CastNode* cast = (CastNode*)expr;
+    auto* cast = reinterpret_cast<CastNode*>(expr);
 
     const auto reg =  compile_oper(itl,func,cast->expr);
 
@@ -315,11 +315,11 @@ void compile_cast(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot
 
         case cast_oper::sign_extend:
         {
-            BuiltinType* builtin_type = (BuiltinType*)reg.type;
+            auto* builtin_type = reinterpret_cast<BuiltinType*>(reg.type);
 
             if(in_range(builtin_type->builtin,builtin_type::s8_t,builtin_type::s32_t))
             {
-                const auto extend = sign_extend_op(u32(builtin_type->builtin) - u32(builtin_type::s8_t));
+                const auto extend = sign_extend_op(static_cast<u32>(builtin_type->builtin) - static_cast<u32>(builtin_type::s8_t));
                 emit_sign_extend(itl,func,dst_slot,reg.slot,extend);
             }
 
@@ -363,7 +363,7 @@ void compile_cast(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot
 
         case cast_oper::recast_array:
         {
-            recast_array(itl,func,(ArrayType*)cast->node.expr_type,reg,dst_slot);
+            recast_array(itl,func,reinterpret_cast<ArrayType*>(cast->node.expr_type),reg,dst_slot);
             break;
         }
     }

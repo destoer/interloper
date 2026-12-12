@@ -66,7 +66,7 @@ TypeTrieNode& make_rtti_array(Interloper& itl, const ArrayType* array_type)
     auto& section = pool_section_from_slot(itl.const_pool,slot);
 
     // push in base type
-    write_const_pool(itl.const_pool,section,rtti.type_class_offset,u32(rtti_type_class::array_t));   
+    write_const_pool(itl.const_pool,section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::array_t));   
 
     // write in array type
     write_const_pool_pointer(itl.const_pool,section,rtti.array_contained_offset,root.slot);
@@ -111,7 +111,7 @@ TypeTrieNode& make_rtti_pointer(Interloper& itl, const PointerType* pointer_type
     auto& section = pool_section_from_slot(itl.const_pool,slot);
 
     // push in base type
-    write_const_pool(itl.const_pool,section,rtti.type_class_offset,u32(rtti_type_class::pointer_t));            
+    write_const_pool(itl.const_pool,section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::pointer_t));            
 
     // push in pointer type
     write_const_pool_pointer(itl.const_pool,section,rtti.pointer_contained_offset,root.slot);
@@ -134,7 +134,7 @@ TypeTrieNode& make_rtti_builtin(Interloper& itl, const Type* type)
     auto& rtti = itl.rtti_cache;
 
     const builtin_type builtin = cast_builtin(type);
-    auto& root = rtti.builtin_type_cache[u32(builtin)];
+    auto& root = rtti.builtin_type_cache[static_cast<u32>(builtin)];
 
     // base type is not yet in the pool
     if(root.slot.handle == INVALID_HANDLE)
@@ -144,8 +144,8 @@ TypeTrieNode& make_rtti_builtin(Interloper& itl, const Type* type)
         auto& section = pool_section_from_slot(itl.const_pool,slot);
 
         // write in base type struct
-        write_const_pool(itl.const_pool,section,rtti.type_class_offset,u32(rtti_type_class::builtin_t));
-        write_const_pool(itl.const_pool,section,rtti.builtin_type_offset,u32(builtin));
+        write_const_pool(itl.const_pool,section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::builtin_t));
+        write_const_pool(itl.const_pool,section,rtti.builtin_type_offset,static_cast<u32>(builtin));
 
 
         root.slot = slot;
@@ -195,14 +195,14 @@ TypeTrieNode& make_rtti_enum(Interloper& itl, EnumType* enum_type)
     // Write in type
     const auto enum_type_slot = reserve_const_pool_section(itl.const_pool,pool_type::var,rtti.enum_type_size);
     auto& enum_type_section = pool_section_from_slot(itl.const_pool,enum_type_slot);
-    write_const_pool(itl.const_pool,enum_type_section,rtti.type_class_offset,u32(rtti_type_class::enum_t));
+    write_const_pool(itl.const_pool,enum_type_section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::enum_t));
     write_const_pool_pointer(itl.const_pool,enum_type_section,rtti.enum_type_enumeration_offset,enum_struct_slot);
 
     rtti.type_data_size += member_section.size + enum_struct_section.size + enum_type_section.size;
 
     TypeTrieNode node;
     node.slot = enum_type_slot;
-    node.type = (Type*)enum_type;
+    node.type = reinterpret_cast<Type*>(enum_type);
 
     return *add(rtti.enum_type_cache,enum_type->enum_idx,node);
 }
@@ -249,7 +249,7 @@ TypeTrieNode& make_rtti_struct(Interloper& itl, const StructType* struct_type)
     const auto type_slot = reserve_const_pool_section(itl.const_pool,pool_type::var,rtti.struct_type_size);
     auto& type_section = pool_section_from_slot(itl.const_pool,type_slot);
 
-    write_const_pool(itl.const_pool,type_section,rtti.type_class_offset,u32(rtti_type_class::struct_t));
+    write_const_pool(itl.const_pool,type_section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::struct_t));
     write_const_pool_pointer(itl.const_pool,type_section,rtti.struct_type_structure_offset,struct_slot);
 
     rtti.type_data_size += member_section.size + struct_section.size + type_section.size;

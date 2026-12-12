@@ -49,7 +49,7 @@ Option<itl_error> type_check_for_range_idx(Interloper& itl,Function& func, ForRa
         return cmp_res.error();
     }
 
-    CmpNode* cmp = (CmpNode*)range->cond;
+    auto* cmp = reinterpret_cast<CmpNode*>(range->cond);
 
 
     if(!is_integer(cmp->left->expr_type) || !is_integer(cmp->right->expr_type))
@@ -137,7 +137,7 @@ Option<itl_error> type_check_for_range_arr(Interloper& itl, Function& func, ForR
 
 Option<itl_error> type_check_for_range(Interloper& itl, Function& func, AstNode* stmt)
 {
-    ForRangeNode* range = (ForRangeNode*)stmt;
+    auto* range = reinterpret_cast<ForRangeNode*>(stmt);
 
     const auto guard = enter_new_anon_scope(itl.symbol_table);
 
@@ -146,7 +146,7 @@ Option<itl_error> type_check_for_range(Interloper& itl, Function& func, AstNode*
         return type_check_for_range_arr(itl,func,range); 
     }
     
-    CmpNode* cmp = (CmpNode*)range->cond;
+    auto* cmp = reinterpret_cast<CmpNode*>(range->cond);
 
     // determine what kind of loop term we have
     switch(cmp->oper)
@@ -183,12 +183,12 @@ Option<itl_error> type_check_for_range(Interloper& itl, Function& func, AstNode*
 Option<itl_error> type_check_stmt(Interloper& itl, Function& func, AstNode* stmt)
 {
     stmt->expr_type = itl.void_type;
-    const auto& ast_info = AST_INFO[u32(stmt->type)];
+    const auto& ast_info = AST_INFO[static_cast<u32>(stmt->type)];
     return ast_info.type_check_stmt(itl,func,stmt);
 }
 
 Option<itl_error> type_check_for_iter(Interloper& itl, Function& func, AstNode* stmt) {
-    ForIterNode* iter = (ForIterNode*)stmt;
+    auto* iter = reinterpret_cast<ForIterNode*>(stmt);
 
     // scope for any var decls in the stmt
     auto sym_scope_guard = enter_new_anon_scope(itl.symbol_table);
@@ -259,7 +259,7 @@ Option<itl_error> type_check_if_stmt(Interloper& itl, Function& func, IfStmt* st
 
 Option<itl_error> type_check_if(Interloper& itl, Function& func, AstNode* stmt)
 {
-    IfNode* if_node = (IfNode*)stmt;
+    auto* if_node = reinterpret_cast<IfNode*>(stmt);
 
     // Check if stmt
     const auto if_err = type_check_if_stmt(itl,func,&if_node->if_stmt);
@@ -290,7 +290,7 @@ Option<itl_error> type_check_if(Interloper& itl, Function& func, AstNode* stmt)
 
 Option<itl_error> type_check_while(Interloper& itl, Function& func, AstNode* stmt)
 {
-    WhileNode* while_node = (WhileNode*)stmt;
+    auto* while_node = reinterpret_cast<WhileNode*>(stmt);
 
     const auto expr_res = type_check_expr(itl,while_node->expr);
     if(!expr_res) 
@@ -351,11 +351,11 @@ Option<itl_error> type_check_switch_enum(Interloper& itl, Function& func, EnumTy
         return compile_error(itl,itl_error::int_type_error,"Expected enum case for switch statement");
     }
 
-    EnumType* case_type = (EnumType*)type;
+    auto* case_type = reinterpret_cast<EnumType*>(type);
 
     if(case_type->enum_idx != target_type->enum_idx)
     {
-        return compile_error(itl,itl_error::enum_type_error,"differing enums %t : %t in switch statement",(Type*)target_type,type);
+        return compile_error(itl,itl_error::enum_type_error,"differing enums %t : %t in switch statement",reinterpret_cast<Type*>(target_type),type);
     }
 
     const auto block_err = type_check_block(itl,func,*stmt.block);
@@ -399,7 +399,7 @@ Option<itl_error> type_check_switch_int(Interloper& itl, Function& func, Case& s
 
 Option<itl_error> type_check_switch(Interloper& itl, Function& func, AstNode* stmt)
 {
-    SwitchNode* switch_node = (SwitchNode*)stmt;
+    auto* switch_node = reinterpret_cast<SwitchNode*>(stmt);
     const u32 size = count(switch_node->statements);
 
     enum class switch_kind

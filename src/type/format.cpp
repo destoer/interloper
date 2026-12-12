@@ -79,7 +79,7 @@ String type_name(Interloper& itl,const Type *type)
         {
             case type_class::pointer_t:
             {
-                PointerType* pointer_type = (PointerType*)type;
+                auto* pointer_type = (PointerType*)type;
                 const bool nullable = pointer_type->pointer_kind == pointer_type::nullable;
                 push_const_name(itl,compound,type," const");
                 push_char(itl.string_allocator,compound,nullable? '?' : '@');
@@ -117,7 +117,7 @@ String type_name(Interloper& itl,const Type *type)
             {
                 push_const_name(itl,compound,type," const");
 
-                ArrayType* array_type = (ArrayType*)type;
+                auto* array_type = (ArrayType*)type;
 
                 push_string(itl.string_allocator,compound,fmt_index(itl,array_type->size));
                 type = array_type->contained_type;
@@ -126,7 +126,7 @@ String type_name(Interloper& itl,const Type *type)
 
             case type_class::func_pointer_t:
             {
-                FuncPointerType* func_type = (FuncPointerType*)type;
+                auto* func_type = (FuncPointerType*)type;
                 const FuncSig& sig = func_type->sig;
                 StringBuffer func_name;
 

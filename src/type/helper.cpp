@@ -5,7 +5,7 @@ b32 fit_into_s8(s64 v1)
 
 b32 fit_into_s32(s64 v1)
 {
-    return in_range<s64>(v1,s32(-(0xffffffff / 2)),s32(0xffffffff / 2));
+    return in_range<s64>(v1,static_cast<s32>(-(0xffffffff / 2)),static_cast<s32>(0xffffffff / 2));
 }
 
 
@@ -24,7 +24,7 @@ b32 is_builtin(const Type* type)
 
 b32 is_integer(builtin_type type)
 {    
-    return builtin_type_info[u32(type)].is_integer;
+    return builtin_type_info[static_cast<u32>(type)].is_integer;
 }
 
 b32 is_integer(const Type* type)
@@ -57,7 +57,7 @@ b32 is_float(const Type* type)
 
 b32 is_signed(builtin_type type)
 {
-    return builtin_type_info[u32(type)].is_signed;
+    return builtin_type_info[static_cast<u32>(type)].is_signed;
 }
 
 b32 is_signed(const Type *type)
@@ -183,7 +183,7 @@ b32 is_const(const Type* type)
 
 b32 is_const_string(const ArrayType* type)
 {
-    return is_builtin_type(type->contained_type,builtin_type::c8_t) && is_const((Type*)type->contained_type);
+    return is_builtin_type(type->contained_type,builtin_type::c8_t) && is_const(type->contained_type);
 }
 
 b32 is_const_string(const Type* type)
@@ -214,17 +214,17 @@ b32 is_value_type(const Type* type)
 
 u32 builtin_size(builtin_type t)
 {
-    return builtin_type_info[u32(t)].size;
+    return builtin_type_info[static_cast<u32>(t)].size;
 }
 
 u64 builtin_max(builtin_type t)
 {
-    return builtin_type_info[u32(t)].max;
+    return builtin_type_info[static_cast<u32>(t)].max;
 }
 
 u64 builtin_min(builtin_type t)
 {
-    return builtin_type_info[u32(t)].min;
+    return builtin_type_info[static_cast<u32>(t)].min;
 }
 
 const char *builtin_type_name(builtin_type t)
@@ -246,7 +246,7 @@ const Type* deref_pointer(const Type* type)
 
 Type* deref_pointer(Type* type)
 {
-    PointerType* pointer_type = (PointerType*)type;
+    auto* pointer_type = reinterpret_cast<PointerType*>(type);
     return pointer_type->contained_type;
 }
 
@@ -257,13 +257,13 @@ Type* index_arr(ArrayType* array_type)
 
 const Type* index_arr(const Type* type)
 {
-    ArrayType* array_type = (ArrayType*)type;
+    auto* array_type = (ArrayType*)type;
     return array_type->contained_type;
 }
 
 Type* index_arr(Type* type)
 {
-    ArrayType* array_type = (ArrayType*)type;
+    auto* array_type = reinterpret_cast<ArrayType*>(type);
     return array_type->contained_type;
 }
 
@@ -272,7 +272,7 @@ Type* contained_arr_type(ArrayType* array_type)
 {
     while(is_array(array_type->contained_type))
     {
-        array_type = (ArrayType*)array_type->contained_type;
+        array_type = reinterpret_cast<ArrayType*>(array_type->contained_type);
     }
 
     return array_type->contained_type;
@@ -320,23 +320,30 @@ Type* alloc_type(Interloper& itl, type_class kind, u32 flags)
     return type;
 }
 
+template<typename T>
+T* alloc_type_cast(Interloper& itl, type_class kind, u32 flags)
+{
+    return reinterpret_cast<T*>(alloc_type(itl,kind,flags));
+}
+
+
 
 Type* make_builtin(Interloper& itl, builtin_type type, u32 flags = 0)
 {
-    BuiltinType* builtin = (BuiltinType*)alloc_type<BuiltinType>(itl,type_class::builtin_t,flags);
+    BuiltinType* builtin = alloc_type_cast<BuiltinType>(itl,type_class::builtin_t,flags);
     builtin->builtin = type;
 
-    return (Type*)builtin;
+    return reinterpret_cast<Type*>(builtin);
 }
 
 Type* make_pointer(Interloper& itl,Type* contained_type, pointer_type pointer_kind, u32 flags = 0)
 {
-    PointerType* pointer_type = (PointerType*)alloc_type<PointerType>(itl,type_class::pointer_t,flags);
+    PointerType* pointer_type = alloc_type_cast<PointerType>(itl,type_class::pointer_t,flags);
 
     pointer_type->contained_type = contained_type;
     pointer_type->pointer_kind = pointer_kind;
 
-    return (Type*)pointer_type;
+    return reinterpret_cast<Type*>(pointer_type);
 }
 
 Type* make_reference(Interloper& itl,Type* contained_type, u32 flags = 0)
@@ -352,32 +359,32 @@ Type* make_nullable_ptr(Interloper& itl,Type* contained_type, u32 flags = 0)
 
 Type* make_struct(Interloper& itl, u32 struct_idx, u32 flags = 0)
 {
-    StructType* struct_type = (StructType*)alloc_type<StructType>(itl,type_class::struct_t,flags);
+    StructType* struct_type = alloc_type_cast<StructType>(itl,type_class::struct_t,flags);
 
     struct_type->struct_idx = struct_idx;
 
-    return (Type*)struct_type;
+    return reinterpret_cast<Type*>(struct_type);
 }
 
 Type* make_enum(Interloper& itl, u32 enum_idx, u32 flags = 0)
 {
-    EnumType* enum_type = (EnumType*)alloc_type<EnumType>(itl,type_class::enum_t,flags);
+    EnumType* enum_type = alloc_type_cast<EnumType>(itl,type_class::enum_t,flags);
 
     enum_type->enum_idx = enum_idx;
 
-    return (Type*)enum_type;
+    return reinterpret_cast<Type*>(enum_type);
 }
 
 
 Type* make_array(Interloper& itl, Type* contained_type, u32 size, u32 flags = 0)
 {
-    ArrayType* array_type = (ArrayType*)alloc_type<ArrayType>(itl,type_class::array_t,flags);
+    ArrayType* array_type = alloc_type_cast<ArrayType>(itl,type_class::array_t,flags);
 
     array_type->size = size;
     array_type->contained_type = contained_type;
-    init_arr_sub_sizes(itl,(Type*)array_type);
+    init_arr_sub_sizes(itl,reinterpret_cast<Type*>(array_type));
 
-    return (Type*)array_type;
+    return reinterpret_cast<Type*>(array_type);
 }
 
 u32 promote_size(u32 size)

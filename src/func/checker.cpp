@@ -12,7 +12,7 @@ FuncCall call_info_from_type(FuncPointerType* func_type, u32 flags)
 
 FuncCall call_info_from_func_pointer(Symbol& sym)
 {
-    auto call_info = call_info_from_type((FuncPointerType*)sym.type,0);
+    auto call_info = call_info_from_type(reinterpret_cast<FuncPointerType*>(sym.type),0);
 
     call_info.reg_slot = sym.reg_slot;
     call_info.name = sym.name;
@@ -22,7 +22,7 @@ FuncCall call_info_from_func_pointer(Symbol& sym)
 
 Result<FuncCall,itl_error> get_symbol_sig(Interloper& itl, FuncCallNode* func_call)
 {
-    SymbolNode* sym_node = (SymbolNode*)func_call->expr;
+    auto* sym_node = reinterpret_cast<SymbolNode*>(func_call->expr);
 
     const String& name = sym_node->name;
     NameSpace* name_space = sym_node->name_space;
@@ -126,7 +126,7 @@ Option<itl_error> check_format_arg(Interloper& itl, FuncCallNode* func_call, con
     u32 args = 0;
     bool open = false;
 
-    StringNode* string_node = (StringNode*)node;
+    auto* string_node = reinterpret_cast<StringNode*>(node);
     for(size_t i = 0; i < string_node->string.size; i++)
     {
         open = open || string_node->string[i] == '{';
@@ -160,7 +160,7 @@ TypeResult type_check_function_call(Interloper& itl, FuncCallNode* func_call, fu
     // Check for intrinsic.
     if(func_call->expr->type == ast_type::symbol)
     {
-        SymbolNode* sym_node = (SymbolNode*)func_call->expr;
+        auto* sym_node = reinterpret_cast<SymbolNode*>(func_call->expr);
         if(!sym_node->name_space)
         {
             const auto& name = sym_node->name;
@@ -307,7 +307,7 @@ TypeResult type_check_function_expr(Interloper& itl, AstNode* expr)
 
 Option<itl_error> type_check_return(Interloper& itl, Function& func, AstNode* stmt)
 {
-    RetNode* ret_node = (RetNode*)stmt;
+    auto* ret_node = reinterpret_cast<RetNode*>(stmt);
     ret_node->defer_end = itl.cur_defer_node;
 
     const u32 return_count = count(ret_node->expr);
@@ -341,7 +341,7 @@ Option<itl_error> type_check_tuple_assign(Interloper& itl, Function& func, AstNo
 {
     UNUSED(func);
 
-    TupleAssignNode* tuple_assign = (TupleAssignNode*)stmt;
+    auto* tuple_assign = reinterpret_cast<TupleAssignNode*>(stmt);
 
     const auto func_res = type_check_function_call(itl,(FuncCallNode*)tuple_assign->func_call,func_assign_type::tuple);
     if(!func_res)
@@ -378,7 +378,7 @@ Option<itl_error> type_check_tuple_assign(Interloper& itl, Function& func, AstNo
         // Handle any auto declarations.
         if(tuple_assign->auto_decl && symbol.expr->type == ast_type::symbol)
         {
-            SymbolNode* sym_node = (SymbolNode*)symbol.expr;
+            auto* sym_node = (SymbolNode*)symbol.expr;
             const Symbol* sym_ptr = get_sym_internal(itl.symbol_table,sym_node->name,sym_node->name_space);
 
             // Handle a auto decl

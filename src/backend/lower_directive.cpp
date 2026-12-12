@@ -52,7 +52,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
             log_reg(alloc,"final array offset %r = [%x,%x] -> (%x)\n",allocation.slot,allocation.size,allocation.count,allocation.offset);
 
             // NOTE: this is allways on the stack, globals handle their own allocation...
-            node->value = make_lowered_lea_instr(dst,arch_sp(itl.arch),u32(spec_reg::null),1,allocation.offset + allocation.stack_offset);
+            node->value = make_lowered_lea_instr(dst,arch_sp(itl.arch),static_cast<u32>(spec_reg::null),1,allocation.offset + allocation.stack_offset);
 
             return node->next;
         }

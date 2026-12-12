@@ -9,7 +9,7 @@ struct ListNode
 template<typename T>
 struct ListIterator
 {
-    ListIterator(ListNode<T>* node)
+    explicit ListIterator(ListNode<T>* node)
     {
         this->node = node;
     }

@@ -11,9 +11,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 find_program(CLANG_TIDY_EXE "clang-tidy")
 
+
+
 if(CLANG_TIDY_EXE)
-    message(STATUS "clang-tidy found: ${CLANG_TIDY_EXE}")
+    message(STATUS "clang-tidy found: ${CLANG_TIDY_EXE} ${CMAKE_BINARY_DIR}")
     set(CMAKE_CXX_CLANG_TIDY ${CLANG_TIDY_EXE})
+	set(CMAKE_CXX_CLANG_TIDY_EXPORT_FIXES_DIR ${CMAKE_BINARY_DIR})
 else()
     message(WARNING "clang-tidy not found!")
 endif()

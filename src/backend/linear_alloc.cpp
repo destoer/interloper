@@ -269,8 +269,8 @@ void remove_reg(RegisterFile& regs, u32 reg)
 
 void add_reg(RegisterFile& regs, x86_reg reg)
 {
-    free_reg(regs,u32(reg));
-    regs.locked_set = deset_bit(regs.locked_set,u32(reg));
+    free_reg(regs,static_cast<u32>(reg));
+    regs.locked_set = deset_bit(regs.locked_set,static_cast<u32>(reg));
 }
 
 // Lock register and prevent anyone else from using it!
@@ -605,7 +605,7 @@ struct ActiveReg
 
 void clean_dead_reg(Interloper& itl, Function& func,LinearAlloc& alloc,ActiveReg &active, const LinearRange& cur)
 {
-    u32 i;
+    u32 i = 0;
     for(i = 0; i < active.size; i++)
     {
         auto& cmp = active.arr[i];
@@ -638,7 +638,7 @@ void clean_dead_reg(Interloper& itl, Function& func,LinearAlloc& alloc,ActiveReg
 
 void add_active(ActiveReg &active, const LinearRange& cur)
 {
-    u32 i;
+    u32 i = 0;
 
     for(i = 0; i < active.size; i++)
     {

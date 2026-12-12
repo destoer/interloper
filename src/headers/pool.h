@@ -40,7 +40,7 @@ struct PoolPointer
 struct PoolLabel
 {
     LabelSlot label_slot;
-    u32 pool_offset;
+    u32 pool_offset{};
 };
 
 struct ConstPool

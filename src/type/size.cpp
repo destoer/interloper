@@ -132,7 +132,7 @@ u32 init_arr_sub_sizes_internal(Interloper& itl, Type* type)
     {
         case type_class::array_t:
         {
-            ArrayType* array_type = (ArrayType*)type;
+            auto* array_type = reinterpret_cast<ArrayType*>(type);
                 
             // VLA
             if(is_runtime_size(type))
@@ -152,7 +152,7 @@ u32 init_arr_sub_sizes_internal(Interloper& itl, Type* type)
         
         case type_class::pointer_t:
         {
-            PointerType* pointer_type = (PointerType*)type; 
+            auto* pointer_type = reinterpret_cast<PointerType*>(type); 
 
             // do for sub type
             if(is_array(pointer_type->contained_type))

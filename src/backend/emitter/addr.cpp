@@ -56,12 +56,12 @@ Opcode make_lowered_lea_instr(lowered_reg_t v1, lowered_reg_t base,lowered_reg_t
 
 Opcode make_lowered_load_instr(lowered_reg_t v1, lowered_reg_t base, u32 offset, load_type type)
 {
-    return make_lowered_addr_instr<Load>(v1,base,u32(spec_reg::null),1,offset,type);
+    return make_lowered_addr_instr<Load>(v1,base,static_cast<u32>(spec_reg::null),1,offset,type);
 }
 
 Opcode make_lowered_store_instr(lowered_reg_t v1, lowered_reg_t base, u32 offset, store_type type)
 {
-    return make_lowered_addr_instr<Store>(v1,base,u32(spec_reg::null),1,offset,type);
+    return make_lowered_addr_instr<Store>(v1,base,static_cast<u32>(spec_reg::null),1,offset,type);
 }
 
 void addrof(Interloper& itl,Function& func, RegSlot dst, const StructAddr& struct_addr)

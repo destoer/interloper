@@ -27,7 +27,7 @@ BinTypeResult type_check_expr_bin(Interloper& itl, ExprBinOperNode<T>* bin)
 }
 
 TypeResult type_check_shift(Interloper& itl, AstNode* expr) {
-    ShiftNode* shift = (ShiftNode*)expr;
+    auto* shift = reinterpret_cast<ShiftNode*>(expr);
 
     auto bin_res = type_check_expr_bin(itl,shift);
     if(!bin_res)
@@ -46,7 +46,7 @@ TypeResult type_check_shift(Interloper& itl, AstNode* expr) {
 }
 
 TypeResult type_check_boolean_logic(Interloper& itl, AstNode* expr) {
-    BooleanLogicNode* logic = (BooleanLogicNode*)expr;
+    auto* logic = reinterpret_cast<BooleanLogicNode*>(expr);
 
     auto bin_res = type_check_expr_bin(itl,logic);
     if(!bin_res)
@@ -116,9 +116,9 @@ Result<b32,itl_error> check_static_cmp(Interloper& itl, const Type* value, const
 
     if(value_sign)
     {
-        const auto min = s64(builtin_min(cast_builtin(oper)));
-        const auto max = s64(builtin_max(cast_builtin(oper)));
-        const auto signed_value = s64(v);
+        const auto min = static_cast<s64>(builtin_min(cast_builtin(oper)));
+        const auto max = static_cast<s64>(builtin_max(cast_builtin(oper)));
+        const auto signed_value = static_cast<s64>(v);
 
         if(signed_value < min || signed_value > max)
         {
@@ -219,7 +219,7 @@ bool compare_decay_integer(const Type* type)
 
 TypeResult type_check_comparison(Interloper& itl, AstNode* expr) 
 {
-    CmpNode* cmp = (CmpNode*)expr;
+    auto* cmp = reinterpret_cast<CmpNode*>(expr);
 
     auto bin_res = type_check_expr_bin(itl,cmp);
     if(!bin_res)
@@ -332,7 +332,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
 
             if(final_sign)
             {
-                return calc_known_value(itl,&bin->node,s64(left.v) % s64(right.v),final_sign);
+                return calc_known_value(itl,&bin->node,static_cast<s64>(left.v) % static_cast<s64>(right.v),final_sign);
             }
 
             return calc_known_value(itl,&bin->node,left.v % right.v,final_sign);
@@ -347,7 +347,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
 
             if(final_sign)
             {
-                return calc_known_value(itl,&bin->node,s64(left.v) / s64(right.v),final_sign);
+                return calc_known_value(itl,&bin->node,static_cast<s64>(left.v) / static_cast<s64>(right.v),final_sign);
             }
 
             return calc_known_value(itl,&bin->node,left.v / right.v,final_sign);
@@ -425,7 +425,7 @@ TypeResult compute_known_float_arith(Interloper& itl, ArithBinNode* bin)
 
 TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
 {
-    ArithBinNode* arith = (ArithBinNode*)expr;
+    auto* arith = reinterpret_cast<ArithBinNode*>(expr);
     const auto type = arith->oper;
 
     const ArithBinInfo& arith_info = ARITH_BIN_INFO[u32(type)];
@@ -544,7 +544,7 @@ u64 compute_known_unary_arith(ArithUnaryNode* unary)
 
 TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
 {
-    ArithUnaryNode* unary = (ArithUnaryNode*)expr;
+    auto* unary = reinterpret_cast<ArithUnaryNode*>(expr);
 
     const auto expr_res = type_check_expr(itl,unary->expr);
     if(!expr_res)
@@ -567,7 +567,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
             if(!is_integer(rtype) && !is_float(rtype))
             {
                 return compile_error(itl,itl_error::int_type_error,"Unary arith %s only defined on ints and floats got: %t",
-                    ARITH_UNARY_NAMES[u32(unary->oper)],rtype);
+                    ARITH_UNARY_NAMES[static_cast<u32>(unary->oper)],rtype);
             }
 
             return rtype;
@@ -601,10 +601,10 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
 
 TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
 {
-    AddrOfNode* addr = (AddrOfNode*)expr;
+    auto* addr = reinterpret_cast<AddrOfNode*>(expr);
     if(addr->expr->type == ast_type::struct_access)
     {
-        StructAccessNode* access = (StructAccessNode*)addr->expr;
+        auto* access = (StructAccessNode*)addr->expr;
         access->flags |= STRUCT_TAKE_ADDR_FLAG;
     }
 
@@ -625,7 +625,7 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
     {
         if(addr->expr->type == ast_type::symbol)
         {
-            SymbolNode* sym_node = (SymbolNode*)addr->expr;
+            auto* sym_node = (SymbolNode*)addr->expr;
             // Taken directly on a function name just return the type
             if(sym_node->func)
             {
@@ -647,7 +647,7 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
 
 TypeResult type_check_deref(Interloper& itl, AstNode* expr)
 {
-    DerefNode* deref = (DerefNode*)expr;
+    auto* deref = reinterpret_cast<DerefNode*>(expr);
 
     const auto res = type_check_expr(itl,deref->expr);
 
@@ -669,7 +669,7 @@ TypeResult type_check_deref(Interloper& itl, AstNode* expr)
         return compile_error(itl,itl_error::pointer_type_error,"Expected pointer got: %t",type);
     }
 
-    PointerType* pointer = (PointerType*)type;
+    auto* pointer = (PointerType*)type;
 
     if(pointer->pointer_kind == pointer_type::nullable)
     {
@@ -687,7 +687,7 @@ TypeResult type_check_null(Interloper& itl, AstNode* expr)
 
 TypeResult type_check_sizeof(Interloper& itl, AstNode* expr)
 {
-    SizeOfNode* size_node = (SizeOfNode*)expr;
+    auto* size_node = reinterpret_cast<SizeOfNode*>(expr);
     const auto res = type_check_expr(itl,size_node->expr);
     if(!res)
     {
@@ -707,26 +707,26 @@ TypeResult type_check_sizeof(Interloper& itl, AstNode* expr)
 
 TypeResult access_builtin_type_info(Interloper& itl, AstNode* node, builtin_type type, const String& member_name)
 {
-    const BuiltinTypeInfo& info = builtin_type_info[u32(type)];
+    const BuiltinTypeInfo& info = builtin_type_info[static_cast<u32>(type)];
 
     if(member_name == "size")
     {
-        node->known_value = u64(info.size);
+        node->known_value = static_cast<u64>(info.size);
     }
 
     else if(member_name == "max")
     {
-        node->known_value = u64(info.max);
+        node->known_value = (info.max);
     }
 
     else if(member_name == "min")
     {
-        node->known_value = u64(info.min);
+        node->known_value = (info.min);
     }
 
     else
     {
-        return compile_error(itl,itl_error::generic_type_error,"unknown type info for builtin type %s.%S",TYPE_NAMES[u32(type)],member_name);
+        return compile_error(itl,itl_error::generic_type_error,"unknown type info for builtin type %s.%S",TYPE_NAMES[static_cast<u32>(type)],member_name);
     }
 
     return info.is_signed? itl.ssize_type : itl.usize_type;
@@ -734,13 +734,13 @@ TypeResult access_builtin_type_info(Interloper& itl, AstNode* node, builtin_type
 
 TypeResult type_check_builtin_type_info(Interloper& itl, AstNode* expr)
 {
-    BuiltinAccessNode* builtin_info = (BuiltinAccessNode*)expr;
+    auto* builtin_info = reinterpret_cast<BuiltinAccessNode*>(expr);
     return access_builtin_type_info(itl,&builtin_info->node,builtin_info->type,builtin_info->field);
 }
 
 TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
 {
-    UserTypeInfoNode* user_info = (UserTypeInfoNode*)expr;
+    auto* user_info = reinterpret_cast<UserTypeInfoNode*>(expr);
 
     auto type_decl_res = lookup_type(itl,type_lookup_from_parts(user_info->type_name,user_info->name_space,type_lookup_kind::any_t));
     if(!type_decl_res)
@@ -755,7 +755,7 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
     {
         case type_kind::builtin:
         {
-            builtin_type type = builtin_type(type_decl->type_idx);
+            auto type = builtin_type(type_decl->type_idx);
             return access_builtin_type_info(itl,&user_info->node,type,member_name);
         }
 

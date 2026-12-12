@@ -142,7 +142,7 @@ using OpcodeList = List<Opcode>;
 
 struct RegSetIterator
 {
-    RegSetIterator(const BitSet& bit_set) : bit_set_iter(bit_set) {}
+    explicit RegSetIterator(const BitSet& bit_set) : bit_set_iter(bit_set) {}
 
     BitSetIterator bit_set_iter;
 
@@ -180,7 +180,7 @@ struct LocalRegSet
 
     RegSetIterator begin()
     {
-        return RegSetIterator(this->bit_set);
+        return {this->bit_set};
     }
 
     RegSetIterator end()
@@ -190,12 +190,12 @@ struct LocalRegSet
         return iter;
     }
 
-    const RegSetIterator begin() const
+    [[nodiscard]] const RegSetIterator begin() const
     {
         return RegSetIterator(this->bit_set);
     }
 
-    const RegSetIterator end() const
+    [[nodiscard]] const RegSetIterator end() const
     {
         auto iter = RegSetIterator(this->bit_set);
         iter.skip_end();
@@ -245,7 +245,7 @@ struct IrEmitter
 
 struct ArrayAllocation
 {
-    RegSlot slot;
+    RegSlot slot{};
     u32 stack_offset = 0;
     u32 offset = 0;
     u32 size = 0;
@@ -323,14 +323,14 @@ void dump_ir(Interloper& itl,Function &func,SymbolTable& table);
 struct AsmFunc
 {
     Function* ir_func = nullptr;
-    u32 offset;
-    u32 size;
+    u32 offset{};
+    u32 size{};
 };
 
 struct LinkOpcode
 {
     Opcode opcode;
-    u32 offset;
+    u32 offset{};
 };
 
 struct AsmEmitter

@@ -63,12 +63,12 @@ Option<itl_error> type_check_initializer_list(Interloper& itl,Type* ltype, Initi
     {
         case type_class::array_t:
         {
-            return type_check_array_initializer(itl,init_list,(ArrayType*)ltype);
+            return type_check_array_initializer(itl,init_list,reinterpret_cast<ArrayType*>(ltype));
         }
 
         case type_class::struct_t:
         {
-            auto& structure = struct_from_type(itl.struct_table,(StructType*)ltype);
+            auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(ltype));
             return type_check_struct_initializer_list(itl,init_list,structure);
         }
 
@@ -81,7 +81,7 @@ Option<itl_error> type_check_initializer_list(Interloper& itl,Type* ltype, Initi
 
 TypeResult type_check_type_operator(Interloper& itl, AstNode* expr)
 {
-    TypeOperatorNode* type_oper = (TypeOperatorNode*)expr;
+    auto* type_oper = reinterpret_cast<TypeOperatorNode*>(expr);
     const auto type_res = get_type(itl,type_oper->type);
     if(!type_res)
     {
@@ -178,7 +178,7 @@ Option<itl_error> type_check_decl(Interloper &itl,Function* func, DeclNode* decl
     {
         init_arr_sub_sizes(itl,ltype);
         
-        ArrayType* array_type = (ArrayType*)ltype;
+        auto* array_type = reinterpret_cast<ArrayType*>(ltype);
 
 
         // this has not been initialized by traverse_arr_initializer
@@ -203,7 +203,7 @@ Option<itl_error> type_check_decl_stmt(Interloper &itl,Function& func, AstNode* 
 
 Option<itl_error> type_check_auto_decl(Interloper &itl,Function& func, AstNode* stmt)
 {
-    AutoDeclNode* decl = (AutoDeclNode*)stmt;
+    auto* decl = reinterpret_cast<AutoDeclNode*>(stmt);
 
     const auto decl_res = type_check_expr(itl,decl->expr);
     if(!decl_res)
@@ -249,7 +249,7 @@ TypeResult assign_expr_type(AstNode* node, TypeResult result)
 
 TypeResult type_check_sym(Interloper& itl, AstNode* expr)
 {
-    SymbolNode* sym_node = (SymbolNode*)expr;
+    auto* sym_node = reinterpret_cast<SymbolNode*>(expr);
 
     // We make a copy of this, for oper_eq so it can trip twice on the same node.
     if(sym_node->node.expr_type)
@@ -278,10 +278,10 @@ TypeResult type_check_sym(Interloper& itl, AstNode* expr)
         sym_node->type = sym_node_type::func_ptr;
 
 
-        FuncPointerType* type = (FuncPointerType*)alloc_type<FuncPointerType>(itl,type_class::func_pointer_t,true);
+        auto* type = (FuncPointerType*)alloc_type<FuncPointerType>(itl,type_class::func_pointer_t,true);
         type->sig = sym_node->func->sig;
 
-        return (Type*)type;
+        return reinterpret_cast<Type*>(type);
     }
 
 
@@ -299,7 +299,7 @@ Option<itl_error> type_check_assign(Interloper& itl,Function& func, AstNode* stm
 {
     UNUSED(func);
 
-    AssignNode* assign = (AssignNode*)stmt;
+    auto* assign = reinterpret_cast<AssignNode*>(stmt);
 
     if(assign->left->type == ast_type::ignore)
     {
@@ -338,12 +338,12 @@ Option<itl_error> type_check_assign(Interloper& itl,Function& func, AstNode* stm
 
 TypeResult type_check_expr_unk(Interloper& itl, AstNode* expr)
 {
-    compile_panic(itl,itl_error::invalid_expr,"Type checker(expr) unknown node %s",AST_INFO[u32(expr->type)].name);
+    compile_panic(itl,itl_error::invalid_expr,"Type checker(expr) unknown node %s",AST_INFO[static_cast<u32>(expr->type)].name);
 }
 
 TypeResult type_check_value(Interloper& itl, AstNode* expr)
 {
-    ValueNode* value_node = (ValueNode*)expr;
+    auto* value_node = reinterpret_cast<ValueNode*>(expr);
     expr->known_value = value_node->value;
 
     return make_builtin(itl,value_node->type);
@@ -351,7 +351,7 @@ TypeResult type_check_value(Interloper& itl, AstNode* expr)
 
 TypeResult type_check_float(Interloper& itl, AstNode* expr)
 {
-    FloatNode* float_node = (FloatNode*)expr;
+    auto* float_node = reinterpret_cast<FloatNode*>(expr);
     expr->known_value = float_node->value;
 
     return make_builtin(itl,builtin_type::f64_t);
@@ -361,7 +361,7 @@ TypeResult type_check_float(Interloper& itl, AstNode* expr)
 TypeResult type_check_expr(Interloper& itl, AstNode* expr)
 {
     itl.ctx.expr = expr;
-    const auto& ast_info = AST_INFO[u32(expr->type)];
+    const auto& ast_info = AST_INFO[static_cast<u32>(expr->type)];
     // NOTE: This is an expensive check to run everywhere.
     // But tagging the ast is too error prone without it.
     return assign_expr_type(expr,ast_info.type_check_expr(itl,expr));
@@ -371,7 +371,7 @@ TypeResult type_check_expr(Interloper& itl, AstNode* expr)
 Option<itl_error> type_check_stmt_unk(Interloper& itl, Function& func, AstNode* stmt)
 {
     UNUSED(func);
-    compile_panic(itl,itl_error::invalid_expr,"Type checker(stmt) unknown node %s",AST_INFO[u32(stmt->type)].name);
+    compile_panic(itl,itl_error::invalid_expr,"Type checker(stmt) unknown node %s",AST_INFO[static_cast<u32>(stmt->type)].name);
 }
 
 Option<itl_error> type_check_block(Interloper& itl,Function& func, AstBlock& block)
@@ -410,7 +410,7 @@ Option<itl_error> type_check_block(Interloper& itl,Function& func, AstBlock& blo
 
 Option<itl_error> type_check_block_stmt(Interloper& itl, Function& func, AstNode* stmt)
 {
-    BlockNode* nested_block = (BlockNode*)stmt;
+    auto* nested_block = reinterpret_cast<BlockNode*>(stmt);
 
     return type_check_block(itl,func,nested_block->block);
 }
@@ -530,7 +530,7 @@ Option<itl_error> type_check_init_expr(Interloper& itl, Type* ltype, AstNode* ex
 
         case ast_type::designated_initializer_list:
         {
-            return type_check_struct_designated_initializer_list(itl,ltype,(DesignatedListNode*)expr);
+            return type_check_struct_designated_initializer_list(itl,ltype,reinterpret_cast<DesignatedListNode*>(expr));
         }
 
         default:

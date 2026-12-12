@@ -19,20 +19,20 @@ ConstIrRegSpan mov_fpr_imm_reg_span(const MovFprImm& mov_imm, IrRegSpan& reg)
 
 Opcode make_mov_imm(RegSlot dst, u64 imm)
 {
-    MovGprImm mov_imm;
+    MovGprImm mov_imm{};
     mov_imm.dst.ir = dst;
     mov_imm.imm = imm;
 
-    return Opcode(mov_imm,opcode_state::ir);
+    return {mov_imm,opcode_state::ir};
 }
 
 Opcode mov_imm_lowered(lowered_reg_t dst, u64 imm)
 {
-    MovGprImm mov_imm;
+    MovGprImm mov_imm{};
     mov_imm.dst.reg = dst;
     mov_imm.imm = imm;
 
-    return Opcode(mov_imm,opcode_state::lowered);  
+    return {mov_imm,opcode_state::lowered};  
 }
 
 void mov_imm(Interloper& itl, Function& func, RegSlot dst, u64 imm)
@@ -43,7 +43,7 @@ void mov_imm(Interloper& itl, Function& func, RegSlot dst, u64 imm)
 
 void movf_imm(Interloper& itl, Function& func, RegSlot dst, f64 imm)
 {
-    MovFprImm mov_imm;
+    MovFprImm mov_imm{};
     mov_imm.dst.ir = dst;
     mov_imm.imm = imm;
 

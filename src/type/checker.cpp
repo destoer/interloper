@@ -4,20 +4,20 @@ builtin_type value_type(const Value& value)
 {
     if(value.sign)
     {
-        const s64 v = s64(value.v);
+        const s64 v = static_cast<s64>(value.v);
 
         // what is the smallest storage type that this will fit inside?
-        if(in_range(v,s64(builtin_min(builtin_type::s8_t)),s64(builtin_max(builtin_type::s8_t))))
+        if(in_range(v,static_cast<s64>(builtin_min(builtin_type::s8_t)),static_cast<s64>(builtin_max(builtin_type::s8_t))))
         {
             return builtin_type::s8_t;
         }
 
-        else if(in_range(v,s64(builtin_min(builtin_type::s16_t)),s64(builtin_max(builtin_type::s16_t))))
+        else if(in_range(v,static_cast<s64>(builtin_min(builtin_type::s16_t)),static_cast<s64>(builtin_max(builtin_type::s16_t))))
         {
             return builtin_type::s16_t;
         }
 
-        else if(in_range(v,s64(builtin_min(builtin_type::s32_t)),s64(builtin_max(builtin_type::s32_t))))
+        else if(in_range(v,static_cast<s64>(builtin_min(builtin_type::s32_t)),static_cast<s64>(builtin_max(builtin_type::s32_t))))
         {
             return builtin_type::s32_t;
         }
@@ -348,8 +348,8 @@ b32 plain_type_equal(const Type* ltype, const Type* rtype)
     {
         case type_class::struct_t:
         {
-            StructType* struct_ltype = (StructType*)ltype;
-            StructType* struct_rtype = (StructType*)rtype;
+            auto* struct_ltype = (StructType*)ltype;
+            auto* struct_rtype = (StructType*)rtype;
 
             return struct_ltype->struct_idx == struct_rtype->struct_idx;
         }
@@ -361,8 +361,8 @@ b32 plain_type_equal(const Type* ltype, const Type* rtype)
 
         case type_class::enum_t:
         {
-            EnumType* enum_ltype = (EnumType*)ltype;
-            EnumType* enum_rtype = (EnumType*)rtype; 
+            auto* enum_ltype = (EnumType*)ltype;
+            auto* enum_rtype = (EnumType*)rtype; 
             
             return enum_ltype->enum_idx == enum_rtype->enum_idx;
         }
@@ -512,13 +512,13 @@ Option<itl_error> type_check_pointer(Interloper& itl,const Type* ltype, const Ty
 
     if(!is_plain(ltype) || !is_plain(rtype))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",(Type*)base_ltype,(Type*)base_rtype);
+        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",reinterpret_cast<Type*>(base_ltype),reinterpret_cast<Type*>(base_rtype));
     }
 
     // if base types still aren't equal we have a problem!
     else if(!plain_type_equal(ltype,rtype))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",(Type*)base_ltype,(Type*)base_rtype);
+        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",reinterpret_cast<Type*>(base_ltype),reinterpret_cast<Type*>(base_rtype));
     }
 
     return option::none;
@@ -533,7 +533,7 @@ b32 is_any(Interloper& itl, const Type* type)
 
     if(is_struct(type))
     {
-        StructType* struct_type = (StructType*)type;
+        auto* struct_type = (StructType*)type;
 
         return struct_type->struct_idx == itl.rtti_cache.any_idx;
     }
@@ -584,8 +584,8 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
     else if(is_struct(ltype) && is_struct(rtype))
     {
-        StructType* struct_ltype = (StructType*)ltype;
-        StructType* struct_rtype = (StructType*)rtype;
+        auto* struct_ltype = (StructType*)ltype;
+        auto* struct_rtype = (StructType*)rtype;
 
         if(struct_ltype->struct_idx != struct_rtype->struct_idx)
         {
@@ -595,8 +595,8 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
     else if(is_enum(ltype) && is_enum(rtype))
     {
-        EnumType* enum_ltype = (EnumType*)ltype;
-        EnumType* enum_rtype = (EnumType*)rtype;
+        auto* enum_ltype = (EnumType*)ltype;
+        auto* enum_rtype = (EnumType*)rtype;
 
         if(enum_ltype->enum_idx != enum_rtype->enum_idx)
         {
@@ -606,8 +606,8 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
     else if(is_func_pointer(ltype) && is_func_pointer(rtype))
     {
-        FuncPointerType* func_ltype = (FuncPointerType*)ltype;
-        FuncPointerType* func_rtype = (FuncPointerType*)rtype;
+        auto* func_ltype = (FuncPointerType*)ltype;
+        auto* func_rtype = (FuncPointerType*)rtype;
 
         if(count(func_ltype->sig.args_sym) != count(func_rtype->sig.args_sym))
         {
@@ -666,8 +666,8 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
     // for multi dimensional arrays all sizes must match
     if(!is_array(index_arr(ltype)) && !is_array(index_arr(rtype)))
     {
-        ArrayType* array_ltype = (ArrayType*)ltype;
-        ArrayType* array_rtype = (ArrayType*)rtype;
+        auto* array_ltype = (ArrayType*)ltype;
+        auto* array_rtype = (ArrayType*)rtype;
 
         if(type != assign_type::arg)
         {
@@ -705,8 +705,8 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
         {
             case type_class::array_t:
             {
-                ArrayType* array_ltype = (ArrayType*)ltype;
-                ArrayType* array_rtype = (ArrayType*)rtype;
+                auto* array_ltype = (ArrayType*)ltype;
+                auto* array_rtype = (ArrayType*)rtype;
 
                 // for arg passing only
                 // valid

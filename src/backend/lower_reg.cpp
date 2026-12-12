@@ -310,7 +310,7 @@ void lower_opcode(LinearAlloc& alloc, Opcode& opcode, const ConstLoweredRegSpan&
 
         default:
         {
-            unimplemented("Lower registers for %s",OP_GROUP_NAMES[u32(opcode.group)]);
+            unimplemented("Lower registers for %s",OP_GROUP_NAMES[static_cast<u32>(opcode.group)]);
         }
     }
 

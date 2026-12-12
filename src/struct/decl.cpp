@@ -164,7 +164,7 @@ Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* mem
 
     TypeNode* type_decl = member_decl->type;
 
-    itl.ctx.expr = (AstNode*)member_decl; 
+    itl.ctx.expr = reinterpret_cast<AstNode*>(member_decl); 
 
     // copy the init expr
     member.expr = member_decl->expr;
@@ -207,7 +207,7 @@ Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* mem
     structure.holds_refs = structure.holds_refs || is_reference(member.type);
     if(is_struct(member.type))
     {
-        auto& member_struct = struct_from_type(itl.struct_table,(StructType*)member.type);
+        auto& member_struct = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(member.type));
         structure.holds_refs = structure.holds_refs || member_struct.holds_refs;
     }
 
@@ -331,7 +331,7 @@ void finalise_member_offsets(Interloper& itl, Struct& structure, u32* size_count
 Result<TypeDecl*, itl_error> parse_struct_def(Interloper& itl, TypeDecl& decl)
 {
     // TODO: Handle adding generic for reference
-    StructNode* node = (StructNode*)decl.root;
+    auto* node = reinterpret_cast<StructNode*>(decl.root);
 
     // NOTE: we expect the caller to save this
     trash_context(itl,node->filename,decl.name_space,decl.root);

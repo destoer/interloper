@@ -149,7 +149,7 @@ void pop_context(Interloper& itl);
 
 struct [[nodiscard]] FileContextGuard
 {
-    FileContextGuard(Interloper& itl) : itl(itl) {}
+    explicit FileContextGuard(Interloper& itl) : itl(itl) {}
     ~FileContextGuard()
     {
         pop_context(itl);

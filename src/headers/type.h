@@ -211,12 +211,12 @@ struct KnownValue
         f64 fpr;
     };
 
-    KnownValue() : gpr(0), type(known_value_type::none_t) {}
-    KnownValue(u32 v) : gpr(v), type(known_value_type::gpr_t) {}
-    KnownValue(u64 v) : gpr(v), type(known_value_type::gpr_t) {}
-    KnownValue(s64 v) : gpr(v), type(known_value_type::gpr_t) {}
-    KnownValue(bool v) : gpr(v), type(known_value_type::gpr_t) {}
-    KnownValue(f64 v) : fpr(v), type(known_value_type::fpr_t) {}
+    KnownValue() : , {}
+    explicit KnownValue(u32 v) : gpr(v), type(known_value_type::gpr_t) {}
+    explicit KnownValue(u64 v) : gpr(v), type(known_value_type::gpr_t) {}
+    explicit KnownValue(s64 v) : gpr(v), type(known_value_type::gpr_t) {}
+    explicit KnownValue(bool v) : gpr(v), type(known_value_type::gpr_t) {}
+    explicit KnownValue(f64 v) : fpr(v), type(known_value_type::fpr_t) {}
 
     bool operator !() 
     {
@@ -353,7 +353,7 @@ enum class pointer_type
 struct PointerType
 {
     Type type;
-    Type* contained_type;
+    Type* contained_type{};
 
     pointer_type pointer_kind;
 };
@@ -362,14 +362,14 @@ struct StructType
 {
     Type type;
 
-    u32 struct_idx;
+    u32 struct_idx{};
 };
 
 struct EnumType
 {
     Type type;
 
-    u32 enum_idx;
+    u32 enum_idx{};
 };
 
 
@@ -377,14 +377,14 @@ struct ArrayType
 {
     Type type;
 
-    Type* contained_type;
+    Type* contained_type{};
 
     // RUNTIME_SIZE or current size!
-    u32 size;
+    u32 size{};
 
     
     // size of indexing array
-    u32 sub_size;
+    u32 sub_size{};
 };
 
 enum class array_member_access
@@ -477,7 +477,7 @@ struct RttiCache
 struct EnumMember
 {
     String name;
-    u32 value;
+    u32 value{};
 };
 
 struct Enum

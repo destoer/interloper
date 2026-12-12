@@ -14,7 +14,7 @@ T* alloc_type_decl(Interloper& itl)
 
 NameSpace* alloc_new_scope(ArenaAllocator& arena)
 {
-    NameSpace* new_scope = (NameSpace*)allocate(arena,sizeof(NameSpace));
+    auto* new_scope = static_cast<NameSpace*>(allocate(arena,sizeof(NameSpace)));
     assert(new_scope);
 
     *new_scope = {};
@@ -319,7 +319,7 @@ Result<TypeDecl*,itl_error> lookup_incomplete_decl(Interloper& itl, const TypeLo
         case type_kind::enum_t: 
         case type_kind::struct_t:
         {
-            TypeDef* def = (TypeDef*)decl;
+            auto* def = reinterpret_cast<TypeDef*>(decl);
 
             // Check validity on templates
             if(def->decl.overload)

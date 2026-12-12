@@ -23,7 +23,7 @@ TypeResult type_check_enum_member(Interloper& itl, EnumMemberNode* member_node, 
         return enumeration.underlying_type;
     }
     
-    return (Type*)enum_type;
+    return reinterpret_cast<Type*>(enum_type);
 }
 
 TypeResult type_check_enum_member_expr(Interloper& itl, AstNode* expr)

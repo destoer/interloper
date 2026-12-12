@@ -25,7 +25,7 @@ RegTwoDst<op_type,group> make_reg2_dst(RegSlot dst, RegSlot v1,op_type type)
 
 RegTwoSrc make_reg2_src(RegSlot v1, RegSlot v2,reg_two_src type)
 {
-    RegTwoSrc reg_two;
+    RegTwoSrc reg_two{};
     reg_two.type = type;
     reg_two.v1.ir = v1;
     reg_two.v2.ir = v2;
@@ -36,7 +36,7 @@ RegTwoSrc make_reg2_src(RegSlot v1, RegSlot v2,reg_two_src type)
 
 RegOneSrc make_reg1_src(RegSlot src, reg1_src_type type)
 {
-    RegOneSrc reg_one;
+    RegOneSrc reg_one{};
     reg_one.type = type;
     reg_one.src.ir = src;
 
@@ -45,20 +45,20 @@ RegOneSrc make_reg1_src(RegSlot src, reg1_src_type type)
 
 Opcode make_lowered_reg1_src_instr(lowered_reg_t src, reg1_src_type type)
 {
-    RegOneSrc reg_one;
+    RegOneSrc reg_one{};
     reg_one.type = type;
     reg_one.src.reg = src;
 
-    return Opcode(reg_one,opcode_state::lowered);
+    return {reg_one,opcode_state::lowered};
 }
 
 Opcode make_lowered_reg1_dst_instr(lowered_reg_t dst, reg1_dst_type type)
 {
-    RegOneDst reg_one;
+    RegOneDst reg_one{};
     reg_one.type = type;
     reg_one.dst.reg = dst;
 
-    return Opcode(reg_one,opcode_state::lowered);
+    return {reg_one,opcode_state::lowered};
 }
 
 template<typename type,op_group group>

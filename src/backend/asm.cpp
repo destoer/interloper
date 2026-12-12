@@ -81,7 +81,7 @@ void write_cur_rel_offset(Interloper& itl, LabelSlot slot)
 
 void add_link(AsmEmitter& emitter, const Opcode& opcode, u32 offset)
 {
-    LinkOpcode link = {opcode,offset};
+    LinkOpcode link = {.opcode=opcode,.offset=offset};
 
     push_var(emitter.link,link);
 }

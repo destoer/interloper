@@ -200,7 +200,7 @@ void print(const Reg& reg)
 {
     const char* KIND_NAMES[] = {"local","global","constant","tmp"};
     const auto reg_slot = reg.reg_slot;
-    printf("kind: %s\n",KIND_NAMES[u32(reg_slot.kind)]);
+    printf("kind: %s\n",KIND_NAMES[static_cast<u32>(reg_slot.kind)]);
     printf("slot: 0x%x\n",reg_slot.kind == reg_kind::local? reg_slot.local.handle : reg_slot.global.handle);
 
     printf("size: %d\n",reg.size);
@@ -221,7 +221,7 @@ void print(const Reg& reg)
 
 const char* spec_reg_name(spec_reg reg)
 {
-    return SPECIAL_REG_NAMES[u32(reg) - SPECIAL_REG_START].buf;    
+    return SPECIAL_REG_NAMES[static_cast<u32>(reg) - SPECIAL_REG_START].buf;    
 }
 
 
@@ -297,7 +297,7 @@ TypedReg new_typed_tmp(Interloper& itl,Function& func, Type* type)
 
     push_var(func.local.registers,reg);
 
-    return TypedReg { reg_slot, type };    
+    return TypedReg { .slot=reg_slot, .type=type };    
 }
 
 bool is_local_reg(const Reg &reg)
@@ -311,7 +311,7 @@ b32 is_callee_saved(arch_target arch,u32 reg_idx)
     {
         case arch_target::x86_64_t:
         {
-            const x86_reg reg = x86_reg(reg_idx);
+            const auto reg = x86_reg(reg_idx);
 
             return reg != x86_reg::rax && reg != x86_reg::rsp;
         }
@@ -440,19 +440,19 @@ static constexpr AbiInfo ABI_INFO[] =
 {
     // arch_target::x86_64_t
     {
-        x86_reg::rax,
-        x86_reg::xmm0,
-        x86_reg::rsp,
-        x86_reg::rbp,
-        {x86_reg::rdi,x86_reg::rsi},
-        2,
+        .gpr_rv=x86_reg::rax,
+        .fpr_rv=x86_reg::xmm0,
+        .sp=x86_reg::rsp,
+        .fp=x86_reg::rbp,
+        .gpr_args={x86_reg::rdi,x86_reg::rsi},
+        .gpr_arg_count=2,
     }, 
 };
 
 // TODO: This should not just be down to arch
 const AbiInfo& get_abi_info(arch_target arch)
 {
-    return ABI_INFO[u32(arch)];
+    return ABI_INFO[static_cast<u32>(arch)];
 }
 
 
@@ -527,18 +527,18 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
         }
 
 
-        case spec_reg::rax: return u32(x86_reg::rax);
-        case spec_reg::rcx: return u32(x86_reg::rcx);
-        case spec_reg::rdx: return u32(x86_reg::rdx);
-        case spec_reg::rdi: return u32(x86_reg::rdi); 
-        case spec_reg::rsi: return u32(x86_reg::rsi); 
-        case spec_reg::r8: return u32(x86_reg::r8);
-        case spec_reg::r9: return u32(x86_reg::r9);
-        case spec_reg::r10: return u32(x86_reg::r10);
-        case spec_reg::r11: return u32(x86_reg::r11);
+        case spec_reg::rax: return static_cast<u32>(x86_reg::rax);
+        case spec_reg::rcx: return static_cast<u32>(x86_reg::rcx);
+        case spec_reg::rdx: return static_cast<u32>(x86_reg::rdx);
+        case spec_reg::rdi: return static_cast<u32>(x86_reg::rdi); 
+        case spec_reg::rsi: return static_cast<u32>(x86_reg::rsi); 
+        case spec_reg::r8: return static_cast<u32>(x86_reg::r8);
+        case spec_reg::r9: return static_cast<u32>(x86_reg::r9);
+        case spec_reg::r10: return static_cast<u32>(x86_reg::r10);
+        case spec_reg::r11: return static_cast<u32>(x86_reg::r11);
 
-        case spec_reg::const_seg: return u32(spec_reg::const_seg);
-        case spec_reg::null: return u32(spec_reg::null);
+        case spec_reg::const_seg: return static_cast<u32>(spec_reg::const_seg);
+        case spec_reg::null: return static_cast<u32>(spec_reg::null);
 
 
         case spec_reg::a1:
@@ -568,7 +568,7 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
         }
 
 
-        default: crash_and_burn("unhandled special reg %x\n",u32(spec)); 
+        default: crash_and_burn("unhandled special reg %x\n",static_cast<u32>(spec)); 
     }    
 }
 
@@ -609,12 +609,12 @@ std::pair<u32,lowered_reg_t> reg_offset(Interloper& itl,const Reg& ir_reg, u32 s
             const PoolSlot pool_slot = pool_slot_from_idx(handle);
             auto& section = pool_section_from_slot(itl.const_pool,pool_slot);
 
-            return std::pair{u32(spec_reg::const_seg),section.offset};
+            return std::pair{static_cast<u32>(spec_reg::const_seg),section.offset};
         }
 
         case reg_segment::global:
         {
-            return std::pair{u32(spec_reg::global_seg),ir_reg.offset};
+            return std::pair{static_cast<u32>(spec_reg::global_seg),ir_reg.offset};
         }
     }
 

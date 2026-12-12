@@ -30,7 +30,7 @@ Result<u32,itl_error> cache_offset(Interloper& itl,Struct& structure, const Stri
 struct MemberCacheReq
 {
     String name;
-    u32* value;
+    u32* value{};
 };
 
 MemberCacheReq make_member_cache_req(const char* name, u32* value)

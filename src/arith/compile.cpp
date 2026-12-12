@@ -2,7 +2,7 @@
 bool emit_known_rvalue(Interloper& itl, Function& func, arith_bin_type arith,RegSlot dst_slot, const TypedReg& left, Type* rtype, u64 value)
 {
     const auto sign = is_signed(left.type) || is_signed(rtype);
-    const ArithBinInfo& arith_info = ARITH_BIN_INFO[u32(arith)];
+    const ArithBinInfo& arith_info = ARITH_BIN_INFO[static_cast<u32>(arith)];
 
     switch(arith)
     {
@@ -146,7 +146,7 @@ void emit_pointer_arith(Interloper& itl, Function& func, ArithBinNode* node, Reg
 
 void compile_arith_bin(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_slot)
 {
-    ArithBinNode* node = (ArithBinNode*)expr;
+    auto* node = reinterpret_cast<ArithBinNode*>(expr);
 
     const auto type = node->node.expr_type;
 
@@ -178,7 +178,7 @@ void compile_arith_bin(Interloper& itl, Function& func, AstNode* expr, RegSlot d
 
 void compile_shift(Interloper& itl,Function& func, AstNode* expr, RegSlot dst_slot)
 {
-    ShiftNode* shift = (ShiftNode*)expr;
+    auto* shift = reinterpret_cast<ShiftNode*>(expr);
 
     const auto left = compile_oper(itl,func,shift->left);
     const auto right = compile_oper(itl,func,shift->right);
@@ -190,7 +190,7 @@ void compile_shift(Interloper& itl,Function& func, AstNode* expr, RegSlot dst_sl
 
 void compile_arith_unary(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_slot)
 {
-    ArithUnaryNode* unary = (ArithUnaryNode*)expr;
+    auto* unary = reinterpret_cast<ArithUnaryNode*>(expr);
 
     switch(unary->oper)
     {
@@ -269,14 +269,14 @@ void emit_integer_compare(Interloper& itl, Function& func, comparison_op type, b
     };
 
 
-    const auto opcode_type = COMPARISON_OPCODE[u32(sign)][u32(type)];
+    const auto opcode_type = COMPARISON_OPCODE[static_cast<u32>(sign)][static_cast<u32>(type)];
     emit_cmp_gpr3(itl,func,dst,left,right,opcode_type);
 }
 
 // handles <, <=, >, >=, ==, !=
 void compile_comparison(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    CmpNode* cmp = (CmpNode*)expr;
+    auto* cmp = reinterpret_cast<CmpNode*>(expr);
     const auto type = cmp->oper;
 
     const auto left = compile_oper(itl,func,cmp->left);
@@ -346,7 +346,7 @@ void compile_boolean_logic_op(Interloper& itl,Function &func,BooleanLogicNode* l
 
     if(logic->left->type == ast_type::boolean_logic)
     {
-        BooleanLogicNode* logic_left = (BooleanLogicNode*)logic->left;
+        auto* logic_left = (BooleanLogicNode*)logic->left;
 
         if(logic_left->oper == logic->oper)
         {
@@ -393,13 +393,13 @@ void compile_boolean_logic_op(Interloper& itl,Function &func,BooleanLogicNode* l
 
 void compile_boolean_logic(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    BooleanLogicNode* logic = (BooleanLogicNode*)expr;
+    auto* logic = reinterpret_cast<BooleanLogicNode*>(expr);
     compile_boolean_logic_op(itl,func,logic,dst_slot,0);
 }
 
 void compile_deref(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    DerefNode* deref = (DerefNode*)expr;
+    auto* deref = reinterpret_cast<DerefNode*>(expr);
 
     auto ptr = compile_oper(itl,func,deref->expr);
 
@@ -422,7 +422,7 @@ void compile_addrof_expr(Interloper& itl,Function &func,AstNode *addr_expr, RegS
     {
         case ast_type::symbol:
         {
-            SymbolNode* sym_node = (SymbolNode*)addr_expr;
+            auto* sym_node = reinterpret_cast<SymbolNode*>(addr_expr);
 
             if(sym_node->type == sym_node_type::func_ptr)
             {
@@ -448,14 +448,14 @@ void compile_addrof_expr(Interloper& itl,Function &func,AstNode *addr_expr, RegS
 
         case ast_type::index:
         {
-            const auto index = index_arr(itl,func,(IndexNode*)addr_expr);
+            const auto index = index_arr(itl,func,reinterpret_cast<IndexNode*>(addr_expr));
             collapse_struct_addr(itl,func,dst_slot,index.addr_slot);
             break;
         }
 
         case ast_type::struct_access:
         {
-            const auto addr = compute_member_addr(itl,func,(StructAccessNode*)addr_expr);
+            const auto addr = compute_member_addr(itl,func,reinterpret_cast<StructAccessNode*>(addr_expr));
             collapse_struct_addr(itl,func,dst_slot,addr.addr_slot);
             break;
         }   
@@ -463,7 +463,7 @@ void compile_addrof_expr(Interloper& itl,Function &func,AstNode *addr_expr, RegS
 
         default:
         {
-            compile_panic(itl,itl_error::unimplemented,"Load addr not implemented on ast type: %s",AST_INFO[u32(addr_expr->type)].name);
+            compile_panic(itl,itl_error::unimplemented,"Load addr not implemented on ast type: %s",AST_INFO[static_cast<u32>(addr_expr->type)].name);
             break;
         }
     }
@@ -472,7 +472,7 @@ void compile_addrof_expr(Interloper& itl,Function &func,AstNode *addr_expr, RegS
 
 void compile_addrof(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    AddrOfNode* addr_node = (AddrOfNode*)expr;
+    auto* addr_node = reinterpret_cast<AddrOfNode*>(expr);
     compile_addrof_expr(itl,func,addr_node->expr,dst_slot);
 }
 
@@ -481,7 +481,7 @@ TypedReg compile_addrof_res(Interloper& itl,Function &func,AstNode *expr)
     const auto dst_slot = new_tmp(func,GPR_SIZE);
     compile_addrof_expr(itl,func,expr,dst_slot);
 
-    return TypedReg{ dst_slot, make_reference(itl,expr->expr_type) };
+    return TypedReg{ .slot=dst_slot, .type=make_reference(itl,expr->expr_type) };
 }
 
 void compile_null(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
@@ -492,7 +492,7 @@ void compile_null(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot
 
 void compile_float(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    FloatNode* float_node = (FloatNode*)expr;
+    auto* float_node = reinterpret_cast<FloatNode*>(expr);
     movf_imm(itl,func,dst_slot,float_node->value);
 }
 
@@ -520,7 +520,7 @@ void store_const_string(Interloper& itl, Function& func, const String& literal, 
 
 void compile_string(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_slot)
 {
-    const auto string_node = (StringNode*)expr;
+    const auto string_node = reinterpret_cast<StringNode*>(expr);
     auto addr_slot = make_struct_addr(dst_slot, 0);
     store_const_string(itl,func,string_node->string,&addr_slot);
 }

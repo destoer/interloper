@@ -20,7 +20,7 @@ ConstValueResult type_check_const_int_expression(Interloper& itl, AstNode* node)
         return compile_error(itl,itl_error::int_type_error,"Value for const integer expression is not known");
     }
 
-    return ConstValue{node->expr_type,node->known_value.gpr};
+    return ConstValue{.type=node->expr_type,.value=node->known_value.gpr};
 }
 
 Result<u32,itl_error> const_write_in_string(Interloper& itl, StringNode* string_node, PoolSlot slot, u32 offset)
@@ -55,7 +55,7 @@ Option<itl_error> compile_const_struct_list_internal(Interloper& itl,Initializer
         {
             case ast_type::initializer_list:
             {
-                const auto err = compile_const_list_internal(itl,(InitializerListNode*)node,member.type,slot,offset);
+                const auto err = compile_const_list_internal(itl,reinterpret_cast<InitializerListNode*>(node),member.type,slot,offset);
                 if(err)
                 {
                     return err;
@@ -160,7 +160,7 @@ Option<itl_error> compile_const_list_internal(Interloper& itl,InitializerListNod
     {
         case type_class::struct_t:
         {
-            auto& structure = struct_from_type(itl.struct_table,(StructType*)type);
+            auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(type));
             return compile_const_struct_list_internal(itl,init_list,structure,slot,offset);
         }
 
@@ -184,7 +184,7 @@ ConstDataResult compile_const_array_initializer_list(Interloper& itl, ArrayType*
     }
 
     // preallocate the arr data
-    const u32 data_size = type_memory_size(itl,(Type*)type);
+    const u32 data_size = type_memory_size(itl,reinterpret_cast<Type*>(type));
 
     const auto data_slot = reserve_const_pool_section(itl.const_pool,pool_type::var,data_size);
 
@@ -204,7 +204,7 @@ ConstDataResult compile_const_array_initializer_list(Interloper& itl, ArrayType*
 ConstDataResult compile_const_struct_initializer_list(Interloper& itl, StructType* type, InitializerListNode* init_list)
 {
     // allocate struct
-    const u32 data_size = type_size(itl,(Type*)type);
+    const u32 data_size = type_size(itl,reinterpret_cast<Type*>(type));
     const auto data_slot = reserve_const_pool_section(itl.const_pool,pool_type::var,data_size);
 
     const auto& struct_info = struct_from_type(itl.struct_table,type);
@@ -216,7 +216,7 @@ ConstDataResult compile_const_struct_initializer_list(Interloper& itl, StructTyp
         return *err;
     }
 
-    return make_const_compound(make_const_pool_pointer(data_slot,0),(Type*)type);
+    return make_const_compound(make_const_pool_pointer(data_slot,0),reinterpret_cast<Type*>(type));
 }
 
 ConstDataResult compile_const_struct_expr(Interloper& itl, StructType* type, AstNode* expr)
@@ -230,7 +230,7 @@ ConstDataResult compile_const_struct_expr(Interloper& itl, StructType* type, Ast
 
         default: 
         {
-            return compile_error(itl,itl_error::invalid_expr,"Invalid expr for const struct init: %s",AST_INFO[u32(expr->type)].name);
+            return compile_error(itl,itl_error::invalid_expr,"Invalid expr for const struct init: %s",AST_INFO[static_cast<u32>(expr->type)].name);
         }
     }
 }
@@ -246,7 +246,7 @@ ConstDataResult compile_const_array_expr(Interloper& itl, ArrayType* type, AstNo
 
         case ast_type::string:
         {
-            StringNode* string_node = (StringNode*)expr;
+            auto* string_node = reinterpret_cast<StringNode*>(expr);
             const auto data_slot = push_const_pool_string(itl.const_pool,string_node->string);
             const auto pointer_slot = push_const_pool_vla(itl.const_pool,data_slot,string_node->string.size);
             
@@ -255,7 +255,7 @@ ConstDataResult compile_const_array_expr(Interloper& itl, ArrayType* type, AstNo
 
         default: 
         {
-            return compile_error(itl,itl_error::invalid_expr,"Invalid expr for const array init: %s",AST_INFO[u32(expr->type)].name);
+            return compile_error(itl,itl_error::invalid_expr,"Invalid expr for const array init: %s",AST_INFO[static_cast<u32>(expr->type)].name);
         }
     }
 }
@@ -279,7 +279,7 @@ ConstDataResult compile_const_builtin_expr(Interloper& itl, AstNode* expr)
     }
     
     return compile_error(itl,itl_error::const_type_error,"Builtin const expression(%s) of %t is not statically known",
-        AST_INFO[u32(expr->type)].name,expr->expr_type);
+        AST_INFO[static_cast<u32>(expr->type)].name,expr->expr_type);
 }
 
 ConstDataResult compile_const_expr(Interloper& itl, Type* type, AstNode* expr)
@@ -391,7 +391,7 @@ Option<itl_error> compile_constant_decl(Interloper& itl, DeclNode* decl_node, b3
 
 Option<itl_error> compile_constant(Interloper& itl, GlobalDeclNode* node)
 {
-    auto context_guard = switch_context(itl,node->filename,node->name_space,(AstNode*)node);
+    auto context_guard = switch_context(itl,node->filename,node->name_space,reinterpret_cast<AstNode*>(node));
     return compile_constant_decl(itl,node->decl,true);
 }
 

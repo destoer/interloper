@@ -88,7 +88,7 @@ ParserResult parse_for_iter(Parser& parser, const Token& t, b32 term_paren)
         return *block_err;
     }
 
-    return (AstNode*)for_node;
+    return reinterpret_cast<AstNode*>(for_node);
 }
 
 ParserResult parse_for_range(Parser& parser,const Token& t, b32 term_paren, b32 take_index, b32 take_pointer)
@@ -204,7 +204,7 @@ ParserResult parse_for_range(Parser& parser,const Token& t, b32 term_paren, b32 
         return *block_err;
     }
 
-    return (AstNode*)for_node;
+    return reinterpret_cast<AstNode*>(for_node);
 }
 
 ParserResult parse_for(Parser& parser, const Token& t)
@@ -336,12 +336,12 @@ ParserResult parse_switch(Parser& parser, const Token& t)
         }
     }
 
-    return (AstNode*)switch_node;
+    return reinterpret_cast<AstNode*>(switch_node);
 }
 
 IfStmt make_if_stmt(AstNode* expr, AstBlock* block)
 {
-    return IfStmt {expr,block};
+    return IfStmt {.expr=expr,.block=block};
 }
 
 ParserResult parse_if(Parser& parser, const Token& t)
@@ -409,7 +409,7 @@ ParserResult parse_if(Parser& parser, const Token& t)
             done = true;
         }
     }
-    return (AstNode*)if_node;
+    return reinterpret_cast<AstNode*>(if_node);
 }
 
 ParserResult parse_while(Parser& parser,const Token& t)
@@ -428,6 +428,6 @@ ParserResult parse_while(Parser& parser,const Token& t)
         return *body_err;
     }
 
-    return (AstNode*)while_node;
+    return reinterpret_cast<AstNode*>(while_node);
 }
 

@@ -305,7 +305,7 @@ ConstValueResult read_const_pool_mem(Interloper& itl, PoolSlot slot, u32 offset,
     u64 v = 0;
     memcpy(&v,&itl.const_pool.buf.data[addr],size);
 
-    return ConstValue{type,v};
+    return ConstValue{.type=type,.value=v};
 }
 
 ConstValueResult builtin_from_const(Interloper& itl, Type* type,PoolSlot slot, u32 offset)

@@ -67,12 +67,12 @@ void add_func(Interloper& itl, const String& name, NameSpace* name_space, const 
 
 Option<itl_error> type_check_function(Interloper& itl, Function& func)
 {
-    const auto context_guard = switch_context(itl,func.root->filename,func.name_space,(AstNode*)func.root);
+    const auto context_guard = switch_context(itl,func.root->filename,func.name_space,reinterpret_cast<AstNode*>(func.root));
     const auto scope_guard = enter_new_anon_scope(itl.symbol_table);
     const auto generic_guard = switch_generic_context(itl,func.root->generic);
 
     push_var(itl.defer_stack,itl.cur_defer_node);
-    itl.cur_defer_node = NULL;
+    itl.cur_defer_node = nullptr;
 
     // put each arg into scope
     for(u32 a = 0; a < count(func.sig.args_sym); a++)
@@ -155,7 +155,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
             }
         }
 
-        func.root = (FuncNode*)copy_ast(itl,(AstNode*)func.root);
+        func.root = reinterpret_cast<FuncNode*>(copy_ast(itl,reinterpret_cast<AstNode*>(func.root)));
 
         func.root->generic = generic_overload;
         add_copy_data_pointer(itl,&func.root->generic.data);
@@ -206,7 +206,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
     func.label_slot = add_label(itl.symbol_table,func.name);
 
     // write back the slot
-    Function* func_ptr = (Function*)allocate(itl.func_table.arena,sizeof(Function));
+    auto* func_ptr = (Function*)allocate(itl.func_table.arena,sizeof(Function));
 
     // Cache the call information for the func
     func.call_info.label_slot = func.label_slot;
@@ -414,7 +414,7 @@ void add_sig_arg(Interloper& itl, RegTable* local, FuncSig& sig, const String& n
         }
 
         // Note which args are fixed
-        const FixedArg fixed = {spec,sym.reg_slot};
+        const FixedArg fixed = {.spec=spec,.slot=sym.reg_slot};
         push_var(sig.fixed_args,fixed);
 
         // Reverse lookup to fixed_args
@@ -576,12 +576,12 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
 
 ConstSpan<SymSlot> sig_user_span(const FuncSig& sig)
 {
-    const u32 user_arg_len = count(sig.args_sym) - (u32(sig.va_args) + sig.hidden_args);
+    const u32 user_arg_len = count(sig.args_sym) - (static_cast<u32>(sig.va_args) + sig.hidden_args);
     return make_const_span(sig.args_sym, sig.hidden_args, user_arg_len);    
 }
 
 ConstSpan<AstNode*> sig_any_span(const FuncSig& sig, const Array<AstNode*>& args)
 {
-    const u32 any_arg_len = count(sig.args_sym) - (u32(sig.va_args) + sig.hidden_args);
+    const u32 any_arg_len = count(sig.args_sym) - (static_cast<u32>(sig.va_args) + sig.hidden_args);
     return make_const_span(args, any_arg_len, count(args) - any_arg_len);      
 }

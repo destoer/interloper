@@ -59,7 +59,7 @@ enum class ast_type
 struct AstNode
 {
     ast_type type;
-    u32 idx;
+    u32 idx{};
 
     Type* expr_type = nullptr;
 
@@ -191,12 +191,12 @@ struct CompoundType
 
 CompoundType make_compound_type(compound_type type)
 {
-    return CompoundType {type,nullptr};
+    return CompoundType {.type=type,.array_size=nullptr};
 }
 
 CompoundType make_compound_type_fixed(AstNode* expr)
 {
-    return CompoundType {compound_type::arr_fixed_size,expr};
+    return CompoundType {.type=compound_type::arr_fixed_size,.array_size=expr};
 }
 
 
@@ -296,7 +296,7 @@ struct SymbolNode
     {
         String name;
         SymRegSlot slot;
-        Function* func;
+        Function* func{};
     };
 };
 
@@ -436,7 +436,7 @@ struct GlobalDeclNode
 
     DeclNode *decl = nullptr;
     String filename;
-    NameSpace* name_space;
+    NameSpace* name_space{};
 };
 
 struct StructNode
@@ -486,7 +486,7 @@ static constexpr u32 FIXED_ARRAY_ACCESS_DATA_FLAG = (1 << 1);
 struct StructAccessNode
 {
     AstNode node;
-    AstNode* expr;
+    AstNode* expr{};
     u32 flags = 0;
     Array<AccessMember> members;
 };
@@ -568,7 +568,7 @@ struct IndexNode
     AstNode node;
     
     String name;
-    SymSlot sym_slot;
+    SymSlot sym_slot{};
 
     index_type type = index_type::array;
     
@@ -783,7 +783,7 @@ struct Parser
 
 struct ParserContextScopeGuard
 {
-    ParserContextScopeGuard(Parser& parser) : parser(parser)
+    explicit ParserContextScopeGuard(Parser& parser) : parser(parser)
     {
         push_var(parser.saved_ctx,parser.ctx);
     }
@@ -827,7 +827,7 @@ void add_ast_pointer(Parser& parser, void* pointer);
 template<typename T>
 T* alloc_node(Parser& parser,ast_type type, const Token& token)
 {
-    AstNode* node = (AstNode*)allocate(parser.alloc->ast_allocator,sizeof(T));
+    auto* node = (AstNode*)allocate(parser.alloc->ast_allocator,sizeof(T));
 
     // default init the actual type
     T* ret_node = (T*)node;
@@ -895,7 +895,7 @@ ParserResult ast_unary_arith(Parser& parser, arith_unary_op oper, ParserResult e
     arith_node->oper = oper;
     arith_node->expr = *expr_res;
 
-    return (AstNode*)arith_node;
+    return reinterpret_cast<AstNode*>(arith_node);
 }
 
 template<ast_type type>
@@ -930,7 +930,7 @@ AstNode* ast_generic_var(Parser& parser, const String& name, const Token &token)
     GenericVarNode* var_node  = alloc_node<GenericVarNode>(parser,ast_type::generic_var,token);
     var_node->name = name;
 
-    return (AstNode*)var_node;        
+    return reinterpret_cast<AstNode*>(var_node);        
 }
 
 AstNode* ast_symbol(Parser& parser, NameSpace* name_space, const String& name, const Token &token)
@@ -939,7 +939,7 @@ AstNode* ast_symbol(Parser& parser, NameSpace* name_space, const String& name, c
     sym_node->name = name;
     sym_node->name_space = name_space;
 
-    return (AstNode*)sym_node;        
+    return reinterpret_cast<AstNode*>(sym_node);        
 }
 
 
@@ -960,7 +960,7 @@ AstNode *ast_builtin_access(Parser& parser, builtin_type type, const String& fie
     builtin_access->type = type;
     builtin_access->field = field;
 
-    return (AstNode*)builtin_access;
+    return reinterpret_cast<AstNode*>(builtin_access);
 }
 
 AstNode* ast_user_type_info_access(Parser& parser,NameSpace* name_space,const String& type_name, const String& member_name, const Token& token)
@@ -971,7 +971,7 @@ AstNode* ast_user_type_info_access(Parser& parser,NameSpace* name_space,const St
     type_info->type_name = type_name;
     type_info->member_name = member_name;
 
-    return (AstNode*)type_info;    
+    return reinterpret_cast<AstNode*>(type_info);    
 }
 
 AstNode* ast_type_operator(Parser& parser, TypeNode* type,type_operator kind, const Token& token)
@@ -980,7 +980,7 @@ AstNode* ast_type_operator(Parser& parser, TypeNode* type,type_operator kind, co
     type_operator->type = type;
     type_operator->oper = kind;
 
-    return (AstNode*)type_operator;    
+    return reinterpret_cast<AstNode*>(type_operator);    
 }
 
 AstNode* ast_cast(Parser& parser, TypeNode* type, AstNode* expr, const Token& token)
@@ -989,7 +989,7 @@ AstNode* ast_cast(Parser& parser, TypeNode* type, AstNode* expr, const Token& to
     cast->type = type;
     cast->expr = expr;
 
-    return (AstNode*)cast;
+    return reinterpret_cast<AstNode*>(cast);
 }
 
 InitializerListNode* ast_initializer_list(Parser& parser, const Token& token)
@@ -1016,7 +1016,7 @@ AstNode* ast_struct_initializer(Parser& parser, const TypeLookupInfo& type_info,
     struct_initializer_node->initializer = initializer;
     add_ast_pointer(parser,&struct_initializer_node->type_info.generic_args.data);
 
-    return (AstNode*)struct_initializer_node;
+    return reinterpret_cast<AstNode*>(struct_initializer_node);
 }
 
 template<ast_type type>
@@ -1051,7 +1051,7 @@ AstNode* ast_defer(Parser& parser,AstNode *stmt, const Token& token)
 
     defer->stmt = stmt;
 
-    return (AstNode*)defer;
+    return reinterpret_cast<AstNode*>(defer);
 }
 
 
@@ -1087,7 +1087,7 @@ AstNode* ast_value(Parser& parser, builtin_type type,  u64 value, const Token& t
     value_node->type = type;
     value_node->value = value;
 
-    return (AstNode*)value_node;
+    return reinterpret_cast<AstNode*>(value_node);
 }
 
 AstNode *ast_float(Parser& parser, f64 value, const Token& token)
@@ -1095,7 +1095,7 @@ AstNode *ast_float(Parser& parser, f64 value, const Token& token)
     FloatNode* float_node = alloc_node<FloatNode>(parser,ast_type::float_t,token);
     float_node->value = value;
 
-    return (AstNode*)float_node;  
+    return reinterpret_cast<AstNode*>(float_node);  
 }
 
 AstNode *ast_string(Parser& parser,const String &string, const Token& token)
@@ -1103,7 +1103,7 @@ AstNode *ast_string(Parser& parser,const String &string, const Token& token)
     StringNode* string_node = alloc_node<StringNode>(parser,ast_type::string,token);
     string_node->string = string;
 
-    return (AstNode*)string_node;    
+    return reinterpret_cast<AstNode*>(string_node);    
 }
 
 TypeNode* ast_type_decl(Parser& parser, NameSpace* name_space, const String& name, const Token& token)
@@ -1128,7 +1128,7 @@ AstNode *ast_alias(Parser& parser,TypeNode* type,const String &literal, const St
     alias_node->name = literal;
     alias_node->type = type;
 
-    return (AstNode*)alias_node;
+    return reinterpret_cast<AstNode*>(alias_node);
 }
 
 AstNode *ast_struct(Parser& parser,const String &name, const String& filename, const Token& token)
@@ -1142,7 +1142,7 @@ AstNode *ast_struct(Parser& parser,const String &name, const String& filename, c
     struct_node->filename = filename;
 
 
-    return (AstNode*)struct_node;
+    return reinterpret_cast<AstNode*>(struct_node);
 }  
 
 AstNode *ast_global_decl(Parser& parser,DeclNode* decl_node, const String& filename,NameSpace* name_space, const Token& token)
@@ -1153,7 +1153,7 @@ AstNode *ast_global_decl(Parser& parser,DeclNode* decl_node, const String& filen
     global_node->name_space = name_space;
     global_node->decl = decl_node;
 
-    return (AstNode*)global_node;
+    return reinterpret_cast<AstNode*>(global_node);
 }
 
 AstNode* ast_decl(Parser& parser, const String& name,TypeNode* type, b32 is_const, const Token& token)
@@ -1164,7 +1164,7 @@ AstNode* ast_decl(Parser& parser, const String& name,TypeNode* type, b32 is_cons
     decl_node->type = type;
     decl_node->flags = is_const? TYPE_CONST_FLAG : 0;
 
-    return (AstNode*)decl_node;        
+    return reinterpret_cast<AstNode*>(decl_node);        
 }
 
 
@@ -1175,7 +1175,7 @@ AstNode* ast_auto_decl(Parser& parser, const String& name, AstNode* expr, const 
     decl_node->sym.name = name;
     decl_node->expr = expr;
 
-    return (AstNode*)decl_node;        
+    return reinterpret_cast<AstNode*>(decl_node);        
 }
 
 AstNode* ast_enum(Parser& parser, const String& name,const String& filename,const Token& token)
@@ -1187,7 +1187,7 @@ AstNode* ast_enum(Parser& parser, const String& name,const String& filename,cons
     
     add_ast_pointer(parser,&enum_node->member.data);
 
-    return (AstNode*)enum_node;    
+    return reinterpret_cast<AstNode*>(enum_node);    
 }
 
 
@@ -1198,7 +1198,7 @@ AstNode* ast_tuple_assign(Parser& parser, const Token& token)
     tuple_node->auto_decl = false;
     add_ast_pointer(parser,&tuple_node->symbols.data);
 
-    return (AstNode*)tuple_node;
+    return reinterpret_cast<AstNode*>(tuple_node);
 }
 
 AstNode* ast_call(Parser& parser, AstNode* expr, const Token& token)
@@ -1211,7 +1211,7 @@ AstNode* ast_call(Parser& parser, AstNode* expr, const Token& token)
     // or it could be for a symbol as part of a function pointer!
     func_call->expr = expr;
 
-    return (AstNode*)func_call;
+    return reinterpret_cast<AstNode*>(func_call);
 }
 
 StructAccessNode* ast_struct_access(Parser& parser, AstNode* expr, const Token& token)
@@ -1232,7 +1232,7 @@ AstNode* ast_index(Parser& parser,const String &name, const Token& token)
 
     add_ast_pointer(parser,&index_node->indexes.data);
 
-    return (AstNode*)index_node;
+    return reinterpret_cast<AstNode*>(index_node);
 }
 
 
@@ -1241,7 +1241,7 @@ AstNode* ast_slice(Parser& parser,const String &name, const Token& token)
     SliceNode* slice_node = alloc_node<SliceNode>(parser,ast_type::slice,token);
     slice_node->sym.name = name;
 
-    return (AstNode*)slice_node;
+    return reinterpret_cast<AstNode*>(slice_node);
 }
 
 ForIterNode* ast_for_iter(Parser& parser, const Token& token)
@@ -1294,7 +1294,7 @@ AstNode *ast_func(Parser& parser,const String &name, const String& filename, con
 
     func_node->name = name;
     func_node->filename = filename;
-    return (AstNode*)func_node;
+    return reinterpret_cast<AstNode*>(func_node);
 }
 
 RetNode* ast_ret(Parser& parser, const Token& token)
