@@ -87,8 +87,11 @@ std::pair<Value,b32> parse_value(const char** src_ptr)
 {
     const char* src = *src_ptr;
 
-    // default to base 10
-    u32 base = 10;
+    static constexpr u32 DECIMAL_BASE = 10;
+    static constexpr u32 HEX_BASE = 16;
+    static constexpr u32 BINARY_BASE =2;
+
+    u32 base = DECIMAL_BASE;
     Value value;
 
     // check sign
@@ -103,13 +106,13 @@ std::pair<Value,b32> parse_value(const char** src_ptr)
     {
         if(src[1] == 'x')
         {
-            base = 16;
+            base = HEX_BASE;
             src += 2;
         }
 
         else if(src[1] == 'b')
         {
-            base = 2;
+            base = BINARY_BASE;
             src += 2;
         }
     }
@@ -118,7 +121,7 @@ std::pair<Value,b32> parse_value(const char** src_ptr)
 
     while(!done)
     {
-        const char c = toupper(*src);
+        const auto c = static_cast<char>(toupper(*src));
  
         // ignore _
         if(c == '_')
@@ -130,18 +133,19 @@ std::pair<Value,b32> parse_value(const char** src_ptr)
         u64 v = 0;
 
         // convert the digit
-        if(base >= 2 && c >= '0' && c <= '1')
+        if(base >= BINARY_BASE && c >= '0' && c <= '1')
         {
             v = c - '0';
         }
 
-        else if(base >= 10 && c >= '2' && c <= '9')
+        else if(base >= DECIMAL_BASE && c >= '2' && c <= '9')
         {
             v = c - '0';
         }
 
-        else if(base >= 16 && c >= 'A' && c <= 'F')
+        else if(base >= HEX_BASE && c >= 'A' && c <= 'F')
         {
+            // NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers)
             v = 10 + (c - 'A');
         }
 
@@ -178,7 +182,7 @@ std::pair<Value,b32> parse_value(const char** src_ptr)
 #include "lexer_lut.cpp"
 
 // based upon https://nothings.org/computer/lexing.html
-s32 tokenize(const String& file,const String& file_name,ArenaAllocator* string_allocator, Array<Token>& tokens_out)
+Option<u32> tokenize(const String& file,const String& file_name,ArenaAllocator* string_allocator, Array<Token>& tokens_out)
 {
     Lexer lexer;
 
@@ -214,7 +218,7 @@ s32 tokenize(const String& file,const String& file_name,ArenaAllocator* string_a
                 src--;
                 panic(lexer,file_name,"Invalid char '%c' : %d\n",*src,*src);
                 destroy_lexer(lexer);
-                return -1;
+                return option::none;
             }
 
             case LEX_STATE_STRING_FIN:
@@ -236,7 +240,7 @@ s32 tokenize(const String& file,const String& file_name,ArenaAllocator* string_a
                         if(lexer.error)
                         {
                             destroy_lexer(lexer);
-                            return -1;
+                            return option::none;
                         }
                     }
 
@@ -314,7 +318,7 @@ s32 tokenize(const String& file,const String& file_name,ArenaAllocator* string_a
 
             case LEX_STATE_MISC_FIN:
             {
-                token_type tok_type = LEX_TYPE[*start & 0x7f];
+                token_type tok_type = LEX_TYPE[*start % READABLE_ASCII_RANGE];
                 insert_token(lexer,tok_type);
                 break;
             }
@@ -364,7 +368,7 @@ s32 tokenize(const String& file,const String& file_name,ArenaAllocator* string_a
                     {
                         panic(lexer,file_name,"Invalid integer literal\n");
                         destroy_lexer(lexer);
-                        return -1;
+                        return option::none;
                     }
 
                     insert_token_value(lexer,value);
@@ -421,7 +425,7 @@ s32 tokenize(const String& file,const String& file_name,ArenaAllocator* string_a
                 {
                     destroy_lexer(lexer);
                     panic(lexer,file_name,"eof hit in middle of char literal");
-                    return -1;
+                    return option::none;
                 }
 
                 // potential escape char
@@ -432,14 +436,14 @@ s32 tokenize(const String& file,const String& file_name,ArenaAllocator* string_a
                     if(lexer.error)
                     {
                         destroy_lexer(lexer);
-                        return -1;
+                        return option::none;
                     }
                     
                     if(src[2] != '\'')
                     {
                         panic(lexer,file_name,"unterminated char literal");
                         destroy_lexer(lexer);
-                        return -1;
+                        return option::none;
                     }
 
                     insert_token_char(lexer,e);

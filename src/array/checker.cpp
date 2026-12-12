@@ -102,13 +102,13 @@ TypeResult type_check_index_internal(Interloper& itl, IndexNode* index, Type* ty
         case type_class::array_t:
         {
             index->type = index_type::array;
-            return type_check_array_index_internal(itl,index,(ArrayType*)type);
+            return type_check_array_index_internal(itl,index,reinterpret_cast<ArrayType*>(type));
         }
 
         case type_class::pointer_t:
         {
             index->type = index_type::pointer;
-            return type_check_pointer_index(itl,index,(PointerType*)type);
+            return type_check_pointer_index(itl,index,reinterpret_cast<PointerType*>(type));
         }
 
         default:

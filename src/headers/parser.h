@@ -1120,7 +1120,7 @@ TypeNode* ast_type_decl(Parser& parser, NameSpace* name_space, const String& nam
 }
 
 
-AstNode *ast_alias(Parser& parser,TypeNode* type,const String &literal, const String& filename, const Token& token)
+AliasNode *ast_alias(Parser& parser,TypeNode* type,const String &literal, const String& filename, const Token& token)
 {
     AliasNode* alias_node = alloc_node<AliasNode>(parser,ast_type::type_alias,token);
 
@@ -1128,10 +1128,10 @@ AstNode *ast_alias(Parser& parser,TypeNode* type,const String &literal, const St
     alias_node->name = literal;
     alias_node->type = type;
 
-    return reinterpret_cast<AstNode*>(alias_node);
+    return alias_node;
 }
 
-AstNode *ast_struct(Parser& parser,const String &name, const String& filename, const Token& token)
+StructNode *ast_struct(Parser& parser,const String &name, const String& filename, const Token& token)
 {
     StructNode* struct_node = alloc_node<StructNode>(parser,ast_type::struct_t,token);
 
@@ -1142,7 +1142,7 @@ AstNode *ast_struct(Parser& parser,const String &name, const String& filename, c
     struct_node->filename = filename;
 
 
-    return reinterpret_cast<AstNode*>(struct_node);
+    return struct_node;
 }  
 
 AstNode *ast_global_decl(Parser& parser,DeclNode* decl_node, const String& filename,NameSpace* name_space, const Token& token)
@@ -1156,7 +1156,7 @@ AstNode *ast_global_decl(Parser& parser,DeclNode* decl_node, const String& filen
     return reinterpret_cast<AstNode*>(global_node);
 }
 
-AstNode* ast_decl(Parser& parser, const String& name,TypeNode* type, b32 is_const, const Token& token)
+DeclNode* ast_decl(Parser& parser, const String& name,TypeNode* type, b32 is_const, const Token& token)
 {
     DeclNode* decl_node = alloc_node<DeclNode>(parser,ast_type::decl,token);
 
@@ -1164,7 +1164,7 @@ AstNode* ast_decl(Parser& parser, const String& name,TypeNode* type, b32 is_cons
     decl_node->type = type;
     decl_node->flags = is_const? TYPE_CONST_FLAG : 0;
 
-    return reinterpret_cast<AstNode*>(decl_node);        
+    return decl_node;        
 }
 
 
@@ -1178,7 +1178,7 @@ AstNode* ast_auto_decl(Parser& parser, const String& name, AstNode* expr, const 
     return reinterpret_cast<AstNode*>(decl_node);        
 }
 
-AstNode* ast_enum(Parser& parser, const String& name,const String& filename,const Token& token)
+EnumNode* ast_enum(Parser& parser, const String& name,const String& filename,const Token& token)
 {
     EnumNode* enum_node = alloc_node<EnumNode>(parser,ast_type::enum_t,token);
 
@@ -1187,7 +1187,7 @@ AstNode* ast_enum(Parser& parser, const String& name,const String& filename,cons
     
     add_ast_pointer(parser,&enum_node->member.data);
 
-    return reinterpret_cast<AstNode*>(enum_node);    
+    return enum_node;   
 }
 
 

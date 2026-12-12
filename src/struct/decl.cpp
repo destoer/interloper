@@ -69,7 +69,7 @@ Option<Member> get_member(StructTable& struct_table, const Type* type, const Str
         return option::none;
     }
 
-    auto& structure = struct_from_type(struct_table,(StructType*)type);
+    auto& structure = struct_from_type(struct_table,reinterpret_cast<StructType*>(type));
 
     return get_member(structure,member_name);
 }
@@ -110,7 +110,7 @@ Result<StructType*,itl_error> lookup_struct(Interloper& itl, const TypeLookupInf
         return compile_error(itl,itl_error::struct_error,"Type %t is not a struct",type);
     }
 
-    return (StructType*)type;
+    return reinterpret_cast<StructType*>(type);
 }
 
 Option<itl_error> handle_recursive_type(Interloper& itl,const String& struct_name, TypeNode* type_decl, u32* type_idx_override)
@@ -289,7 +289,7 @@ void finalise_member_offsets(Interloper& itl, Struct& structure, u32* size_count
 
     // default: reorder the struct for size
     // handle alignment & get starting zones + total size
-    u32 alloc_start[4];
+    std::array<u32,4> alloc_start = {};
     u32 byte_start = 0;
 
     u32 member_start = 0;
@@ -353,7 +353,7 @@ Result<TypeDecl*, itl_error> parse_struct_def(Interloper& itl, TypeDecl& decl)
 
     // we want to get how many sizes of each we have
     // and then we can go back through and align the struct with them
-    u32 size_count[4] = {0};
+    std::array<u32,4> size_count {0};
 
     const u32 flags = node->attr_flags;
 

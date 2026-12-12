@@ -5,34 +5,13 @@ void clip_arith_type(Interloper &itl, Function& func,RegSlot dst_slot, RegSlot s
 {
     switch(size)
     {
-        case 1: 
+        if(size == sizeof(u64))
         {
-            and_imm(itl,func,dst_slot,src_slot,0xff);
-            break;
+            return;
         }
 
-        case 2:  
-        {
-            and_imm(itl,func,dst_slot,src_slot,0xffff);
-            break;
-        }
-
-        case 4:
-        {
-            and_imm(itl,func,dst_slot,src_slot,0xffff'ffff);
-            break;
-        }
-
-        // maximum type -> do nothing
-        case 8:
-        {
-            break;
-        }
-
-        default:
-        {
-            assert(false);
-        }
+        static constexpr std::array<u32> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX};
+        and_imm(itl,func,dst_slot,src_slot,MASK_TABLE[log2(size)]);
     }    
 }
 
@@ -55,13 +34,8 @@ u64 cast_const(Interloper& itl, Type* old_type, Type* new_type, u64 value)
 
     else if(new_size < old_size)
     {
-        switch(new_size)
-        {
-            case 1: return value & 0xff; 
-            case 2: return value & 0xffff; 
-            case 4: return value & 0xffff'ffff; 
-            default: return value;        
-        }
+        static constexpr std::array<u64> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX,U64_MAX};
+        return value & MASK_TABLE[log2(new_size)];
     }
 
     return value;

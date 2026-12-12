@@ -153,7 +153,7 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
             }
 
             // add each declaration
-            auto* decl = (DeclNode*)ast_decl(parser,lit_tok.literal,*type_res,false,lit_tok);
+            auto* decl = ast_decl(parser,lit_tok.literal,*type_res,false,lit_tok);
             
             push_var(f->args,decl);
 
@@ -262,7 +262,7 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
     // void
     else
     {
-        auto* return_type = (TypeNode*)ast_type_decl(parser,nullptr,"void",token); 
+        auto* return_type = ast_type_decl(parser,nullptr,"void",token); 
         return_type->builtin = builtin_type::void_t;
         return_type->kind = type_node_kind::builtin;
 

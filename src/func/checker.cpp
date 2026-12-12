@@ -87,7 +87,7 @@ Result<FuncCall,itl_error> get_calling_sig(Interloper& itl,FuncCallNode* func_ca
         return compile_error(itl,itl_error::invalid_expr,"%t is not a function pointer",type);
     }
     
-    return call_info_from_type((FuncPointerType*)type,FUNC_CALL_FUNC_POINTER_EXPR_FLAG);
+    return call_info_from_type(reinterpret_cast<FuncPointerType*>(type),FUNC_CALL_FUNC_POINTER_EXPR_FLAG);
 }
 
 

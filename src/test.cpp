@@ -16,7 +16,7 @@ struct ProgramErrorTest
 // tests for void return
 // and for no return from non void
 
-static constexpr ProgramErrorTest PROGRAM_ERROR_TEST[] = 
+static constexpr std::array<ProgramErrorTest> PROGRAM_ERROR_TEST = 
 {
     // basic
     {.name="tests/basic/narrow",.error=itl_error::int_type_error},
@@ -108,7 +108,7 @@ static constexpr ProgramErrorTest PROGRAM_ERROR_TEST[] =
 
 static constexpr u32 PROGRAM_ERROR_TEST_SIZE = sizeof(PROGRAM_ERROR_TEST) / sizeof(ProgramErrorTest);
 
-static constexpr ProgramCorrectTest PROGRAM_CORRECT_TEST[] = 
+static constexpr std::array<ProgramCorrectTest> PROGRAM_CORRECT_TEST = 
 {
     // basic
     {.name="tests/basic/first",.expected=9},
@@ -391,7 +391,8 @@ void run_tests(const char* flags)
 
     const char* pass_name = fail? "unsuccessfully" : "successfully";
     const u32 total_tests = PROGRAM_CORRECT_TEST_SIZE + PROGRAM_ERROR_TEST_SIZE;
-    auto count = static_cast<double>(std::chrono::duration_cast<std::chrono::milliseconds>(current - start).count()) / 1000.0;
+    const double MILLI_SECONDS_TO_SECONDS = 1000.0;
+    auto count = static_cast<double>(std::chrono::duration_cast<std::chrono::milliseconds>(current - start).count()) / MILLI_SECONDS_TO_SECONDS;
 
     printf("Ran %d of %d tests %s in %f seconds\n",tests_run,total_tests,pass_name, count);
 }

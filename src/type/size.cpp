@@ -12,13 +12,13 @@ u32 type_size(Interloper& itl,const Type *type)
 
         case type_class::struct_t:
         {
-            const auto& structure = struct_from_type(itl.struct_table,(StructType*)type);
+            const auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(type));
             return structure.size;
         }
 
         case type_class::enum_t:
         {
-            const auto& enumeration = enum_from_type(itl.enum_table,(EnumType*)type);
+            const auto& enumeration = enum_from_type(itl.enum_table,reinterpret_cast<EnumType*>(type));
 
             // return size of underlying integral type
             if(enumeration.underlying_type && is_integer(enumeration.underlying_type))
@@ -51,7 +51,7 @@ u32 type_size(Interloper& itl,const Type *type)
 
         case type_class::builtin_t:
         {
-            const BuiltinType* underlying = (BuiltinType*)type;
+            const auto underlying = reinterpret_cast<BuiltinType*>(type);
             return builtin_size(underlying->builtin);
         }
     }
@@ -79,7 +79,7 @@ u32 type_memory_size(Interloper& itl, const Type* type)
     {
         case type_class::array_t:
         {
-            return array_memory_size(itl,(ArrayType*)type);
+            return array_memory_size(itl,reinterpret_cast<ArrayType*>(type));
         }
 
         default:
@@ -95,13 +95,13 @@ u32 data_size(Interloper& itl,const Type *type)
     {
         case type_class::struct_t:
         {
-            const auto& structure = struct_from_type(itl.struct_table,(StructType*)type);
+            const auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(type));
             return structure.data_size;
         }   
 
         case type_class::array_t:
         {
-            return array_memory_size(itl,(ArrayType*)type);
+            return array_memory_size(itl,reinterpret_cast<ArrayType*>(type));
         }
 
         default:

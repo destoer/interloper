@@ -69,7 +69,7 @@ Result<TypeNode*,parse_error> parse_type(Parser &parser)
     NameSpace* name_space = *name_space_res;
 
     auto plain_tok = next_token(parser);
-    auto* type = (TypeNode*)ast_type_decl(parser,name_space,"",plain_tok);
+    auto* type = ast_type_decl(parser,name_space,"",plain_tok);
 
 
     bool is_template =  false;
@@ -103,7 +103,7 @@ Result<TypeNode*,parse_error> parse_type(Parser &parser)
     // function pointer
     else if(plain_tok.type == token_type::func)
     {
-        auto* type = (TypeNode*)ast_type_decl(parser,nullptr,"func_pointer",plain_tok);
+        auto* type = ast_type_decl(parser,nullptr,"func_pointer",plain_tok);
         type->kind = type_node_kind::func_pointer;
 
         auto sig_res = parse_func_sig(parser,"func_pointer",plain_tok);
@@ -282,7 +282,7 @@ ParserResult declaration(Parser &parser, token_type terminator, b32 is_const_dec
     //    [declare:name]
     // [type]   optional([equals])
 
-    auto* decl = reinterpret_cast<DeclNode*>(ast_decl(parser,s.literal,type,is_const_decl,s));
+    auto* decl = ast_decl(parser,s.literal,type,is_const_decl,s);
 
     const auto eq = peek(parser,0);
 
@@ -502,7 +502,7 @@ ParserResult tuple_assign(Parser& parser, const Token& t)
                     return func_call_res;
                 }
 
-                tuple_node->func_call = (FuncCallNode*)*func_call_res;
+                tuple_node->func_call = reinterpret_cast<FuncCallNode*>(*func_call_res);
                 const auto err = consume(parser,token_type::semi_colon);
                 if(err)
                 {

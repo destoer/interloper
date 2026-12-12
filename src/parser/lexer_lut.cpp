@@ -38,7 +38,7 @@ static constexpr u32 LEX_STATE_PLUS = LEX_STATE_ACTIVE + 13;
 
 static constexpr u32 LEX_ACTIVE_STATE_SIZE = (LEX_STATE_PLUS + 1) - LEX_STATE_ACTIVE; 
 
-const char* LEXER_ACTIVE_STATE_NAMES[LEX_ACTIVE_STATE_SIZE] = 
+const std::array<const char*,LEX_ACTIVE_STATE_SIZE> LEXER_ACTIVE_STATE_NAMES = 
 {
     "start",
     "sym",
@@ -84,7 +84,7 @@ enum class lex_class
 
 static constexpr u32 LEX_CLASS_SIZE = static_cast<u32>(lex_class::error) + 1;
 
-const char* LEX_CLASS_NAMES[LEX_CLASS_SIZE] = 
+const std::array<const char*,LEX_CLASS_SIZE> LEX_CLASS_NAMES = 
 {
     "whitespace",
     "digit",
@@ -110,7 +110,8 @@ const char* LEX_CLASS_NAMES[LEX_CLASS_SIZE] =
     "error",
 };
 
-lex_class LEX_CLASS[256] = {
+// NOLINTNEXTLINE
+const lex_class LEX_CLASS[U8_RANGE] = {
 	lex_class::eof, //(0)
 	lex_class::error, //(1)
 	lex_class::error, //(2)
@@ -370,7 +371,10 @@ lex_class LEX_CLASS[256] = {
 };
 
 
-token_type LEX_TYPE[128] = {
+static constexpr u32 READABLE_ASCII_RANGE = 128;
+
+// NOLINTNEXTLINE
+const std::array<token_type,READABLE_ASCII_RANGE> LEX_TYPE = {
 	token_type::error, //(0)
 	token_type::error, //(1)
 	token_type::error, //(2)
@@ -501,7 +505,7 @@ token_type LEX_TYPE[128] = {
 	token_type::error, //(7f)
 };
 
-
+// NOLINTNEXTLINE
 static constexpr u32 LEX_ACTIVE_STATES[LEX_ACTIVE_STATE_SIZE][LEX_CLASS_SIZE]
 {
 // start

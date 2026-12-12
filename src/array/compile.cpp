@@ -90,7 +90,7 @@ void compile_array_initializer_list(Interloper& itl, Function& func, Initializer
             // normal types
             for(AstNode* node : init_list->list)
             {
-                compile_array_init(itl,func,node,(ArrayType*)type->contained_type,addr_slot);
+                compile_array_init(itl,func,node,reinterpret_cast<ArrayType*>(type)->contained_type,addr_slot);
             }
             break;
         }
@@ -100,7 +100,7 @@ void compile_array_initializer_list(Interloper& itl, Function& func, Initializer
             // normal types
             for(AstNode* node : init_list->list)
             {
-                compile_struct_init(itl,func,node,(StructType*)type->contained_type,addr_slot);
+                compile_struct_init(itl,func,node,reinterpret_cast<StructType*>(type)->contained_type,addr_slot);
             }
 
             break;

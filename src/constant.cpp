@@ -166,7 +166,7 @@ Option<itl_error> compile_const_list_internal(Interloper& itl,InitializerListNod
 
         case type_class::array_t:
         {
-            return compile_const_array_list_internal(itl,init_list,(ArrayType*)type,slot,offset);
+            return compile_const_array_list_internal(itl,init_list,reinterpret_cast<ArrayType*>(type),slot,offset);
         }
 
         default:
@@ -288,12 +288,12 @@ ConstDataResult compile_const_expr(Interloper& itl, Type* type, AstNode* expr)
     {
         case type_class::struct_t:
         {
-           return compile_const_struct_expr(itl,(StructType*)type,expr);
+           return compile_const_struct_expr(itl,reinterpret_cast<StructType*>(type),expr);
         }
 
         case type_class::array_t:
         {
-            return compile_const_array_expr(itl,(ArrayType*)type,expr);
+            return compile_const_array_expr(itl,reinterpret_cast<ArrayType*>(type),expr);
         }
 
         case type_class::builtin_t:

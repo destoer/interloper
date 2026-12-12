@@ -168,7 +168,7 @@ Result<AliasNode*, parse_error> parse_alias_decl(Parser &parser)
     TypeNode* rtype = *rtype_res;
 
 
-    auto* alias_node = (AliasNode*)ast_alias(parser,rtype,name,parser.ctx.cur_file,token);
+    auto* alias_node = ast_alias(parser,rtype,name,parser.ctx.cur_file,token);
 
     const auto term_err = consume(parser,token_type::semi_colon);
     if(term_err)
@@ -211,7 +211,7 @@ Option<parse_error> struct_decl(Interloper& itl,Parser& parser, const ParsedAttr
 Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
 {
     const auto name = next_token(parser);
-    auto* struct_node = (StructNode*)ast_struct(parser,name.literal,parser.ctx.cur_file,name);
+    auto* struct_node = ast_struct(parser,name.literal,parser.ctx.cur_file,name);
     struct_node->attr_flags = def.type_def.attr.flags;
 
     def.decl.root = reinterpret_cast<AstNode*>(struct_node);
@@ -236,7 +236,7 @@ Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
         {
             return decl_res.error();
         }
-        auto* forced_first = (DeclNode*)decl_res.value();
+        auto* forced_first = reinterpret_cast<DeclNode*>(*decl_res);
         forced_first->flags |= FORCED_FIRST_FLAG;
         push_var(struct_node->members,forced_first);
     }
@@ -256,7 +256,7 @@ Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
             return decl_res.error();
         }
 
-        auto* decl = (DeclNode*)*decl_res;
+        auto* decl = reinterpret_cast<DeclNode*>(*decl_res);
 
         push_var(struct_node->members,decl);
     }
@@ -303,7 +303,7 @@ Result<EnumNode*,parse_error> parse_enum_decl(Parser& parser,const ParsedAttr &a
 {
     const auto name_tok = next_token(parser);
 
-    auto* enum_node = (EnumNode*)ast_enum(parser,name_tok.literal,parser.ctx.cur_file,name_tok);
+    auto* enum_node = ast_enum(parser,name_tok.literal,parser.ctx.cur_file,name_tok);
 
     if(consume_match(parser,token_type::colon))
     {

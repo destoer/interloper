@@ -669,7 +669,7 @@ TypeResult type_check_deref(Interloper& itl, AstNode* expr)
         return compile_error(itl,itl_error::pointer_type_error,"Expected pointer got: %t",type);
     }
 
-    auto* pointer = (PointerType*)type;
+    auto* pointer = reinterpret_cast<PointerType*>(type);
 
     if(pointer->pointer_kind == pointer_type::nullable)
     {

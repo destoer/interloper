@@ -9,26 +9,26 @@ void store_arr_len(Interloper& itl, Function& func, RegSlot slot,RegSlot len);
 RegSlot mul_imm_res(Interloper& itl, Function& func, RegSlot src,u64 imm);
 RegSlot udiv_imm_res(Interloper& itl, Function& func, RegSlot src,u64 imm);
 
-const BuiltinTypeInfo builtin_type_info[BUILTIN_TYPE_SIZE] =
+const std::array<BuiltinTypeInfo,BUILTIN_TYPE_SIZE> builtin_type_info =
 {
-    {.type=builtin_type::u8_t, .is_integer=true, .is_signed=false, .size=1, .min=0, .max=0xff},
-    {.type=builtin_type::u16_t, .is_integer=true, .is_signed=false ,.size=2, .min=0, .max=0xffff},
-    {.type=builtin_type::u32_t, .is_integer=true, .is_signed=false ,.size=4, .min=0, .max=0xffffffff},
-    {.type=builtin_type::u64_t, .is_integer=true, .is_signed=false ,.size=8,  .min=0, .max=static_cast<u64>(0xffffffff'ffffffff)},
+    {.type=builtin_type::u8_t, .is_integer=true, .is_signed=false, .size=sizeof(u8), .min=0, .max=U8_MAX},
+    {.type=builtin_type::u16_t, .is_integer=true, .is_signed=false ,.size=sizeof(u16), .min=0, .max=U16_MAX},
+    {.type=builtin_type::u32_t, .is_integer=true, .is_signed=false ,.size=sizeof(u32), .min=0, .max=U32_MAX},
+    {.type=builtin_type::u64_t, .is_integer=true, .is_signed=false ,.size=sizeof(u8),  .min=0, .max=U64_MAX},
 
-    {.type=builtin_type::s8_t, .is_integer=true, .is_signed=true, .size=1, .min=static_cast<u64>(-static_cast<s64>(0xff / 2)), .max=(0xff / 2)},
-    {.type=builtin_type::s16_t, .is_integer=true, .is_signed=true ,.size=2,  .min=static_cast<u64>(-static_cast<s64>(0xffff / 2)), .max=(0xffff / 2)},
-    {.type=builtin_type::s32_t, .is_integer=true, .is_signed=true ,.size=4,  .min=static_cast<u64>(-static_cast<s64>(0xffffffff / 2)), .max=(0xffffffff / 2)},
-    {.type=builtin_type::s64_t, .is_integer=true, .is_signed=true ,.size=8,  .min=static_cast<u64>(-static_cast<s64>(0xffffffff'ffffffff / 2)), .max=static_cast<u64>(0xffffffff'ffffffff / 2)},
+    {.type=builtin_type::s8_t, .is_integer=true, .is_signed=true, .size=1, .min=S8_MIN, .max=S8_MAX},
+    {.type=builtin_type::s16_t, .is_integer=true, .is_signed=true ,.size=2,  .min=S16_MIN, .max=S16_MAX},
+    {.type=builtin_type::s32_t, .is_integer=true, .is_signed=true ,.size=4,  .min=S32_MIN, .max=S32_MAX},
+    {.type=builtin_type::s64_t, .is_integer=true, .is_signed=true ,.size=8,  .min=S64_MIN, .max=S64_MAX},
 
-    {.type=builtin_type::c8_t, .is_integer=true, .is_signed=false, .size=1, .min=0, .max=0xff},
+    {.type=builtin_type::c8_t, .is_integer=true, .is_signed=false, .size=sizeof(u8), .min=0, .max=U8_MAX},
 
-    {.type=builtin_type::byte_t, .is_integer=true, .is_signed=false, .size=1, .min=0, .max=0xff},
+    {.type=builtin_type::byte_t, .is_integer=true, .is_signed=false, .size=sizeof(u8), .min=0, .max=U8_MAX},
 
-    {.type=builtin_type::bool_t, .is_integer=false, .is_signed=false ,.size=1,  .min=0, .max=1},
+    {.type=builtin_type::bool_t, .is_integer=false, .is_signed=false ,.size=sizeof(u8),  .min=false, .max=true},
 
     // note: the range limits on this aren't really integral
-    {.type=builtin_type::f64_t, .is_integer=false, .is_signed=false ,.size=8,  .min=0, .max=static_cast<u64>(0xffffffff'ffffffff)},
+    {.type=builtin_type::f64_t, .is_integer=false, .is_signed=false ,.size=sizeof(f64),  .min=0, .max=U64_MAX},
 
     {.type=builtin_type::null_t, .is_integer=false,.is_signed=false, .size=GPR_SIZE,.min=0,.max=0},
 

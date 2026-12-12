@@ -32,7 +32,7 @@ Option<itl_error> check_startup_defs(Interloper& itl)
         return compile_error(itl,itl_error::undeclared,"std namespace is not declared");
     }
 
-    const StartupFuncReq startup_req[] = {
+    const StartupFuncReq std::array = {
         {&itl.memcpy,"memcpy",itl.std_name_space},
         {&itl.zero_mem,"zero_mem",itl.std_name_space},
         {&itl.mem_equal,"mem_equal",itl.std_name_space},
@@ -278,7 +278,7 @@ TypeResult type_check_sym(Interloper& itl, AstNode* expr)
         sym_node->type = sym_node_type::func_ptr;
 
 
-        auto* type = (FuncPointerType*)alloc_type<FuncPointerType>(itl,type_class::func_pointer_t,true);
+        auto* type = alloc_type_cast<FuncPointerType>(itl,type_class::func_pointer_t,true);
         type->sig = sym_node->func->sig;
 
         return reinterpret_cast<Type*>(type);

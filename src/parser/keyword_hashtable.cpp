@@ -1,6 +1,6 @@
 static constexpr u32 KEYWORD_TABLE_SIZE = 256;
 
-static constexpr HashNode<String,token_type> KEYWORD_TABLE[KEYWORD_TABLE_SIZE] = 
+static constexpr std::array<HashNode<String,token_type>,KEYWORD_TABLE_SIZE> KEYWORD_TABLE = 
 {
     {"",token_type::error},
     {"",token_type::error},

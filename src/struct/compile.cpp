@@ -243,7 +243,7 @@ void access_index_member(Interloper& itl, Function& func,TypedAddr* struct_addr,
 void access_enum_struct_member(Interloper& itl,Function& func, const AccessMember& member_access, TypedAddr* struct_addr)
 {
     const auto enumeration = enum_from_type(itl.enum_table, reinterpret_cast<EnumType*>(struct_addr->type));
-    const auto& structure = struct_from_type(itl.struct_table,(StructType*)enumeration.underlying_type);
+    const auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(enumeration.underlying_type));
     const auto& member = structure.members[member_access.member];
 
     // get the start of the table

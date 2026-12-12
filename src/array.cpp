@@ -28,7 +28,7 @@ std::pair<u32,u32> calc_arr_allocation(Interloper& itl, const Type* type)
 
             case type_class::array_t:
             {
-                auto* array_type = (ArrayType*)type;
+                auto* array_type = reinterpret_cast<ArrayType*>(type);
 
                 if(is_runtime_size(array_type))
                 {

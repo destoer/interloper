@@ -1,17 +1,16 @@
 b32 fit_into_s8(s64 v1)
 {
-    return in_range<s64>(v1,-128,127);
+    return in_range<s64>(v1,S8_MIN,S8_MAX);
 }
 
 b32 fit_into_s32(s64 v1)
 {
-    return in_range<s64>(v1,static_cast<s32>(-(0xffffffff / 2)),static_cast<s32>(0xffffffff / 2));
+    return in_range<s64>(v1,S32_MIN,S32_MAX);
 }
-
 
 b32 fit_into_u32(s64 v1)
 {
-    return in_range<u64>(v1,0,0xffffffff);
+    return in_range<u64>(v1,0,U32_MAX);
 }
 
 Option<itl_error> type_check_pointer(Interloper& itl,const Type* ltype, const Type* rtype, assign_type assign_kind);
@@ -34,7 +33,7 @@ b32 is_integer(const Type* type)
         return false;
     }
 
-    const BuiltinType* underlying = (BuiltinType*)type;
+    const auto* underlying = reinterpret_cast<const BuiltinType*>(type);
     return is_integer(underlying->builtin);
 }
 
@@ -45,7 +44,7 @@ bool is_builtin_type(const Type* type,builtin_type builtin)
         return false;
     }
 
-    const BuiltinType* underlying = (BuiltinType*)type;
+    const auto* underlying = reinterpret_cast<const BuiltinType*>(type);
     return underlying->builtin == builtin;
 }
 
@@ -67,7 +66,7 @@ b32 is_signed(const Type *type)
         return false;
     }
 
-    const BuiltinType* underlying = (BuiltinType*)type;
+    const auto* underlying = reinterpret_cast<const BuiltinType*>(type);
     return is_signed(underlying->builtin);
 }
 
@@ -94,7 +93,7 @@ b32 is_struct(const Type* type)
 
 b32 is_struct_index(const Type* type, u32 idx)
 {
-    return is_struct(type) && ((StructType*)type)->struct_idx == idx;
+    return is_struct(type) && (reinterpret_cast<StructType*>(type))->struct_idx == idx;
 }
 
 b32 is_func_pointer(const Type* type)
@@ -115,7 +114,7 @@ b32 is_pointer(const Type* type)
 
 b32 is_reference(const Type* type)
 {
-    return type->kind == type_class::pointer_t && ((PointerType*)type)->pointer_kind == pointer_type::reference;
+    return type->kind == type_class::pointer_t && (reinterpret_cast<PointerType*>(type))->pointer_kind == pointer_type::reference;
 }
 
 b32 is_bool(const Type* type)
@@ -136,7 +135,7 @@ b32 is_runtime_size(const ArrayType* type)
 
 b32 is_runtime_size(const Type* type)
 {
-    return is_runtime_size((ArrayType*)type);
+    return is_runtime_size(reinterpret_cast<ArrayType*>(type));
 }
 
 b32 is_fixed_array(const ArrayType* type)
@@ -169,7 +168,7 @@ b32 is_string(const Type* type)
 {
     if(is_array(type))
     {
-        return is_string((ArrayType*)type);
+        return is_string(reinterpret_cast<ArrayType*>(type));
     }
 
     return false;
@@ -190,7 +189,7 @@ b32 is_const_string(const Type* type)
 {
     if(is_array(type))
     {
-        return is_const_string((ArrayType*)type);
+        return is_const_string(reinterpret_cast<ArrayType*>(type));
     }
 
     return false;
@@ -234,19 +233,19 @@ const char *builtin_type_name(builtin_type t)
 
 builtin_type cast_builtin(const Type *type)
 {
-    const BuiltinType* underlying = (BuiltinType*)type;
+    const auto* underlying = reinterpret_cast<const BuiltinType*>(type);
     return underlying->builtin;
 }
 
 const Type* deref_pointer(const Type* type)
 {
-    const PointerType* pointer_type = (PointerType*)type;
+    const auto* pointer_type = reinterpret_cast<const PointerType*>(type);
     return pointer_type->contained_type;
 }
 
 Type* deref_pointer(Type* type)
 {
-    auto* pointer_type = reinterpret_cast<PointerType*>(type);
+    auto* pointer_type = reinterpret_cast<const PointerType*>(type);
     return pointer_type->contained_type;
 }
 
@@ -257,7 +256,7 @@ Type* index_arr(ArrayType* array_type)
 
 const Type* index_arr(const Type* type)
 {
-    auto* array_type = (ArrayType*)type;
+    auto* array_type = reinterpret_cast<ArrayType*>(type);
     return array_type->contained_type;
 }
 
@@ -313,7 +312,7 @@ Type* get_plain_type(Type* type)
 template<typename T>
 Type* alloc_type(Interloper& itl, type_class kind, u32 flags)
 {
-    Type* type = (Type*)allocate(itl.type_allocator,sizeof(T));
+    Type* type = reinterpret_cast<Type*>(allocate(itl.type_allocator,sizeof(T)));
     type->kind = kind;
     type->flags = flags;
 

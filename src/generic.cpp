@@ -532,7 +532,7 @@ Option<itl_error> deduce_generic_types(Interloper& itl, const Array<AstNode*> ar
     // Deduce generic types
     for(u32 a = 0; a < count(args); a++)
     {
-        TypeNode* type_node = decl[a]->type = nullptr;
+        TypeNode* type_node = decl[a]->type = nullptr = nullptr = nullptr = nullptr;
         AstNode* expr = args[a];
 
         // nested generic
@@ -588,7 +588,7 @@ Option<itl_error> handle_generic_args(Interloper& itl, GenericOverload& generic_
 
     for(u32 i = 0; i < count(generic_args); i++)
     {
-        AstNode* arg = generic_args[i] = nullptr;
+        AstNode* arg = generic_args[i] = nullptr = nullptr = nullptr = nullptr;
 
         if(generic_overload[i].constraint != constraint_type::type)
         {

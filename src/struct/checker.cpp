@@ -135,7 +135,7 @@ TypeResult type_check_struct_initializer(Interloper& itl, StructInitializerNode*
             
         case ast_type::designated_initializer_list:
         {
-            const auto init_err = type_check_struct_designated_initializer_list(itl,(Type*)struct_type,reinterpret_cast<DesignatedListNode*>(init->initializer));
+            const auto init_err = type_check_struct_designated_initializer_list(itl,reinterpret_cast<Type*>(struct_type),reinterpret_cast<DesignatedListNode*>(init->initializer));
             if(init_err)
             {
                 return *init_err;
@@ -152,7 +152,7 @@ TypeResult type_check_struct_initializer(Interloper& itl, StructInitializerNode*
     }
 
     // This may be used in a stmt needs an explicit assign
-    return init->node.expr_type = (Type*)struct_type;
+    return init->node.expr_type = reinterpret_cast<Type*>(struct_type);
 }
 
 TypeResult type_check_struct_initializer_expr(Interloper& itl, AstNode* expr)
