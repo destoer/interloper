@@ -1,6 +1,10 @@
-Checks:          'clang-diagnostic-*,clang-analyzer-*,cppcoreguidelines-*,modernize-*,-modernize-use-trailing-return-type'
-WarningsAsErrors: true
-HeaderFilterRegex: ''
+Checks:          'clang-diagnostic-*,clang-analyzer-*,cppcoreguidelines-*,modernize-*,
+    -modernize-use-trailing-return-type, -cppcoreguidelines-pro-bounds-pointer-arithmetic, 
+    -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access, -modernize-avoid-variadic-functions, 
+    -cppcoreguidelines-pro-type-vararg, -cppcoreguidelines-no-malloc, -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+    -cppcoreguidelines-owning-memory, -cppcoreguidelines-pro-type-reinterpret-cast'
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*'
 FormatStyle:     google
 CheckOptions:
   - key:             cert-dcl16-c.NewSuffixes
