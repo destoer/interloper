@@ -19,7 +19,7 @@ struct Interloper
     u32 error_count = 0;
     // NOLINTNEXTLINE
     u32 max_error_count = 15;
-    itl_error first_error_code;
+    itl_error first_error_code = itl_error::generic;
 
     u32 arith_depth = 0;
 
@@ -142,7 +142,7 @@ struct Interloper
     Function* array_equal = nullptr;
     Function* start = nullptr;
 
-    IrRegSpanStorage reg_span_storage;
+    IrRegSpanStorage reg_span_storage{};
     IrRegSpan reg_span = make_ir_reg_span(reg_span_storage);
 };
 
@@ -158,8 +158,8 @@ struct [[nodiscard]] FileContextGuard
 
     FileContextGuard(const FileContextGuard& other) = default;
     FileContextGuard(FileContextGuard&& other) = default;
-    FileContextGuard& operator=(const FileContextGuard& other) = default;
-    FileContextGuard& operator=(FileContextGuard&& other) = default;
+    FileContextGuard& operator=(const FileContextGuard& other) = delete;
+    FileContextGuard& operator=(FileContextGuard&& other) = delete;
 
     Interloper& itl;
 };

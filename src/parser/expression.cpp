@@ -705,22 +705,22 @@ ParserResult parse_unary(Parser &parser,ExprCtx& ctx, const Token &t)
 
         case token_type::minus:
         {
-            return ast_unary_arith(parser,arith_unary_op::sub_t,expression(parser,ctx,100),t);
+            return ast_unary_arith(parser,arith_unary_op::sub_t,expression(parser,ctx,UNARY_PREC),t);
         }
 
         case token_type::plus:
         {
-            return ast_unary_arith(parser,arith_unary_op::add_t,expression(parser,ctx,100),t);
+            return ast_unary_arith(parser,arith_unary_op::add_t,expression(parser,ctx,UNARY_PREC),t);
         }
 
         case token_type::bitwise_not:
         {
-            return ast_unary_arith(parser,arith_unary_op::bitwise_not_t,expression(parser,ctx,100),t);
+            return ast_unary_arith(parser,arith_unary_op::bitwise_not_t,expression(parser,ctx,UNARY_PREC),t);
         }
 
         case token_type::logical_not:
         {
-            return ast_unary_arith(parser,arith_unary_op::logical_not_t,expression(parser,ctx,100),t);
+            return ast_unary_arith(parser,arith_unary_op::logical_not_t,expression(parser,ctx,UNARY_PREC),t);
         }
 
 
@@ -737,6 +737,7 @@ ParserResult parse_unary(Parser &parser,ExprCtx& ctx, const Token &t)
         // in unary context and operator takes addr
         case token_type::operator_and:
         {
+            // NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers)
             return ast_addrof(parser,expression(parser,ctx,30),t);
         }
 

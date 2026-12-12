@@ -58,12 +58,12 @@ struct List
         return ListIterator<T>(nullptr);
     }
 
-    const ListIterator<T> begin() const
+    [[nodiscard]] const ListIterator<T> begin() const
     {
         return ListIterator(start);
     }
 
-    const ListIterator<T> end() const
+    [[nodiscard]] const ListIterator<T> end() const
     {
         return ListIterator<T>(nullptr);
     }

@@ -115,7 +115,7 @@ void compile_array_initializer_list(Interloper& itl, Function& func, Initializer
             {
                 auto reg = compile_oper(itl,func,node);
 
-                const TypedAddr dst_addr = {*addr_slot,type->contained_type};
+                const TypedAddr dst_addr = {.addr_slot=*addr_slot,.type=type->contained_type};
                 do_addr_store(itl,func,reg,dst_addr);
                 addr_slot->addr.offset += size;
             }

@@ -5,8 +5,8 @@ String fmt_index(Interloper& itl,u32 index)
         return make_string(itl.string_allocator,"[]",2);
     }
 
-    // NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers)
-    std::array<char,32> buf;
+    // NOLINTNEXTLINE
+    char buf[32];
     const u32 len = sprintf(buf,"[%d]",index);
 
     return make_string(itl.string_allocator,buf,len);
@@ -27,8 +27,8 @@ void format_generic(Interloper& itl, StringBuffer& buffer, const GenericOverload
 {
     push_char(itl.string_allocator,buffer,'<');
 
-    // NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers)
-    FixedArray<char,64> tmp_buffer;
+    // NOLINTNEXTLINE
+    char tmp_buffer[64];
 
     for(u32 g = 0; g < count(overload); g++)
     {
@@ -41,15 +41,15 @@ void format_generic(Interloper& itl, StringBuffer& buffer, const GenericOverload
             const auto& known = generic.known.value;
             if(known.type == known_value_type::gpr_t)
             {
-                len = sprintf(tmp_buffer.data,"%ld",known.gpr);
+                len = sprintf(tmp_buffer,"%ld",known.gpr);
             }
 
             else
             {
-                len = sprintf(tmp_buffer.data,"%lf",known.fpr);
+                len = sprintf(tmp_buffer,"%lf",known.fpr);
             }
 
-            push_string(itl.string_allocator,buffer,make_static_string(tmp_buffer.data,len));
+            push_string(itl.string_allocator,buffer,make_static_string(tmp_buffer,len));
         }
 
         else
@@ -82,7 +82,7 @@ String type_name(Interloper& itl,const Type *type)
         {
             case type_class::pointer_t:
             {
-                auto* pointer_type = reinterpret_cast<PointerType*>(type);
+                auto* pointer_type = reinterpret_cast<const PointerType*>(type);
                 const bool nullable = pointer_type->pointer_kind == pointer_type::nullable;
                 push_const_name(itl,compound,type," const");
                 push_char(itl.string_allocator,compound,nullable? '?' : '@');
@@ -95,7 +95,7 @@ String type_name(Interloper& itl,const Type *type)
             {
                 push_const_name(itl,prefix,type,"const ");
 
-                const auto structure =  struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(type));
+                const auto structure =  struct_from_type(itl.struct_table,reinterpret_cast<const StructType*>(type));
                 plain = structure.name;
                 if(structure.overload)
                 {
@@ -110,7 +110,7 @@ String type_name(Interloper& itl,const Type *type)
             {
                 push_const_name(itl,prefix,type,"const ");
 
-                const auto enumeration = enum_from_type(itl.enum_table,reinterpret_cast<EnumType*>(type));
+                const auto enumeration = enum_from_type(itl.enum_table,reinterpret_cast<const EnumType*>(type));
                 plain = enumeration.name;  
                 done = true;
                 break;              
@@ -120,7 +120,7 @@ String type_name(Interloper& itl,const Type *type)
             {
                 push_const_name(itl,compound,type," const");
 
-                auto* array_type = reinterpret_cast<ArrayType*>(type);
+                auto* array_type = reinterpret_cast<const ArrayType*>(type);
 
                 push_string(itl.string_allocator,compound,fmt_index(itl,array_type->size));
                 type = array_type->contained_type;
@@ -129,7 +129,7 @@ String type_name(Interloper& itl,const Type *type)
 
             case type_class::func_pointer_t:
             {
-                auto* func_type = reinterpret_cast<FuncPointerType*>(type);
+                auto* func_type = reinterpret_cast<const FuncPointerType*>(type);
                 const FuncSig& sig = func_type->sig;
                 StringBuffer func_name;
 

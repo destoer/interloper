@@ -315,8 +315,8 @@ struct ConstLoweredRegSpan
 
 struct Addr
 {
-    RegSlot base = spec_reg::null;
-    RegSlot index = spec_reg::null;
+    RegSlot base = RegSlot(spec_reg::null);
+    RegSlot index = RegSlot(spec_reg::null);
     u32 scale = 1;
     u32 offset = 0;
 };
@@ -329,7 +329,7 @@ struct LoweredAddr
     u32 offset = 0;
 
     // Copy for struct addrs
-    RegSlot base_ir = spec_reg::null;
+    RegSlot base_ir = RegSlot(spec_reg::null);
 };
 
 // Subtyped for passing to emitters to ensure context is correct.
@@ -637,13 +637,13 @@ inline fpr_arith arith_bin_to_fpr(arith_bin_type type)
 struct ArithBinInfo
 {
     u32 flags = 0;
-    arith_bin_op signed_form;
-    arith_bin_op unsigned_form;
+    arith_bin_op signed_form = arith_bin_op::add_t;
+    arith_bin_op unsigned_form = arith_bin_op::add_t;
 };
 
 static constexpr u32 ARITH_BIN_TYPE_SIZE = 8;
 
-static const std::array<ArithBinInfo,ARITH_BIN_TYPE_SIZE> ARITH_BIN_INFO = 
+static const ArithBinInfo ARITH_BIN_INFO[ARITH_BIN_TYPE_SIZE] = 
 {
     {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::add_t,.unsigned_form=arith_bin_op::add_t}, 
     {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT,.signed_form=arith_bin_op::sub_t,.unsigned_form=arith_bin_op::sub_t},

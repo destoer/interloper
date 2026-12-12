@@ -345,7 +345,7 @@ void compile_block(Interloper& itl, Function& func,AstBlock& block)
     for(AstNode* stmt : block.statement)
     {
         itl.ctx.expr = stmt;
-        const auto& ast_info = AST_INFO[u32(stmt->type)];
+        const auto& ast_info = AST_INFO[static_cast<u32>(stmt->type)];
         ast_info.compile_stmt(itl,func,stmt);
     }
 

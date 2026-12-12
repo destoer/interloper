@@ -392,8 +392,8 @@ void compile_switch_jump_table(Interloper& itl, Function& func, SwitchNode* swit
     const u32 size = count(switch_node->statements);
 
     // get the table limits i.e min max
-    const s64 min = switch_node->statements[0].value;
-    const s64 max = switch_node->statements[size - 1].value;
+    const s64 min = static_cast<s64>(switch_node->statements[0].value);
+    const s64 max = static_cast<s64>(switch_node->statements[size - 1].value);
     const u64 range = (max - min) + 1;
 
     // compile the actual switch expr
@@ -402,7 +402,7 @@ void compile_switch_jump_table(Interloper& itl, Function& func, SwitchNode* swit
     // save our cur block so we can emit the default block dispatch later
     const BlockSlot range_block = cur_block(func);
 
-    // finally emit the dispatch on the table now we know where to exit if the table bounds get execeeded
+    // finally emit the dispatch on the table now we know where to exit if the table bounds get exceeded
     const RegSlot switch_slot = new_tmp(func,GPR_SIZE);
     sub_imm(itl,func,switch_slot,switch_reg.slot,min);
 

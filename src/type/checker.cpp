@@ -182,8 +182,8 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
             return compile_error(itl,itl_error::enum_type_error,"comparision on enums is only defined for '==' and '!='");
         }
 
-        const EnumType* enum_ltype = reinterpret_cast<const EnumType*>(ltype) = nullptr;
-        const EnumType* enum_rtype = reinterpret_cast<const EnumType*>(rtype) = nullptr;
+        const auto* enum_ltype = reinterpret_cast<const EnumType*>(ltype);
+        const auto* enum_rtype = reinterpret_cast<const EnumType*>(rtype);
 
         if(enum_ltype->enum_idx != enum_rtype->enum_idx)
         {
@@ -348,8 +348,8 @@ b32 plain_type_equal(const Type* ltype, const Type* rtype)
     {
         case type_class::struct_t:
         {
-            auto* struct_ltype = reinterpret_cast<StructType*>(ltype);
-            auto* struct_rtype = reinterpret_cast<StructType*>(rtype);
+            auto* struct_ltype = reinterpret_cast<const StructType*>(ltype);
+            auto* struct_rtype = reinterpret_cast<const StructType*>(rtype);
 
             return struct_ltype->struct_idx == struct_rtype->struct_idx;
         }
@@ -361,8 +361,8 @@ b32 plain_type_equal(const Type* ltype, const Type* rtype)
 
         case type_class::enum_t:
         {
-            auto* enum_ltype = reinterpret_cast<EnumType*>(ltype);
-            auto* enum_rtype = reinterpret_cast<EnumType*>(rtype); 
+            auto* enum_ltype = reinterpret_cast<const EnumType*>(ltype);
+            auto* enum_rtype = reinterpret_cast<const EnumType*>(rtype); 
             
             return enum_ltype->enum_idx == enum_rtype->enum_idx;
         }
@@ -427,7 +427,8 @@ Option<itl_error> type_check_pointer_nullable(Interloper& itl, const PointerType
 
     if(ltype->pointer_kind == pointer_type::reference && rtype->pointer_kind == pointer_type::nullable)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot assign a nullable pointer to a reference %t = %t",reinterpret_cast<Type*>(ltype),reinterpret_cast<Type*>(rtype));
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot assign a nullable pointer to a reference %t = %t",
+            reinterpret_cast<const Type*>(ltype),reinterpret_cast<const Type*>(rtype));
     }
 
     return option::none;
@@ -435,8 +436,8 @@ Option<itl_error> type_check_pointer_nullable(Interloper& itl, const PointerType
 
 Option<itl_error> type_check_pointer(Interloper& itl,const Type* ltype, const Type* rtype, assign_type assign_kind)
 {
-    const auto base_ltype = reinterpret_cast<PointerType*>(ltype);
-    const auto base_rtype = reinterpret_cast<PointerType*>(rtype);
+    const auto base_ltype = reinterpret_cast<const PointerType*>(ltype);
+    const auto base_rtype = reinterpret_cast<const PointerType*>(rtype);
 
     {
         const auto null_err = type_check_pointer_nullable(itl,base_ltype,base_rtype,assign_kind);
@@ -512,13 +513,15 @@ Option<itl_error> type_check_pointer(Interloper& itl,const Type* ltype, const Ty
 
     if(!is_plain(ltype) || !is_plain(rtype))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",reinterpret_cast<Type*>(base_ltype),reinterpret_cast<Type*>(base_rtype));
+        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",
+            reinterpret_cast<const Type*>(base_ltype),reinterpret_cast<const Type*>(base_rtype));
     }
 
     // if base types still aren't equal we have a problem!
     else if(!plain_type_equal(ltype,rtype))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",reinterpret_cast<Type*>(base_ltype),reinterpret_cast<Type*>(base_rtype));
+        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",
+            reinterpret_cast<const Type*>(base_ltype),reinterpret_cast<const Type*>(base_rtype));
     }
 
     return option::none;
@@ -533,7 +536,7 @@ b32 is_any(Interloper& itl, const Type* type)
 
     if(is_struct(type))
     {
-        auto* struct_type = reinterpret_cast<StructType*>(type);
+        auto* struct_type = reinterpret_cast<const StructType*>(type);
 
         return struct_type->struct_idx == itl.rtti_cache.any_idx;
     }
@@ -584,8 +587,8 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
     else if(is_struct(ltype) && is_struct(rtype))
     {
-        auto* struct_ltype = reinterpret_cast<StructType*>(ltype);
-        auto* struct_rtype = reinterpret_cast<StructType*>(rtype);
+        auto* struct_ltype = reinterpret_cast<const StructType*>(ltype);
+        auto* struct_rtype = reinterpret_cast<const StructType*>(rtype);
 
         if(struct_ltype->struct_idx != struct_rtype->struct_idx)
         {
@@ -595,8 +598,8 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
     else if(is_enum(ltype) && is_enum(rtype))
     {
-        auto* enum_ltype = reinterpret_cast<EnumType*>(ltype);
-        auto* enum_rtype = reinterpret_cast<EnumType*>(rtype);
+        auto* enum_ltype = reinterpret_cast<const EnumType*>(ltype);
+        auto* enum_rtype = reinterpret_cast<const EnumType*>(rtype);
 
         if(enum_ltype->enum_idx != enum_rtype->enum_idx)
         {
@@ -606,8 +609,8 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
     else if(is_func_pointer(ltype) && is_func_pointer(rtype))
     {
-        auto* func_ltype = reinterpret_cast<FuncPointerType*>ltype;
-        auto* func_rtype = reinterpret_cast<FuncPointerType*>rtype;
+        auto* func_ltype = reinterpret_cast<const FuncPointerType*>(ltype);
+        auto* func_rtype = reinterpret_cast<const FuncPointerType*>(rtype);
 
         if(count(func_ltype->sig.args_sym) != count(func_rtype->sig.args_sym))
         {
@@ -666,8 +669,8 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
     // for multi dimensional arrays all sizes must match
     if(!is_array(index_arr(ltype)) && !is_array(index_arr(rtype)))
     {
-        auto* array_ltype = reinterpret_cast<ArrayType*>(ltype);
-        auto* array_rtype = reinterpret_cast<ArrayType*>(rtype);
+        auto* array_ltype = reinterpret_cast<const ArrayType*>(ltype);
+        auto* array_rtype = reinterpret_cast<const ArrayType*>(rtype);
 
         if(type != assign_type::arg)
         {
@@ -705,8 +708,8 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
         {
             case type_class::array_t:
             {
-                auto* array_ltype = reinterpret_cast<ArrayType*>(ltype);
-                auto* array_rtype = reinterpret_cast<ArrayType*>(rtype);
+                auto* array_ltype = reinterpret_cast<const ArrayType*>(ltype);
+                auto* array_rtype = reinterpret_cast<const ArrayType*>(rtype);
 
                 // for arg passing only
                 // valid

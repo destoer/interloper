@@ -173,7 +173,7 @@ void print_disass(const Opcode& opcode, const Disass& disass, const String fmt, 
 void disass_directive(const Opcode& opcode, const Disass& disass)
 {
     const auto& directive = opcode.directive;
-    printf("%s",DIRECTIVE_NAMES[u32(directive.type)]);
+    printf("%s",DIRECTIVE_NAMES[static_cast<u32>(directive.type)]);
 
     if(directive.size != 0)
     {
@@ -240,13 +240,13 @@ void disass_mov_fpr_imm(const Opcode& opcode, const Disass& disass)
 void disass_branch_label(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_label;
-    print_disass(opcode,disass,"%s %a\n",BRANCH_NAMES[u32(branch.type)],branch.label);
+    print_disass(opcode,disass,"%s %a\n",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.label);
 }
 
 void disass_branch_reg(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_reg;
-    print_disass(opcode,disass,"%s %r\n",BRANCH_NAMES[u32(branch.type)],branch.src);
+    print_disass(opcode,disass,"%s %r\n",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.src);
 }
 
 
@@ -319,26 +319,26 @@ void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<ty
 void disass_branch_cond(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cond;
-    print_disass(opcode,disass,"%s %a, %r\n",BRANCH_COND_NAMES[u32(branch.type)],branch.label,branch.src);
+    print_disass(opcode,disass,"%s %a, %r\n",BRANCH_COND_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src);
 }
 
 
 void disass_branch_cmp(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp;
-    print_disass(opcode,disass,"%s %a, %r, %r\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label,branch.v1,branch.v2);
+    print_disass(opcode,disass,"%s %a, %r, %r\n",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.v1,branch.v2);
 }
 
 void disass_branch_cmp_imm(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp_imm;
-    print_disass(opcode,disass,"%s %a, %r, %x\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label,branch.src,branch.imm);
+    print_disass(opcode,disass,"%s %a, %r, %x\n",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src,branch.imm);
 }
 
 void disass_branch_cmp_flag(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp_flag;
-    print_disass(opcode,disass,"%s %a\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label);
+    print_disass(opcode,disass,"%s %a\n",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label);
 }
 
 template<typename type,op_group group>
@@ -389,7 +389,7 @@ void disass_opcode(const Opcode& opcode, const Disass& disass)
 {
     switch(opcode.group)
     {
-        case op_group::implicit: printf("%s\n",IMPLICIT_NAMES[u32(opcode.implicit.type)]); break;
+        case op_group::implicit: printf("%s\n",IMPLICIT_NAMES[static_cast<u32>(opcode.implicit.type)]); break;
         case op_group::branch_cond: disass_branch_cond(opcode,disass); break;
         case op_group::branch_cmp: disass_branch_cmp(opcode,disass); break;
         case op_group::branch_cmp_imm: disass_branch_cmp_imm(opcode,disass); break;

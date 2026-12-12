@@ -40,7 +40,7 @@ void insert_token_value(Lexer& lexer,const Value& value)
 #include "keyword_hashtable.cpp"
 
 
-s32 keyword_lookup(const String& name)
+Option<u32> keyword_lookup(const String& name)
 {
     return lookup_internal_hashtable(KEYWORD_TABLE,KEYWORD_TABLE_SIZE,name);
 }
@@ -384,13 +384,13 @@ Option<u32> tokenize(const String& file,const String& file_name,ArenaAllocator* 
 
                 const String literal_file = string_slice(file,lexer.idx,len);
 
-                const s32 slot = keyword_lookup(literal_file);
+                const auto slot_opt = keyword_lookup(literal_file);
 
                 // if its a keyword identify its type
                 // else its a symbol
-                if(slot != INVALID_HASH_SLOT)
+                if(slot_opt)
                 {
-                    insert_token(lexer,KEYWORD_TABLE[slot].v);
+                    insert_token(lexer,KEYWORD_TABLE[slot_opt.value()].v);
                 }
 
                 else

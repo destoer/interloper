@@ -16,7 +16,7 @@ using RegResult = destoer::Result<TypedReg,itl_error>;
 
 inline bool is_direct_addr(const AddrSlot& addr_slot)
 {
-    return addr_slot.struct_addr && addr_slot.addr.index == spec_reg::null && addr_slot.addr.offset == 0;
+    return addr_slot.struct_addr && addr_slot.addr.index == RegSlot(spec_reg::null) && addr_slot.addr.offset == 0;
 }
 
 
@@ -54,7 +54,7 @@ struct Reg
     reg_segment segment = reg_segment::local;
 
     // what slot does this register hold
-    RegSlot reg_slot = spec_reg::null;
+    RegSlot reg_slot = RegSlot(spec_reg::null);
 
     // What symbol does is this for if any?
     SymSlot sym_slot = {INVALID_HANDLE};
@@ -140,7 +140,7 @@ using OpcodeList = List<Opcode>;
 
 
 
-struct RegSetIterator
+struct [[nodiscard]] RegSetIterator
 {
     explicit RegSetIterator(const BitSet& bit_set) : bit_set_iter(bit_set) {}
 
@@ -180,7 +180,7 @@ struct LocalRegSet
 
     RegSetIterator begin()
     {
-        return {this->bit_set};
+        return RegSetIterator(this->bit_set);
     }
 
     RegSetIterator end()
@@ -190,12 +190,12 @@ struct LocalRegSet
         return iter;
     }
 
-    [[nodiscard]] const RegSetIterator begin() const
+    const RegSetIterator begin() const
     {
         return RegSetIterator(this->bit_set);
     }
 
-    [[nodiscard]] const RegSetIterator end() const
+    const RegSetIterator end() const
     {
         auto iter = RegSetIterator(this->bit_set);
         iter.skip_end();
@@ -214,10 +214,10 @@ struct Block
     u32 flags = 0;
 
     // what is the corresponding label for this block?
-    LabelSlot label_slot;
+    LabelSlot label_slot{};
 
     // What is our own slot?
-    BlockSlot block_slot;
+    BlockSlot block_slot{};
 
     // blocks that can enter
     Array<BlockSlot> entry;
@@ -251,6 +251,8 @@ struct ArrayAllocation
     u32 size = 0;
     u32 count = 0;
 };
+
+static constexpr u32 GPR_ALLOCATION_SECTIONS = 4;
 
 struct GlobalAlloc
 {
@@ -455,4 +457,4 @@ struct IntrinHandler
     INTRIN_TYPE_FUNC type_check = nullptr;
 };
 
-extern static constexpr std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE;
+extern constexpr std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE;

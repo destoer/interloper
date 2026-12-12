@@ -173,8 +173,8 @@ struct GenericScopeGuard
 
     GenericScopeGuard(const GenericScopeGuard& other) = default;
     GenericScopeGuard(GenericScopeGuard&& other) = default;
-    GenericScopeGuard& operator=(const GenericScopeGuard& other) = default;
-    GenericScopeGuard& operator=(GenericScopeGuard&& other) = default;
+    GenericScopeGuard& operator=(const GenericScopeGuard& other) = delete;
+    GenericScopeGuard& operator=(GenericScopeGuard&& other) = delete;
 
     GenericOverloadContext& ctx;
 };
@@ -300,8 +300,8 @@ struct [[nodiscard]] SymbolScopeGuard
 
     SymbolScopeGuard(const SymbolScopeGuard& other) = default;
     SymbolScopeGuard(SymbolScopeGuard&& other) = default;
-    SymbolScopeGuard& operator=(const SymbolScopeGuard& other) = default;
-    SymbolScopeGuard& operator=(SymbolScopeGuard&& other) = default;
+    SymbolScopeGuard& operator=(const SymbolScopeGuard& other) = delete;
+    SymbolScopeGuard& operator=(SymbolScopeGuard&& other) = delete;
 
     SymbolTable& table;
 };

@@ -642,7 +642,7 @@ void rewrite_rel_label(Interloper& itl,Elf& elf,const LinkOpcode& link, LabelSlo
     const u32 label_addr = label.offset;
     const u32 instr_addr = (link.offset + asm_emitter.base_vaddr);
 
-    const s32 rel_addr = (label_addr  - instr_addr) - 4;
+    const s32 rel_addr = static_cast<s32>(label_addr  - instr_addr) - 4;
 
     write_mem(elf.buffer,text_offset + link.offset,rel_addr);
 }
@@ -659,7 +659,7 @@ void rewrite_rel_const_pool(Interloper& itl,Elf& elf,const LinkOpcode& link, Poo
     const u32 const_addr = (const_pool.base_vaddr + section.offset);
     const u32 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
-    const s32 rel_addr = (const_addr - instr_addr) - 4;
+    const s32 rel_addr = static_cast<s32>(const_addr - instr_addr) - 4;
 
     write_mem(elf.buffer,text_offset + link.offset,rel_addr);
 }
@@ -732,7 +732,7 @@ void link_directive(Interloper& itl, Elf& elf, const LinkOpcode& link)
 
         default: 
         {
-            unimplemented("[ELF link X86]: unknown directive: %s\n",DIRECTIVE_NAMES[u32(directive.type)]);
+            unimplemented("[ELF link X86]: unknown directive: %s\n",DIRECTIVE_NAMES[static_cast<u32>(directive.type)]);
         }
     }
 }
@@ -785,7 +785,7 @@ void link_opcodes(Interloper& itl, Elf& elf)
 
             default:
             {
-                unimplemented("[ELF link X86]: unknown opcode group: %s\n",OP_GROUP_NAMES[u32(opcode.group)]);
+                unimplemented("[ELF link X86]: unknown opcode group: %s\n",OP_GROUP_NAMES[static_cast<u32>(opcode.group)]);
             }
         }
     }

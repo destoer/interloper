@@ -35,7 +35,7 @@ void push_u64(AsmEmitter& emitter, u64 v)
 
 u32 add_func(AsmEmitter& emitter, Function& func)
 {
-    AsmFunc asm_func = {&func,emitter.buffer.size,0};
+    AsmFunc asm_func = {.ir_func=&func,.offset=emitter.buffer.size,.size=0};
 
     const u32 idx = count(emitter.func);
 

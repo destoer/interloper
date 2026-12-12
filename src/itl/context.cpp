@@ -26,5 +26,5 @@ FileContextGuard switch_context(Interloper& itl, String filename,NameSpace* name
     push_context(itl);
     trash_context(itl,filename,name_space,expr);
 
-    return {itl};
+    return FileContextGuard(itl);
 }

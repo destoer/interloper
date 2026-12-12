@@ -49,7 +49,7 @@ TypeNode* copy_ast_type(Interloper& itl,TypeNode* type)
     copy->compound = {};
     for(auto& compound : type->compound)
     {
-        const CompoundType compound_new = {compound.type,copy_ast(itl,compound.array_size)};
+        const CompoundType compound_new = {.type=compound.type,.array_size=copy_ast(itl,compound.array_size)};
         push_var(copy->compound,compound_new);
     }
 
@@ -138,7 +138,7 @@ FuncNode* copy_ast_func(Interloper& itl, FuncNode* function)
     copy->return_type = {};
     for(auto& return_type : function->return_type)
     {   
-        const FuncReturnVar return_copy = {return_type.name,copy_ast_type(itl,return_type.type)};
+        const FuncReturnVar return_copy = {.name=return_type.name,.type=copy_ast_type(itl,return_type.type)};
         push_var(copy->return_type,return_copy);
     }
 

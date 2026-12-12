@@ -105,7 +105,7 @@ struct BuiltinTypeInfo
 };
 
 
-extern const std::array<BuiltinTypeInfo,BUILTIN_TYPE_SIZE> builtin_type_info;
+extern const BuiltinTypeInfo builtin_type_info[BUILTIN_TYPE_SIZE];
 
 
 // is runtime but has an initial stack allocation
@@ -310,7 +310,7 @@ struct TypeDef
 
 struct TypeLookupInfo
 {
-    NameSpace* name_space;
+    NameSpace* name_space{};
     String name;
 
     // NOTE: Non owning
@@ -329,7 +329,7 @@ enum class assign_type
 
 struct Type
 {
-    type_class kind = type_class::builtin;
+    type_class kind = type_class::builtin_t;
 
     // specifiers
     u32 flags = 0;
@@ -491,7 +491,7 @@ struct Enum
     u32 type_idx = 0;
     Type* underlying_type = nullptr;
 
-    PoolSlot struct_slot;
+    PoolSlot struct_slot{};
     bool use_result = false;
 };
 

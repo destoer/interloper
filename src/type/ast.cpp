@@ -198,7 +198,7 @@ Option<itl_error> type_check_decl(Interloper &itl,Function* func, DeclNode* decl
 
 Option<itl_error> type_check_decl_stmt(Interloper &itl,Function& func, AstNode* node)
 {
-    return type_check_decl(itl,&func,(DeclNode*)node);
+    return type_check_decl(itl,&func,reinterpret_cast<DeclNode*>(node));
 }
 
 Option<itl_error> type_check_auto_decl(Interloper &itl,Function& func, AstNode* stmt)
@@ -385,7 +385,7 @@ Option<itl_error> type_check_block(Interloper& itl,Function& func, AstBlock& blo
     for(AstNode* stmt : block.statement)
     {
         itl.ctx.expr = stmt;
-        const auto& ast_info = AST_INFO[u32(stmt->type)];
+        const auto& ast_info = AST_INFO[static_cast<u32>(stmt->type)];
         const auto stmt_err = ast_info.type_check_stmt(itl,func,stmt);
 
         if(stmt_err)
@@ -525,7 +525,7 @@ Option<itl_error> type_check_init_expr(Interloper& itl, Type* ltype, AstNode* ex
 
         case ast_type::initializer_list:
         {
-            return type_check_initializer_list(itl,ltype,(InitializerListNode*)expr);
+            return type_check_initializer_list(itl,ltype,reinterpret_cast<InitializerListNode*>(expr));
         }
 
         case ast_type::designated_initializer_list:

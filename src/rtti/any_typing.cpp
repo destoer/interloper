@@ -50,7 +50,7 @@ TypeTrieNode& make_rtti_array(Interloper& itl, const ArrayType* array_type)
         // if we find a complete match return
         if(is_array(node.type))
         {
-            ArrayType* node_type = (ArrayType*)node.type;
+            auto* node_type = reinterpret_cast<ArrayType*>(node.type);
             
             if(node_type->size == array_type->size)
             {

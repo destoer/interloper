@@ -35,7 +35,7 @@ Type* copy_type(Interloper& itl, const Type* type)
     {
         case type_class::array_t:
         {
-            auto* array_type = reinterpret_cast<ArrayType*>(type);
+            auto* array_type = reinterpret_cast<const ArrayType*>(type);
             Type* contained_type = copy_type(itl,array_type->contained_type);
 
             return make_array(itl,contained_type,array_type->size,type->flags);
@@ -43,7 +43,7 @@ Type* copy_type(Interloper& itl, const Type* type)
 
         case type_class::pointer_t:
         {
-            auto* pointer_type = reinterpret_cast<PointerType*>(type);
+            auto* pointer_type = reinterpret_cast<const PointerType*>(type);
 
             Type* contained_type = copy_type(itl,pointer_type->contained_type);
             
@@ -52,21 +52,21 @@ Type* copy_type(Interloper& itl, const Type* type)
 
         case type_class::struct_t:
         {
-            auto* struct_type = reinterpret_cast<StructType*>(type);
+            auto* struct_type = reinterpret_cast<const StructType*>(type);
 
-            return make_struct(itl,struct_type->struct_idx,type->flags);
+            return reinterpret_cast<Type*>(make_struct(itl,struct_type->struct_idx,type->flags));
         }
 
         case type_class::enum_t:
         {
-            auto* enum_type = reinterpret_cast<EnumType*>(type);
+            auto* enum_type = reinterpret_cast<const EnumType*>(type);
 
-            return make_enum(itl,enum_type->enum_idx,type->flags);        
+            return reinterpret_cast<Type*>(make_enum(itl,enum_type->enum_idx,type->flags));        
         }
 
         case type_class::func_pointer_t:
         {
-            auto* func_pointer_type = reinterpret_cast<FuncPointerType*>(type);
+            auto* func_pointer_type = reinterpret_cast<const FuncPointerType*>(type);
 
             auto* copy = alloc_type_cast<FuncPointerType>(itl,type_class::func_pointer_t,type->flags);
             copy->sig = {};
@@ -195,12 +195,12 @@ Type* make_base_type(Interloper& itl, u32 type_idx, type_kind kind, u32 flags)
     {
         case type_kind::struct_t:
         {
-            return make_struct(itl,type_idx,flags); 
+            return reinterpret_cast<Type*>(make_struct(itl,type_idx,flags)); 
         }
 
         case type_kind::enum_t:
         {
-            return make_enum(itl,type_idx,flags);
+            return reinterpret_cast<Type*>(make_enum(itl,type_idx,flags));
         }
 
         case type_kind::builtin:
@@ -271,7 +271,7 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
     // NOTE: we check this below as well for other situations such as function pointers
     if(struct_idx_override != INVALID_TYPE)
     {
-        type = make_struct(itl,struct_idx_override,flags);
+        type = reinterpret_cast<Type*>(make_struct(itl,struct_idx_override,flags));
     }
 
     else
@@ -362,13 +362,13 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
         type->flags |= const_flag;
     }
 
-    s32 last_deduction = 0;
-    s32 lowest_indirection = count(type_decl->compound) + 1;
+    s64 last_deduction = 0;
+    s64 lowest_indirection = count(type_decl->compound) + 1;
 
     // arrays, pointers
     // NOTE: parse backwards so the plain type
     // is held at the bottom by any containers
-    for(s32 c = count(type_decl->compound) - 1; c >= 0; c--)
+    for(s64 c = count(type_decl->compound) - 1; c >= 0; c--)
     {
         const CompoundType compound = type_decl->compound[c];
 

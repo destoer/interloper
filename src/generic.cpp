@@ -162,7 +162,7 @@ ParserResult parse_template_call(Parser& parser, NameSpace* name_space, const To
 
 GenericScopeGuard switch_generic_context(Interloper& itl, const GenericOverload& overload)
 {
-    return GenericScopeGuard(itl.generic_overload,overload);
+    return {itl.generic_overload,overload};
 }
 
 TypeResult cut_generic_compound(Interloper& itl, Type* type, TypeNode* decl)
@@ -193,7 +193,7 @@ TypeResult cut_generic_compound(Interloper& itl, Type* type, TypeNode* decl)
                 break;
             }
 
-            default: unimplemented("Deduce generic for compound type: %s",COMPOUND_TYPE_NAMES[u32(compound.type)]);
+            default: unimplemented("Deduce generic for compound type: %s",COMPOUND_TYPE_NAMES[static_cast<u32>(compound.type)]);
         }
     }
 

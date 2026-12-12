@@ -67,8 +67,8 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
     if(returns_value && !is_special_reg(dst_slot,spec_reg::null))
     {
         const RegSlot rv = return_reg_from_type(sig.return_type[0]);
-        const TypedReg dst = {dst_slot,sig.return_type[0]};
-        const TypedReg src = {rv,sig.return_type[0]};
+        const TypedReg dst = {.slot=dst_slot,.type=sig.return_type[0]};
+        const TypedReg src = {.slot=rv,.type=sig.return_type[0]};
         compile_move(itl,func,dst,src);
     }
 

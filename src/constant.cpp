@@ -121,7 +121,7 @@ Option<itl_error> compile_const_array_list_internal(Interloper& itl,InitializerL
         {
             case ast_type::initializer_list:
             {
-                const auto err = compile_const_list_internal(itl,(InitializerListNode*)node,type->contained_type,slot,offset);
+                const auto err = compile_const_list_internal(itl,reinterpret_cast<InitializerListNode*>(node),type->contained_type,slot,offset);
                 if(err)
                 {
                     return err;
@@ -198,7 +198,7 @@ ConstDataResult compile_const_array_initializer_list(Interloper& itl, ArrayType*
         return *err;
     }
 
-    return make_const_compound(make_const_pool_pointer(pointer_slot,0),0);
+    return make_const_compound(make_const_pool_pointer(pointer_slot,0),nullptr);
 }
 
 ConstDataResult compile_const_struct_initializer_list(Interloper& itl, StructType* type, InitializerListNode* init_list)
@@ -250,7 +250,7 @@ ConstDataResult compile_const_array_expr(Interloper& itl, ArrayType* type, AstNo
             const auto data_slot = push_const_pool_string(itl.const_pool,string_node->string);
             const auto pointer_slot = push_const_pool_vla(itl.const_pool,data_slot,string_node->string.size);
             
-            return make_const_compound(make_const_pool_pointer(pointer_slot,0),0);
+            return make_const_compound(make_const_pool_pointer(pointer_slot,0),nullptr);
         }
 
         default: 

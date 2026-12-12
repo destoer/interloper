@@ -93,7 +93,7 @@ b32 is_struct(const Type* type)
 
 b32 is_struct_index(const Type* type, u32 idx)
 {
-    return is_struct(type) && (reinterpret_cast<StructType*>(type))->struct_idx == idx;
+    return is_struct(type) && (reinterpret_cast<const StructType*>(type))->struct_idx == idx;
 }
 
 b32 is_func_pointer(const Type* type)
@@ -114,7 +114,7 @@ b32 is_pointer(const Type* type)
 
 b32 is_reference(const Type* type)
 {
-    return type->kind == type_class::pointer_t && (reinterpret_cast<PointerType*>(type))->pointer_kind == pointer_type::reference;
+    return type->kind == type_class::pointer_t && (reinterpret_cast<const PointerType*>(type))->pointer_kind == pointer_type::reference;
 }
 
 b32 is_bool(const Type* type)
@@ -135,7 +135,7 @@ b32 is_runtime_size(const ArrayType* type)
 
 b32 is_runtime_size(const Type* type)
 {
-    return is_runtime_size(reinterpret_cast<ArrayType*>(type));
+    return is_runtime_size(reinterpret_cast<const ArrayType*>(type));
 }
 
 b32 is_fixed_array(const ArrayType* type)
@@ -168,7 +168,7 @@ b32 is_string(const Type* type)
 {
     if(is_array(type))
     {
-        return is_string(reinterpret_cast<ArrayType*>(type));
+        return is_string(reinterpret_cast<const ArrayType*>(type));
     }
 
     return false;
@@ -189,7 +189,7 @@ b32 is_const_string(const Type* type)
 {
     if(is_array(type))
     {
-        return is_const_string(reinterpret_cast<ArrayType*>(type));
+        return is_const_string(reinterpret_cast<const ArrayType*>(type));
     }
 
     return false;
@@ -256,7 +256,7 @@ Type* index_arr(ArrayType* array_type)
 
 const Type* index_arr(const Type* type)
 {
-    auto* array_type = reinterpret_cast<ArrayType*>(type);
+    auto* array_type = reinterpret_cast<const ArrayType*>(type);
     return array_type->contained_type;
 }
 
@@ -322,14 +322,14 @@ Type* alloc_type(Interloper& itl, type_class kind, u32 flags)
 template<typename T>
 T* alloc_type_cast(Interloper& itl, type_class kind, u32 flags)
 {
-    return reinterpret_cast<T*>(alloc_type(itl,kind,flags));
+    return reinterpret_cast<T*>(alloc_type<T>(itl,kind,flags));
 }
 
 
 
 Type* make_builtin(Interloper& itl, builtin_type type, u32 flags = 0)
 {
-    BuiltinType* builtin = alloc_type_cast<BuiltinType>(itl,type_class::builtin_t,flags);
+    auto* builtin = alloc_type_cast<BuiltinType>(itl,type_class::builtin_t,flags);
     builtin->builtin = type;
 
     return reinterpret_cast<Type*>(builtin);
@@ -337,7 +337,7 @@ Type* make_builtin(Interloper& itl, builtin_type type, u32 flags = 0)
 
 Type* make_pointer(Interloper& itl,Type* contained_type, pointer_type pointer_kind, u32 flags = 0)
 {
-    PointerType* pointer_type = alloc_type_cast<PointerType>(itl,type_class::pointer_t,flags);
+    auto* pointer_type = alloc_type_cast<PointerType>(itl,type_class::pointer_t,flags);
 
     pointer_type->contained_type = contained_type;
     pointer_type->pointer_kind = pointer_kind;
@@ -358,7 +358,7 @@ Type* make_nullable_ptr(Interloper& itl,Type* contained_type, u32 flags = 0)
 
 StructType* make_struct(Interloper& itl, u32 struct_idx, u32 flags = 0)
 {
-    StructType* struct_type = alloc_type_cast<StructType>(itl,type_class::struct_t,flags);
+    auto* struct_type = alloc_type_cast<StructType>(itl,type_class::struct_t,flags);
 
     struct_type->struct_idx = struct_idx;
 
@@ -367,7 +367,7 @@ StructType* make_struct(Interloper& itl, u32 struct_idx, u32 flags = 0)
 
 EnumType* make_enum(Interloper& itl, u32 enum_idx, u32 flags = 0)
 {
-    EnumType* enum_type = alloc_type_cast<EnumType>(itl,type_class::enum_t,flags);
+    auto* enum_type = alloc_type_cast<EnumType>(itl,type_class::enum_t,flags);
 
     enum_type->enum_idx = enum_idx;
 
@@ -377,7 +377,7 @@ EnumType* make_enum(Interloper& itl, u32 enum_idx, u32 flags = 0)
 
 Type* make_array(Interloper& itl, Type* contained_type, u32 size, u32 flags = 0)
 {
-    ArrayType* array_type = alloc_type_cast<ArrayType>(itl,type_class::array_t,flags);
+    auto* array_type = alloc_type_cast<ArrayType>(itl,type_class::array_t,flags);
 
     array_type->size = size;
     array_type->contained_type = contained_type;

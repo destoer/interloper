@@ -473,3 +473,5 @@ inline void print_token(const Token& t)
 
     printf("loc: %d\n\n",t.idx);    
 }
+
+static constexpr u32 UNARY_PREC = 100;

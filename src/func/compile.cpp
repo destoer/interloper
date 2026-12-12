@@ -72,7 +72,7 @@ void compile_return(Interloper &itl,Function &func, AstNode* stmt)
             }
 
             const auto src = compile_oper(itl,func,ret_node->expr[r]);
-            const TypedReg ptr = {func.sig.args_reg[r],func.sig.return_type[r]};
+            const TypedReg ptr = {.slot=func.sig.args_reg[r],.type=func.sig.return_type[r]};
             do_ptr_store(itl,func,src,ptr);
         }
 
@@ -331,7 +331,7 @@ void push_struct_return(Interloper& itl, Function& func, ArgPass& pass,const Fun
             {
                 case spec_reg::rv_struct: 
                 {
-                    const TypedReg reg = {func.sig.args_reg[0],make_reference(itl,type)};
+                    const TypedReg reg = {.slot=func.sig.args_reg[0],.type=make_reference(itl,type)};
                     pass_arg(itl,func,pass,reg,0);
                     break;
                 }
@@ -469,8 +469,8 @@ void handle_call(Interloper& itl, Function& func, const FuncCall& call_info, Reg
     if(returns_value && !is_special_reg(dst_slot,spec_reg::null) && !sig.hidden_args)
     {
         const RegSlot rv = return_reg_from_type(sig.return_type[0]);
-        const TypedReg dst = {dst_slot,sig.return_type[0]};
-        const TypedReg src = {rv,sig.return_type[0]};
+        const TypedReg dst = {.slot=dst_slot,.type=sig.return_type[0]};
+        const TypedReg src = {.slot=rv,.type=sig.return_type[0]};
         compile_move(itl,func,dst,src);
     }
 

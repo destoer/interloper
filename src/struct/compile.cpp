@@ -31,22 +31,22 @@ void compile_struct_decl_default(Interloper& itl, Function& func, const Struct& 
             // Just recurse this
             case type_class::struct_t:
             {
-                const auto nested_structure = struct_from_type(itl.struct_table,(StructType*)member.type);
+                const auto nested_structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(member.type));
                 compile_struct_decl_default(itl,func,nested_structure,member_addr);
                 break;
             }
 
             case type_class::array_t:
             {
-                default_construct_array(itl, func, (ArrayType*)member.type, member_addr);
+                default_construct_array(itl, func, reinterpret_cast<ArrayType*>(member.type), member_addr);
                 break;
             }
 
             // Just zero it.
             default:
             {
-                const TypedReg tmp = {imm_zero(itl,func),itl.usize_type};
-                const TypedAddr dst_addr = {member_addr,member.type};
+                const TypedReg tmp = {.slot=imm_zero(itl,func),.type=itl.usize_type};
+                const TypedAddr dst_addr = {.addr_slot=member_addr,.type=member.type};
                 do_addr_store(itl,func,tmp,dst_addr);
                 break;
             }
@@ -304,7 +304,7 @@ TypedAddr compute_member_addr(Interloper& itl, Function& func, StructAccessNode*
             // along with the dereferenced type
             if(is_pointer(sym.type))
             {
-                struct_addr = {make_pointer_addr(sym.reg_slot,0),deref_pointer(sym.type)};
+                struct_addr = {.addr_slot=make_pointer_addr(sym.reg_slot,0),.type=deref_pointer(sym.type)};
             }
 
             else
@@ -341,7 +341,7 @@ TypedAddr compute_member_addr(Interloper& itl, Function& func, StructAccessNode*
             do_addr_load(itl,func,addr_slot,struct_addr);
 
             // now we are back to a straight pointer
-            struct_addr = {make_pointer_addr(addr_slot,0),deref_pointer(struct_addr.type)};
+            struct_addr = {.addr_slot=make_pointer_addr(addr_slot,0),.type=deref_pointer(struct_addr.type)};
         }
         
 
@@ -349,7 +349,7 @@ TypedAddr compute_member_addr(Interloper& itl, Function& func, StructAccessNode*
         {
             case member_access_type::struct_t:
             {
-                const auto& structure = struct_from_type(itl.struct_table,(StructType*)struct_addr.type);
+                const auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(struct_addr.type));
                 const auto& member = structure.members[access_member.member];
 
                 struct_addr.addr_slot.addr.offset += member.offset;  

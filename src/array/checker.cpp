@@ -158,7 +158,7 @@ Option<itl_error> type_check_nested_array_initializer(Interloper& itl, Initializ
         {
             case ast_type::initializer_list:
             {
-                const auto traverse_err = type_check_array_initializer(itl,(InitializerListNode*)node,next_arr);
+                const auto traverse_err = type_check_array_initializer(itl,reinterpret_cast<InitializerListNode*>(node),next_arr);
                 if(traverse_err)
                 {
                     return traverse_err;

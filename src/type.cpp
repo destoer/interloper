@@ -9,7 +9,8 @@ void store_arr_len(Interloper& itl, Function& func, RegSlot slot,RegSlot len);
 RegSlot mul_imm_res(Interloper& itl, Function& func, RegSlot src,u64 imm);
 RegSlot udiv_imm_res(Interloper& itl, Function& func, RegSlot src,u64 imm);
 
-const std::array<BuiltinTypeInfo,BUILTIN_TYPE_SIZE> builtin_type_info =
+// NOLINTNEXTLINE
+const BuiltinTypeInfo builtin_type_info[BUILTIN_TYPE_SIZE] =
 {
     {.type=builtin_type::u8_t, .is_integer=true, .is_signed=false, .size=sizeof(u8), .min=0, .max=U8_MAX},
     {.type=builtin_type::u16_t, .is_integer=true, .is_signed=false ,.size=sizeof(u16), .min=0, .max=U16_MAX},

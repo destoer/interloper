@@ -364,7 +364,7 @@ void compile_move(Interloper &itl, Function &func, const TypedReg& dst, const Ty
                     case spec_reg::rv_struct:
                     {
                         const auto addr = make_pointer_addr(func.sig.args_reg[0],0);
-                        const TypedAddr struct_addr = {addr,dst.type};
+                        const TypedAddr struct_addr = {.addr_slot=addr,.type=dst.type};
                         do_addr_store(itl,func,src,struct_addr);
                         break;
                     }
