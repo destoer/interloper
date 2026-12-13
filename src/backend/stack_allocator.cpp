@@ -81,7 +81,7 @@ u32 align_val(u32 v,u32 alignment)
     return v;
 }
 
-void align(u32 *alloc, u32 alignment)
+void align(AllocationSection& alloc, u32 alignment)
 {
     // make sure the last start position is even
     const u32 idx = log2(alignment);
@@ -99,7 +99,7 @@ void align(u32 *alloc, u32 alignment)
 // count is how many "slots" each section has
 // byte start is the offset for the initial byte section
 
-u32 calc_alloc_sections(u32* start,u32* count, u32 byte_start = 0)
+u32 calc_alloc_sections(AllocationSection& start,AllocationSection& count, u32 byte_start = 0)
 {
     // byte starts at zero
     start[0] = byte_start;
@@ -127,7 +127,7 @@ u32 calc_alloc_sections(u32* start,u32* count, u32 byte_start = 0)
     return size;
 }
 
-u32 calc_final_offset(const u32* start, u32 size, u32 idx)
+u32 calc_final_offset(const std::array<u32,GPR_ALLOCATION_SECTIONS>& start, u32 size, u32 idx)
 {
     return start[log2(size)] + (idx * size);
 }

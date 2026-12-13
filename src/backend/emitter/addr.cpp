@@ -19,7 +19,7 @@ ConstIrRegSpan addr_opcode_ir_reg_span(const AddrOpcode<type,IS_LOAD,STRUCT_ADDR
 
     reg.src[reg.src.size++] = addr_op.addr_ir.index;
 
-    return reg;
+    return ConstIrRegSpan(reg);
 }
 
 template<typename T, typename op_type>
@@ -107,7 +107,7 @@ void emit_load(Interloper& itl, Function& func, RegSlot dst, const PointerAddr& 
 
 Opcode make_store(RegSlot src, const Addr& addr, store_type type)
 {
-    return Opcode(make_addr_op<Store>(src,addr,type),opcode_state::ir);
+    return {make_addr_op<Store>(src,addr,type),opcode_state::ir};
 }
 
 void emit_store(Interloper& itl, Function& func, RegSlot src, const PointerAddr& pointer, store_type type)

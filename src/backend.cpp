@@ -78,10 +78,8 @@ TypedReg compile_expression_tmp(Interloper &itl,Function &func,AstNode *node)
 }
 
 
-TypedReg typed_reg_from_sym(Interloper& itl, Function& func, SymbolNode* sym_node)
+TypedReg typed_reg_from_sym([[maybe_unused]] Interloper& itl, [[maybe_unused]] Function& func, SymbolNode* sym_node)
 {
-    UNUSED(func); UNUSED(itl);
-
     if(sym_node->type == sym_node_type::sym_slot)
     {
         return TypedReg{.slot=sym_node->slot.reg,.type=sym_node->node.expr_type};
@@ -149,9 +147,8 @@ void compile_symbol(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_
     compile_move(itl,func,dst,src);
 }
 
-void compile_expr_unk(Interloper& itl, Function& func, AstNode* node, RegSlot dst_slot)
+void compile_expr_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode* node, [[maybe_unused]] RegSlot dst_slot)
 {
-    UNUSED(func); UNUSED(dst_slot);
     (void)compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: invalid expression '%s'",AST_INFO[static_cast<u32>(node->type)].name);
 }
 

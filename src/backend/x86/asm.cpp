@@ -1527,7 +1527,7 @@ void emit_implicit(AsmEmitter& emitter, const Implicit& implicit)
 void emit_arith_imm2(AsmEmitter& emitter, const ArithImm2& arith)
 {
     const auto dst = x86_reg(arith.dst.reg);
-    const auto imm = arith.imm;
+    const auto imm = static_cast<s64>(arith.imm);
 
     switch(arith.type)
     {

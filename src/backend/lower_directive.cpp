@@ -32,9 +32,8 @@ void lower_directive_regs(Directive& directive, const ConstLoweredRegSpan& regs)
 }
 
 
-OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block& block, OpcodeNode* node)
+OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc, [[maybe_unused]] Block& block, OpcodeNode* node)
 {
-    UNUSED(block);
     auto& directive = node->value.directive;
 
     switch(directive.type)
@@ -62,7 +61,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
             RegSlot slot = directive.operand[1].ir_reg;
             auto& reg = reg_from_slot(slot,alloc);
 
-            const s32 stack_offset = directive.operand[2].imm;
+            const auto stack_offset = static_cast<s32>(directive.operand[2].imm);
             const lowered_reg_t src = directive.operand[0].reg;
 
             // write value back out into mem
@@ -89,7 +88,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
             RegSlot slot = directive.operand[1].ir_reg;
             auto& reg = reg_from_slot(slot,alloc);
 
-            const s32 stack_offset = directive.operand[2].imm;
+            const auto stack_offset = static_cast<s32>(directive.operand[2].imm);
             const auto [offset_reg,offset] = reg_offset(itl,reg,stack_offset);
 
             if(!(reg.flags & REG_FLOAT))

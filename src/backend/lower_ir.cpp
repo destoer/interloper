@@ -208,10 +208,8 @@ OpcodeNode* lower_unary_reg2_ir(Block& block, OpcodeNode* node,unary_reg1_op typ
     return node->next;
 }
 
-OpcodeNode* lower_fpr_const_ir(Interloper& itl, Block& block, OpcodeNode* node)
+OpcodeNode* lower_fpr_const_ir(Interloper& itl, [[maybe_unused]] Block& block, OpcodeNode* node)
 {
-    UNUSED(block);
-
     const auto& mov = node->value.mov_fpr_imm;
     const auto dst = mov.dst.ir;
     const auto decimal = mov.imm;

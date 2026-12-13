@@ -241,7 +241,7 @@ TypeResult type_check_function_call(Interloper& itl, FuncCallNode* func_call, fu
 
     
     // check we have the right number of params
-    if(user_args.size() != passed_args)
+    if(user_args.size != passed_args)
     {
         return compile_error(itl,itl_error::missing_args,"Function call expected %d args got %d",user_args.size,passed_args);
     }  

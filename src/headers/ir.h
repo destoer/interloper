@@ -253,12 +253,13 @@ struct ArrayAllocation
 };
 
 static constexpr u32 GPR_ALLOCATION_SECTIONS = 4;
+using AllocationSection = std::array<u32,GPR_ALLOCATION_SECTIONS>;
 
 struct GlobalAlloc
 {
     u32 addr = 0;
-    std::array<u32,GPR_ALLOCATION_SECTIONS> count = {};
-    std::array<u32,GPR_ALLOCATION_SECTIONS> start = {};
+    AllocationSection count = {};
+    AllocationSection start = {};
     u32 size = 0;
 
     u64 base_vaddr = 0;

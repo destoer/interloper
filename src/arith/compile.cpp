@@ -485,9 +485,8 @@ TypedReg compile_addrof_res(Interloper& itl,Function &func,AstNode *expr)
     return TypedReg{ .slot=dst_slot, .type=make_reference(itl,expr->expr_type) };
 }
 
-void compile_null(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
+void compile_null(Interloper& itl,Function &func,[[maybe_unused]] AstNode *expr, RegSlot dst_slot)
 {
-    UNUSED(expr);
     mov_imm(itl,func,dst_slot,0);
 }
 
@@ -498,9 +497,8 @@ void compile_float(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slo
 }
 
 
-void compile_stmt_stub(Interloper& itl,Function &func,AstNode *stmt)
+void compile_stmt_stub([[maybe_unused]] Interloper& itl,[[maybe_unused]] Function &func,[[maybe_unused]] AstNode *stmt)
 {
-    UNUSED(itl); UNUSED(func); UNUSED(stmt);
 }
 
 

@@ -8,7 +8,7 @@ ConstIrRegSpan reg3_reg_span(const RegThree<type,group>& reg, IrRegSpan& span)
     span.dst[0] = reg.dst.ir;
     span.dst.size = 1;
 
-    return span;
+    return ConstIrRegSpan(reg);
 }
 
 
@@ -70,7 +70,7 @@ ConstIrRegSpan reg2_dst_reg_span(const RegTwoDst<type,group>& reg, IrRegSpan& sp
     span.dst_src[0] = reg.dst.ir;
     span.dst_src.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan reg2_src_reg_span(const RegTwoSrc& reg, IrRegSpan& span)
@@ -79,7 +79,7 @@ ConstIrRegSpan reg2_src_reg_span(const RegTwoSrc& reg, IrRegSpan& span)
     span.src[1] = reg.v2.ir;
     span.src.size = 2;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan reg1_src_reg_span(const RegOneSrc& reg, IrRegSpan& span)
@@ -87,7 +87,7 @@ ConstIrRegSpan reg1_src_reg_span(const RegOneSrc& reg, IrRegSpan& span)
     span.src[0] = reg.src.ir;
     span.src.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan reg1_dst_reg_span(const RegOneDst& reg, IrRegSpan& span)
@@ -95,7 +95,7 @@ ConstIrRegSpan reg1_dst_reg_span(const RegOneDst& reg, IrRegSpan& span)
     span.dst[0] = reg.dst.ir;
     span.dst.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 

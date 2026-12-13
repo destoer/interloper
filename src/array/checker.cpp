@@ -319,15 +319,13 @@ TypeResult type_check_array_slice_expr(Interloper& itl, AstNode* expr)
     return type_check_array_slice(itl,reinterpret_cast<ArrayType*>(sym.type),slice);
 }
 
-TypeResult type_check_string(Interloper& itl, AstNode* expr)
+TypeResult type_check_string(Interloper& itl, [[maybe_unused]] AstNode* expr)
 {
-    UNUSED(expr);
     return itl.const_string_type;
 }
 
-Option<itl_error> type_check_const_assert(Interloper& itl, Function& func, AstNode* stmt)
+Option<itl_error> type_check_const_assert(Interloper& itl, [[maybe_unused]] Function& func, AstNode* stmt)
 {
-    UNUSED(func);
 
     auto* assert_node = reinterpret_cast<ConstAssertNode*>(stmt);
     const auto res = type_check_expr(itl,assert_node->expr);

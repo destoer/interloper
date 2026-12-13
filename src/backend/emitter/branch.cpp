@@ -3,14 +3,14 @@ ConstIrRegSpan branch_reg_span(const BranchReg&  branch, IrRegSpan& span)
     span.src[0] = branch.src.ir;
     span.src.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan branch_cond_reg_span(const BranchCond&  branch, IrRegSpan& span)
 {
     span.src[0] = branch.src.ir;
     span.src.size = 1;
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan branch_cmp_reg_span(const BranchCmp&  branch, IrRegSpan& span)
@@ -18,7 +18,7 @@ ConstIrRegSpan branch_cmp_reg_span(const BranchCmp&  branch, IrRegSpan& span)
     span.src[0] = branch.v1.ir;
     span.src[1] = branch.v2.ir;
     span.src.size = 2;
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 
@@ -26,7 +26,7 @@ ConstIrRegSpan branch_cmp_imm_reg_span(const BranchCmpImm&  branch, IrRegSpan& s
 {
     span.src[0] = branch.src.ir;
     span.src.size = 1;
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 

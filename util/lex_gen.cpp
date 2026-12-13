@@ -95,8 +95,6 @@ void dump_misc_table()
 
 int main(int argc, char* argv[])
 {
-	UNUSED(argc); UNUSED(argv);
-
 	//dump_misc_table();
 
 	//dump_class_table();

@@ -158,9 +158,8 @@ BlockSlot add_fall(Interloper& itl,Function& func)
     return exit;
 }
 
-void check_block_branch(Interloper& itl,Function& func, BlockSlot& block_slot)
+void check_block_branch([[maybe_unused]] Interloper& itl,Function& func, BlockSlot& block_slot)
 {
-    UNUSED(itl);
     auto& block = block_from_slot(func,block_slot);
     block.branch_count += 1;
 

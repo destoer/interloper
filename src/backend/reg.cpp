@@ -254,7 +254,7 @@ const char* reg_name(arch_target arch, u32 reg)
 RegSlot add_untyped_local_reg(Function& func, u32 size, u32 flags)
 {
     const LocalSlot tmp_slot = {count(func.local.registers)};
-    const RegSlot reg_slot = tmp_slot;
+    const auto reg_slot = RegSlot(tmp_slot);
 
     const auto reg = make_reg(reg_slot,size,flags | REG_TMP);
     push_var(func.local.registers,reg);

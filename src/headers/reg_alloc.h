@@ -51,7 +51,7 @@ struct RegisterFile
 // http://web.cs.ucla.edu/~palsberg/course/cs132/linearscan.pdf
 struct LinearAlloc
 {
-    arch_target arch;
+    arch_target arch = arch_target::x86_64_t;
 
     // what instruction are we on?
     u32 pc = 0;

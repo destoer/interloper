@@ -4,7 +4,7 @@ ConstIrRegSpan mov_gpr_imm_reg_span(const MovGprImm& mov_imm, IrRegSpan& reg)
     reg.dst[dst++] = mov_imm.dst.ir;
     reg.dst.size = dst;
 
-    return reg;
+    return ConstIrRegSpan(reg);
 }
 
 ConstIrRegSpan mov_fpr_imm_reg_span(const MovFprImm& mov_imm, IrRegSpan& reg)
@@ -13,7 +13,7 @@ ConstIrRegSpan mov_fpr_imm_reg_span(const MovFprImm& mov_imm, IrRegSpan& reg)
     reg.dst[dst++] = mov_imm.dst.ir;
     reg.dst.size = dst;
 
-    return reg;
+    return ConstIrRegSpan(reg);
 }
 
 

@@ -1,8 +1,5 @@
-Option<constraint_type> find_constraint(Parser& parser, const String& name)
+Option<constraint_type> find_constraint([[maybe_unused]] Parser& parser, const String& name)
 {
-    UNUSED(parser);
-
-
     if(name == "Real")
     {
         return constraint_type::real;
