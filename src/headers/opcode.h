@@ -973,7 +973,7 @@ struct MovFprImm
 template<typename op_type,const bool IS_LOAD, const bool IS_STRUCT, op_group group>
 struct AddrOpcode
 {
-    op_type type;
+    op_type type = {};
 
     union
     {
@@ -981,7 +981,7 @@ struct AddrOpcode
         LoweredAddr addr;
     };
 
-    IrRegister v1;    
+    IrRegister v1 = {};    
 };
 
 enum class load_type
@@ -1253,17 +1253,17 @@ static constexpr std::array SIGN_EXTEND_NAMES =
 template<typename op_type,op_group group>
 struct UnaryReg2
 {
-    op_type type;
-    IrRegister dst;
-    IrRegister src;
+    op_type type{};
+    IrRegister dst{};
+    IrRegister src{};
 };
 
 
 template<typename op_type, op_group group>
 struct UnaryReg1
 {
-    op_type type;
-    IrRegister dst;
+    op_type type{};
+    IrRegister dst{};
 };
 
 enum class reg1_src_type

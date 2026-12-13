@@ -90,7 +90,7 @@ template<typename T>
 inline ListNode<T> *alloc_node(List<T>& list)
 {
     void* ptr = allocate(*list.allocator,sizeof(ListNode<T>));
-    return *reinterpret_cast<ListNode<T>*>(ptr);
+    return reinterpret_cast<ListNode<T>*>(ptr);
 }
 
 // returns inserted node
