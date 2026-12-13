@@ -71,13 +71,13 @@ TypeResult type_check_boolean_logic(Interloper& itl, AstNode* expr) {
         {
             case boolean_logic_op::and_t:
             {
-                logic->node.known_value = right && left;
+                logic->node.known_value = KnownValue(right && left);
                 break;
             }
 
             case boolean_logic_op::or_t:
             {
-                logic->node.known_value = right || left;
+                logic->node.known_value = KnownValue(right || left);
                 break;
             }
         }
@@ -179,19 +179,22 @@ TypeResult check_known_cmp(Interloper& itl, CmpNode* cmp)
 
         case comparison_op::le: 
         {
-            cmp->node.known_value = sign? static_cast<s64>(left) <= static_cast<s64>(right) : left <= right;
+            const bool cond = sign? static_cast<s64>(left) <= static_cast<s64>(right) : left <= right;
+            cmp->node.known_value = KnownValue(cond);
             break;
         }
 
         case comparison_op::gt: 
         {
-            cmp->node.known_value = sign? static_cast<s64>(left) > static_cast<s64>(right) : left > right;
+            const bool cond = sign? static_cast<s64>(left) > static_cast<s64>(right) : left > right;
+            cmp->node.known_value = KnownValue(cond);
             break;
         }
 
         case comparison_op::ge: 
         {
-            cmp->node.known_value = sign? static_cast<s64>(left) >= static_cast<s64>(right) : left >= right;
+            const bool cond = sign? static_cast<s64>(left) >= static_cast<s64>(right) : left >= right;
+            cmp->node.known_value = KnownValue(cond);
             break;
         }
 

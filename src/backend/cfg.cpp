@@ -483,8 +483,8 @@ BlockSlot find_last_reachable_block(Function& func)
     const BlockSlot entry_slot = block_from_idx(0);
     auto& entry_block = block_from_slot(func,entry_slot);
 
-    const auto bit = bit_set_last(entry_block.links);
-    return block_from_idx(bit);
+    const auto bit_opt = bit_set_last(entry_block.links);
+    return block_from_idx(bit_opt.value());
 }
 
 void compute_var_live(Interloper& itl, Function& func)
