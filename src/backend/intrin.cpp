@@ -264,7 +264,7 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
     unlock_reg_set(itl,func,unlock_set);    
 }
 
-const std::array INTRIN_TABLE = std::to_array<HashNode<String,IntrinHandler>>( 
+const std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE = std::to_array<HashNode<String,IntrinHandler>>( 
 {
     {.key="",.v={.emit=nullptr,.type_check=nullptr}},
     {.key="intrin_syscall",.v={.emit=compile_syscall,.type_check=type_check_syscall}},

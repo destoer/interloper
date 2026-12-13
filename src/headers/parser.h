@@ -1349,7 +1349,7 @@ inline parse_error parser_error(Parser &parser,parse_error error ,const Token &t
     return err;
 }
 
-void print_depth(int depth);
+void print_depth(u32 depth);
 bool match(Parser &parser,token_type type, u32 offset = 0);
 Option<parse_error> consume(Parser &parser,token_type type);
 Token peek(Parser &parser,u32 v);

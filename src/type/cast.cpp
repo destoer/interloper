@@ -3,16 +3,13 @@
 #include <type_traits>
 void clip_arith_type(Interloper &itl, Function& func,RegSlot dst_slot, RegSlot src_slot, u32 size)
 {
-    switch(size)
+    if(size == sizeof(u64))
     {
-        if(size == sizeof(u64))
-        {
-            return;
-        }
+        return;
+    }
 
-        static constexpr std::array<u32,3> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX};
-        and_imm(itl,func,dst_slot,src_slot,MASK_TABLE[log2(size)]);
-    }    
+    static constexpr std::array<u32,3> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX};
+    and_imm(itl,func,dst_slot,src_slot,MASK_TABLE[log2(size)]);
 }
 
 

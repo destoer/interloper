@@ -13,10 +13,10 @@ struct StackAlloc
     u32 stack_offset = 0;
 
     // where does each section for alloc start?
-    std::array<u32,GPR_ALLOCATION_SECTIONS> stack_alloc{};
+    AllocationSection stack_alloc = {};
 
     // how much of each type of var is there at the moment?
-    std::array<u32,GPR_ALLOCATION_SECTIONS> size_count{};
+    AllocationSection size_count = {};
 
     // what is the total amount of space that this functions stack requires!
     u32 stack_size = 0;

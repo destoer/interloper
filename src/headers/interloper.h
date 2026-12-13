@@ -283,7 +283,7 @@ u32 align_val(u32 v,u32 alignment);
 
 void push_context(Interloper& itl);
 void pop_context(Interloper& itl);
-void trash_context(Interloper& itl, String filename,NameSpace* cur_scope, AstNode* expr);
-FileContextGuard switch_context(Interloper& itl, String filename,NameSpace* cur_scope, AstNode* expr);
+void trash_context(Interloper& itl, String filename,NameSpace* cur_scope, const AstNode* expr);
+FileContextGuard switch_context(Interloper& itl, String filename,NameSpace* cur_scope, const AstNode* expr);
 Option<itl_error> compile_constants(Interloper& itl);
 const char* find_itl_install_dir();

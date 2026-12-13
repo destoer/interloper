@@ -289,7 +289,7 @@ void finalise_member_offsets(Interloper& itl, Struct& structure, AllocationSecti
 
     // default: reorder the struct for size
     // handle alignment & get starting zones + total size
-    std::array<u32,GPR_ALLOCATION_SECTIONS> alloc_start = {};
+    AllocationSection alloc_start = {};
     u32 byte_start = 0;
 
     u32 member_start = 0;
@@ -353,7 +353,7 @@ Result<TypeDecl*, itl_error> parse_struct_def(Interloper& itl, TypeDecl& decl)
 
     // we want to get how many sizes of each we have
     // and then we can go back through and align the struct with them
-    std::array<u32,GPR_ALLOCATION_SECTIONS> size_count {0};
+    AllocationSection size_count = {};
 
     const u32 flags = node->attr_flags;
 

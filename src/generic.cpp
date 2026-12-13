@@ -1,6 +1,6 @@
 
 
-void print_generic_overload(Interloper& itl, ConstSpan<Generic>& generic_overload)
+void print_generic_overload(Interloper& itl, const ConstSpan<Generic>& generic_overload)
 {
     for(const auto& generic : generic_overload)
     {   

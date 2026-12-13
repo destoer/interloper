@@ -127,7 +127,7 @@ u32 calc_alloc_sections(AllocationSection& start,AllocationSection& count, u32 b
     return size;
 }
 
-u32 calc_final_offset(const std::array<u32,GPR_ALLOCATION_SECTIONS>& start, u32 size, u32 idx)
+u32 calc_final_offset(const AllocationSection& start, u32 size, u32 idx)
 {
     return start[log2(size)] + (idx * size);
 }
