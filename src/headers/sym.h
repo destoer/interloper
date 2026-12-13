@@ -6,7 +6,7 @@ struct FileContext
 {
     String filename = "";
     NameSpace *name_space = nullptr;
-    AstNode* expr = nullptr;
+    const AstNode* expr = nullptr;
 };
 
 

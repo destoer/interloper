@@ -16,7 +16,7 @@ TypeResult type_check_enum_member(Interloper& itl, EnumMemberNode* member_node, 
         return compile_error(itl,itl_error::enum_type_error,"No such member %S in enum %S",member_node->member, enumeration.name);
     }
 
-    member_node->node.known_value = member->value;
+    member_node->node.known_value = KnownValue(member->value);
 
     if(!force_true_type && enumeration.underlying_type && is_integer(enumeration.underlying_type))
     {

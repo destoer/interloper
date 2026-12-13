@@ -452,7 +452,7 @@ void add_hidden_return(Interloper& itl, RegTable* local, FuncSig& sig, const Str
 Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* name_space,FuncSig& sig,const FuncNode& node, func_sig_kind kind)
 {
     // about to move to a different context
-    const auto context_guard = switch_context(itl,node.filename,name_space,reinterpret_cast<AstNode*>(&node));
+    const auto context_guard = switch_context(itl,node.filename,name_space,reinterpret_cast<const AstNode*>(&node));
     const auto generic_guard = switch_generic_context(itl,node.generic);
     sig.attribute = node.attr;
 

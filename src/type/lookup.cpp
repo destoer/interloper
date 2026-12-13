@@ -54,14 +54,14 @@ Type* copy_type(Interloper& itl, const Type* type)
         {
             auto* struct_type = reinterpret_cast<const StructType*>(type);
 
-            return reinterpret_cast<Type*>(make_struct(itl,struct_type->struct_idx,type->flags));
+            return make_struct(itl,struct_type->struct_idx,type->flags);
         }
 
         case type_class::enum_t:
         {
             auto* enum_type = reinterpret_cast<const EnumType*>(type);
 
-            return reinterpret_cast<Type*>(make_enum(itl,enum_type->enum_idx,type->flags));        
+            return make_enum(itl,enum_type->enum_idx,type->flags);        
         }
 
         case type_class::func_pointer_t:
@@ -195,12 +195,12 @@ Type* make_base_type(Interloper& itl, u32 type_idx, type_kind kind, u32 flags)
     {
         case type_kind::struct_t:
         {
-            return reinterpret_cast<Type*>(make_struct(itl,type_idx,flags)); 
+            return make_struct(itl,type_idx,flags); 
         }
 
         case type_kind::enum_t:
         {
-            return reinterpret_cast<Type*>(make_enum(itl,type_idx,flags));
+            return make_enum(itl,type_idx,flags);
         }
 
         case type_kind::builtin:
@@ -271,7 +271,7 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
     // NOTE: we check this below as well for other situations such as function pointers
     if(struct_idx_override != INVALID_TYPE)
     {
-        type = reinterpret_cast<Type*>(make_struct(itl,struct_idx_override,flags));
+        type = make_struct(itl,struct_idx_override,flags);
     }
 
     else

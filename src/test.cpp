@@ -16,7 +16,7 @@ struct ProgramErrorTest
 // tests for void return
 // and for no return from non void
 
-static constexpr std::array<ProgramErrorTest> PROGRAM_ERROR_TEST = 
+static constexpr std::array PROGRAM_ERROR_TEST = std::to_array<ProgramErrorTest>( 
 {
     // basic
     {.name="tests/basic/narrow",.error=itl_error::int_type_error},
@@ -104,11 +104,10 @@ static constexpr std::array<ProgramErrorTest> PROGRAM_ERROR_TEST =
     // generic
     {.name="tests/generic/constraint_fail",.error=itl_error::generic},
     {.name="tests/generic/type_specifier_mismatch",.error=itl_error::generic}
-};
+});
 
-static constexpr u32 PROGRAM_ERROR_TEST_SIZE = sizeof(PROGRAM_ERROR_TEST) / sizeof(ProgramErrorTest);
 
-static constexpr std::array<ProgramCorrectTest> PROGRAM_CORRECT_TEST = 
+static constexpr std::array PROGRAM_CORRECT_TEST = std::to_array<ProgramCorrectTest>(
 {
     // basic
     {.name="tests/basic/first",.expected=9},
@@ -289,9 +288,7 @@ static constexpr std::array<ProgramCorrectTest> PROGRAM_CORRECT_TEST =
 
     // defer
     {.name="tests/control_flow/defer",.expected=1},
-};
-
-static constexpr u32 PROGRAM_CORRECT_TEST_SIZE = sizeof(PROGRAM_CORRECT_TEST) / sizeof(ProgramCorrectTest);
+});
 
 void parse_flags(Interloper& itl,const char* flags);
 
@@ -390,7 +387,7 @@ void run_tests(const char* flags)
     auto current = std::chrono::system_clock::now();
 
     const char* pass_name = fail? "unsuccessfully" : "successfully";
-    const u32 total_tests = PROGRAM_CORRECT_TEST_SIZE + PROGRAM_ERROR_TEST_SIZE;
+    const u32 total_tests = PROGRAM_CORRECT_TEST.size() + PROGRAM_ERROR_TEST.size();
     const double MILLI_SECONDS_TO_SECONDS = 1000.0;
     auto count = static_cast<double>(std::chrono::duration_cast<std::chrono::milliseconds>(current - start).count()) / MILLI_SECONDS_TO_SECONDS;
 

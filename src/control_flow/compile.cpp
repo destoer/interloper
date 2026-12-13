@@ -1,7 +1,7 @@
 struct IfCompile
 {
-    BlockSlot start_block;
-    BlockSlot exit_block;
+    BlockSlot start_block = {INVALID_HANDLE};
+    BlockSlot exit_block = {INVALID_HANDLE};
     Option<AstBlock> else_stmt = option::none;
     u32 compiled = 0;
     u32 count = 0;
@@ -239,7 +239,7 @@ void compile_range_for_array(Interloper& itl, Function& func, ForRangeNode* rang
     }
 
 
-    RegSlot entry_cond = spec_reg::null;
+    auto entry_cond = RegSlot(spec_reg::null);
 
     // if this is a fixed size array we dont need to check it
     // on entry apart from the zero check handled above ^

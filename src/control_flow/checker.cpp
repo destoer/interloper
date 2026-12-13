@@ -76,7 +76,7 @@ Option<itl_error> type_check_for_range_idx(Interloper& itl,Function& func, ForRa
     range->sym_two.slot.reg = sym.reg_slot;
 
     range->sym_two.slot.sym = {INVALID_HANDLE};
-    range->sym_two.slot.reg = spec_reg::null;
+    range->sym_two.slot.reg = RegSlot(spec_reg::null);
 
 
     return type_check_block(itl,func,range->block);
@@ -129,7 +129,7 @@ Option<itl_error> type_check_for_range_arr(Interloper& itl, Function& func, ForR
     else
     {
         range->sym_two.slot.sym = {INVALID_HANDLE};
-        range->sym_two.slot.reg = spec_reg::null;
+        range->sym_two.slot.reg = RegSlot(spec_reg::null);
     }
 
     return type_check_block(itl,func,range->block);

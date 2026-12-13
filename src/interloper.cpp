@@ -26,8 +26,7 @@ Option<itl_error> type_check_init_expr(Interloper& itl, Type* ltype, AstNode* ex
 
 const char* find_itl_install_dir()
 {
-
-    const std::array<char*> local_paths = {"./interloper","./build/linux-debug/interloper","./build/linux-release/interloper"};
+    const std::array local_paths = {"./interloper","./build/linux-debug/interloper","./build/linux-release/interloper"};
 
     const char* itl_path = getenv("INTERLOPER_INSTALL_DIR");
     if(!itl_path)

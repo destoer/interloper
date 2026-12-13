@@ -245,5 +245,5 @@ Result<EnumType*,itl_error> lookup_enum(Interloper& itl, NameSpace* name_space,c
     }
 
     const auto enum_decl = *enum_decl_res;
-    return make_enum(itl,enum_decl->type_idx);   
+    return reinterpret_cast<EnumType*>(make_enum(itl,enum_decl->type_idx));   
 }

@@ -46,8 +46,8 @@ struct StructCacheReq
 {
     String name;
     NameSpace* name_space = nullptr;
-    u32* struct_idx;
-    u32* struct_size;
+    u32* struct_idx = nullptr;
+    u32* struct_size = nullptr;
     Array<MemberCacheReq> members;
 };
 

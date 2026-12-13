@@ -51,7 +51,7 @@ void print_lowered_reg(const Disass& disass, lowered_reg_t reg)
     if(is_raw_special_reg(reg))
     {
         const u32 idx = reg - SPECIAL_REG_START;
-        printf("%s",SPECIAL_REG_NAMES[idx].buf);
+        printf("%s",SPECIAL_REG_NAMES[idx]);
         return;
     }
 

@@ -9,12 +9,12 @@ void store_ptr(Interloper &itl,Function& func,RegSlot src_slot,RegSlot ptr,u32 o
 void compile_move(Interloper &itl, Function &func, const TypedReg& dst, const TypedReg& src);
 
 // NOTE: This only handles gpr sized returns, and does not handle hidden args
-void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, std::span<const TypedReg>& regs, RegSlot dst_slot)
+void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, const std::span<const TypedReg>& regs, RegSlot dst_slot)
 {
     const auto user_args = sig_user_span(func_call.sig);
 
     ArgPass pass = make_arg_pass(func_call.sig);
-    for(s32 arg_idx = regs.size() - 1; arg_idx >= 0; arg_idx--)
+    for(s32 arg_idx = static_cast<s32>(regs.size()) - 1; arg_idx >= 0; arg_idx--)
     {
         const auto& reg = regs[arg_idx];
         auto& arg = sym_from_slot(itl.symbol_table,user_args[arg_idx]);
@@ -66,7 +66,7 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
     // store the return value back into a reg (if its actually bound)
     if(returns_value && !is_special_reg(dst_slot,spec_reg::null))
     {
-        const RegSlot rv = return_reg_from_type(sig.return_type[0]);
+        const auto rv = RegSlot(return_reg_from_type(sig.return_type[0]));
         const TypedReg dst = {.slot=dst_slot,.type=sig.return_type[0]};
         const TypedReg src = {.slot=rv,.type=sig.return_type[0]};
         compile_move(itl,func,dst,src);
@@ -77,7 +77,7 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
 
 void call_intrin_func_no_return(Interloper& itl, Function& func, const Function& func_call, const std::span<const TypedReg>& regs)
 {
-    call_intrin_func(itl,func,func_call,regs,spec_reg::null);
+    call_intrin_func(itl,func,func_call,regs,RegSlot(spec_reg::null));
 }
 
 void ir_mem_equal(Interloper& itl, Function& func, AddrSlot v1_addr, AddrSlot v2_addr, u32 size, RegSlot dst_slot)

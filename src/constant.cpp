@@ -412,7 +412,7 @@ Option<itl_error> add_compiler_constant(Interloper& itl, const String& name, bui
     // push to const pool and save handle as offset for later loading...
     const auto slot = push_const_pool(itl.const_pool,pool_type::var,&value,builtin_size(builtin));
     reg.offset = slot.handle;    
-    sym.known_value = value;
+    sym.known_value = KnownValue(value);
 
     return option::none;
 }

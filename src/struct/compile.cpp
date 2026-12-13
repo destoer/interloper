@@ -250,7 +250,7 @@ void access_enum_struct_member(Interloper& itl,Function& func, const AccessMembe
     const auto enum_table_slot = pool_addr_res(itl,func,enumeration.struct_slot,0);
 
     // get the enum index
-    RegSlot enum_slot = spec_reg::null;
+    auto enum_slot = RegSlot(spec_reg::null);
     
     // we allready directly have the enum
     if(struct_addr->addr_slot.struct_addr)

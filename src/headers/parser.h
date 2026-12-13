@@ -855,7 +855,7 @@ ParserResult ast_expr_oper_bin(Parser& parser, T oper, ParserResult left_res, Pa
         return right_res;
     }
 
-    ExprBinOperNode<T>* arith_node  = alloc_node<ExprBinOperNode<T>>(parser,type,token);
+    auto* arith_node = alloc_node<ExprBinOperNode<T>>(parser,type,token);
 
     arith_node->oper = oper;
     arith_node->left = *left_res;
@@ -914,7 +914,7 @@ ParserResult ast_expr_bin(Parser& parser, ParserResult left_res, ParserResult ri
         return right_res;
     }
 
-    ExprBinNode<type>* bin_node  = alloc_node<ExprBinNode<type>>(parser,type,token);
+    auto* bin_node  = alloc_node<ExprBinNode<type>>(parser,type,token);
     bin_node->left = *left_res;
     bin_node->right = *right_res;
 
@@ -1025,7 +1025,7 @@ AstNode* ast_struct_initializer(Parser& parser, const TypeLookupInfo& type_info,
 template<ast_type type>
 AstNode* ast_unary(Parser& parser, AstNode* expr, const Token& token)
 {
-    UnaryNode<type>* unary = alloc_node<UnaryNode<type>>(parser,type,token);
+    auto* unary = alloc_node<UnaryNode<type>>(parser,type,token);
     unary->expr = expr;
 
     return reinterpret_cast<AstNode*>(unary);

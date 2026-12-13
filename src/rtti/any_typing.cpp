@@ -50,7 +50,7 @@ TypeTrieNode& make_rtti_array(Interloper& itl, const ArrayType* array_type)
         // if we find a complete match return
         if(is_array(node.type))
         {
-            auto* node_type = reinterpret_cast<ArrayType*>(node.type);
+            auto* node_type = reinterpret_cast<const ArrayType*>(node.type);
             
             if(node_type->size == array_type->size)
             {
@@ -78,7 +78,7 @@ TypeTrieNode& make_rtti_array(Interloper& itl, const ArrayType* array_type)
     TypeTrieNode node;
 
     node.slot = slot;
-    node.type = reinterpret_cast<Type*>(array_type);
+    node.type = reinterpret_cast<const Type*>(array_type);
 
     push_var(root.nodes,node);
 
@@ -119,7 +119,7 @@ TypeTrieNode& make_rtti_pointer(Interloper& itl, const PointerType* pointer_type
     TypeTrieNode node;
 
     node.slot = slot;
-    node.type = reinterpret_cast<Type*>(pointer_type);
+    node.type = reinterpret_cast<const Type*>(pointer_type);
 
     push_var(root.nodes,node);
 
@@ -156,7 +156,7 @@ TypeTrieNode& make_rtti_builtin(Interloper& itl, const Type* type)
     return root;    
 }
 
-TypeTrieNode& make_rtti_enum(Interloper& itl, EnumType* enum_type)
+TypeTrieNode& make_rtti_enum(Interloper& itl, const EnumType* enum_type)
 {
     auto& rtti = itl.rtti_cache;
 
@@ -202,7 +202,7 @@ TypeTrieNode& make_rtti_enum(Interloper& itl, EnumType* enum_type)
 
     TypeTrieNode node;
     node.slot = enum_type_slot;
-    node.type = reinterpret_cast<Type*>(enum_type);
+    node.type = reinterpret_cast<const Type*>(enum_type);
 
     return *add(rtti.enum_type_cache,enum_type->enum_idx,node);
 }
@@ -256,7 +256,7 @@ TypeTrieNode& make_rtti_struct(Interloper& itl, const StructType* struct_type)
 
     TypeTrieNode node;
     node.slot = type_slot;
-    node.type = reinterpret_cast<Type*>(struct_type);
+    node.type = reinterpret_cast<const Type*>(struct_type);
 
     return *add(rtti.struct_type_cache,struct_type->struct_idx,node);
 }
@@ -267,12 +267,12 @@ TypeTrieNode& make_rtti_internal(Interloper& itl, const Type* type)
     {
         case type_class::array_t:
         {
-            return make_rtti_array(itl,reinterpret_cast<ArrayType*>(type));
+            return make_rtti_array(itl,reinterpret_cast<const ArrayType*>(type));
         }
 
         case type_class::pointer_t:
         {
-            return make_rtti_pointer(itl,reinterpret_cast<PointerType*>(type));
+            return make_rtti_pointer(itl,reinterpret_cast<const PointerType*>(type));
         }
 
         case type_class::builtin_t:
@@ -282,12 +282,12 @@ TypeTrieNode& make_rtti_internal(Interloper& itl, const Type* type)
 
         case type_class::enum_t:
         {
-            return make_rtti_enum(itl,reinterpret_cast<EnumType*>(type));
+            return make_rtti_enum(itl,reinterpret_cast<const EnumType*>(type));
         }
 
         case type_class::struct_t:
         {
-            return make_rtti_struct(itl,reinterpret_cast<StructType*>(type));
+            return make_rtti_struct(itl,reinterpret_cast<const StructType*>(type));
         }
 
         default:
