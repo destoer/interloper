@@ -118,7 +118,7 @@ SymSlot add_symbol_reg(Interloper& itl,RegTable* local, Symbol& sym, reg_segment
         case reg_segment::local:
         {
             LocalSlot local_slot = {count(local->registers)};
-            push_var(local->registers,make_reg_sym(itl,local_slot,sym,flags));
+            push_var(local->registers,make_reg_sym(itl,RegSlot(local_slot),sym,flags));
             break;
         }
 
@@ -127,7 +127,7 @@ SymSlot add_symbol_reg(Interloper& itl,RegTable* local, Symbol& sym, reg_segment
         {
             GlobalSlot global = {count(table.global.registers)};
 
-            auto reg = make_reg_sym(itl,global,sym,flags);
+            auto reg = make_reg_sym(itl,RegSlot(global),sym,flags);
             reserve_global_alloc(itl,reg);
             reg.segment = segment;
 

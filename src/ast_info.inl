@@ -1,4 +1,5 @@
-static constexpr std::array<AstInfo> AST_INFO =
+// NOLINTNEXTLINE
+static const AstInfo AST_INFO[] =
 {
     {"assign",type_check_expr_unk,type_check_assign,compile_expr_unk,compile_assign},
     {"arith_bin",type_check_arith_bin,type_check_stmt_unk,compile_arith_bin,compile_stmt_unk},

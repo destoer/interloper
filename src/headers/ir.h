@@ -353,7 +353,8 @@ void emit_asm(Interloper& itl);
 
 }
 
-enum class x86_reg : u64
+// NOLINTNEXTLINE
+enum x86_reg : u64
 {
     rax,
     rcx,
@@ -457,4 +458,4 @@ struct IntrinHandler
     INTRIN_TYPE_FUNC type_check = nullptr;
 };
 
-extern constexpr std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE;
+extern const std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE;

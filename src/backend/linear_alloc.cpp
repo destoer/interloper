@@ -119,7 +119,7 @@ void update_range(Array<LinearRange>& linear_range, LocalSlot slot,Block& block,
     range.end = std::max(range.end,pc);
 }
 
-void update_regs_range(Array<LinearRange>& linear_range, Block& block, OpcodeNode* node, u64 pc, std::span<const RegSlot>& regs)
+void update_regs_range(Array<LinearRange>& linear_range, Block& block, OpcodeNode* node, u64 pc, ConstSpan<RegSlot>& regs)
 {
     for(const auto& reg : regs)
     {
@@ -810,7 +810,7 @@ void alloc_regs_from_live_in(LinearAlloc& alloc, const LocalRegSet& live_in)
     }
 }
 
-void compute_local_uses_span(LinearAlloc& alloc, std::span<const RegSlot>& regs,u32 pc)
+void compute_local_uses_span(LinearAlloc& alloc, ConstSpan<RegSlot>& regs,u32 pc)
 {
     for(const auto& reg: regs)
     {
@@ -1076,8 +1076,8 @@ lowered_reg_t linear_allocate_reg(LinearAlloc& alloc,Block& block,OpcodeNode* no
     assert(false);
 }
 
-void linear_allocate_reg_span(LinearAlloc& alloc,Block& block,OpcodeNode* node, std::span<const RegSlot>& regs, 
-    reg_arg_kind arg_kind, std::span<lowered_reg_t>& lowered)
+void linear_allocate_reg_span(LinearAlloc& alloc,Block& block,OpcodeNode* node, ConstSpan<RegSlot>& regs, 
+    reg_arg_kind arg_kind, Span<lowered_reg_t>& lowered)
 {
     for(auto& reg : regs)
     {

@@ -328,15 +328,14 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
 
         default:
         {
-            (void)compile_panic(itl,itl_error::invalid_expr,"could not assign to expr: %s",AST_INFO[u32(assign->left->type)].name);
+            (void)compile_panic(itl,itl_error::invalid_expr,"could not assign to expr: %s",AST_INFO[static_cast<u32>(assign->left->type)].name);
             break;
         }
     }
 }
 
-void compile_stmt_unk(Interloper& itl, Function& func, AstNode* node)
+void compile_stmt_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode* node)
 {
-    UNUSED(func);
     (void)compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: Unknown statement: %s",AST_INFO[static_cast<u32>(node->type)].name);   
 }
 

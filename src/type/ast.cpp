@@ -32,14 +32,14 @@ Option<itl_error> check_startup_defs(Interloper& itl)
         return compile_error(itl,itl_error::undeclared,"std namespace is not declared");
     }
 
-    const StartupFuncReq std::array = {
-        {&itl.memcpy,"memcpy",itl.std_name_space},
-        {&itl.zero_mem,"zero_mem",itl.std_name_space},
-        {&itl.mem_equal,"mem_equal",itl.std_name_space},
-        {&itl.array_equal,"array_equal",itl.std_name_space},
-        {nullptr,"main",itl.global_namespace},
-        {&itl.start,"start",itl.global_namespace},
-    };
+    const auto startup_req = std::to_array<StartupFuncReq>({
+        {.func=&itl.memcpy,.name="memcpy",.name_space=itl.std_name_space},
+        {.func=&itl.zero_mem,.name="zero_mem",.name_space=itl.std_name_space},
+        {.func=&itl.mem_equal,.name="mem_equal",.name_space=itl.std_name_space},
+        {.func=&itl.array_equal,.name="array_equal",.name_space=itl.std_name_space},
+        {.func=nullptr,.name="main",.name_space=itl.global_namespace},
+        {.func=&itl.start,.name="start",.name_space=itl.global_namespace},
+    });
 
     for(const auto& req : startup_req) {
         const auto res = check_startup_func(itl,req.name,req.name_space);
@@ -97,13 +97,13 @@ TypeResult type_check_type_operator(Interloper& itl, AstNode* expr)
     {
         case type_operator::sizeof_type_t:
         {
-            type_oper->node.known_value = type_size(itl,type);
+            type_oper->node.known_value = KnownValue(type_size(itl,type));
             break;
         }
 
         case type_operator::sizeof_data_t:
         {
-            type_oper->node.known_value = data_size(itl,type);
+            type_oper->node.known_value = KnownValue(data_size(itl,type));
             break;
         }
     }
@@ -295,10 +295,8 @@ TypeResult type_check_sym(Interloper& itl, AstNode* expr)
     return sym.type;
 }
 
-Option<itl_error> type_check_assign(Interloper& itl,Function& func, AstNode* stmt) 
+Option<itl_error> type_check_assign(Interloper& itl,[[maybe_unused]] Function& func, AstNode* stmt) 
 {
-    UNUSED(func);
-
     auto* assign = reinterpret_cast<AssignNode*>(stmt);
 
     if(assign->left->type == ast_type::ignore)
@@ -344,7 +342,7 @@ TypeResult type_check_expr_unk(Interloper& itl, AstNode* expr)
 TypeResult type_check_value(Interloper& itl, AstNode* expr)
 {
     auto* value_node = reinterpret_cast<ValueNode*>(expr);
-    expr->known_value = value_node->value;
+    expr->known_value = KnownValue(value_node->value);
 
     return make_builtin(itl,value_node->type);
 }
@@ -352,7 +350,7 @@ TypeResult type_check_value(Interloper& itl, AstNode* expr)
 TypeResult type_check_float(Interloper& itl, AstNode* expr)
 {
     auto* float_node = reinterpret_cast<FloatNode*>(expr);
-    expr->known_value = float_node->value;
+    expr->known_value = KnownValue(float_node->value);
 
     return make_builtin(itl,builtin_type::f64_t);
 }
@@ -368,9 +366,8 @@ TypeResult type_check_expr(Interloper& itl, AstNode* expr)
 }
 
 
-Option<itl_error> type_check_stmt_unk(Interloper& itl, Function& func, AstNode* stmt)
+Option<itl_error> type_check_stmt_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode* stmt)
 {
-    UNUSED(func);
     compile_panic(itl,itl_error::invalid_expr,"Type checker(stmt) unknown node %s",AST_INFO[static_cast<u32>(stmt->type)].name);
 }
 

@@ -9,7 +9,7 @@ void store_ptr(Interloper &itl,Function& func,RegSlot src_slot,RegSlot ptr,u32 o
 void compile_move(Interloper &itl, Function &func, const TypedReg& dst, const TypedReg& src);
 
 // NOTE: This only handles gpr sized returns, and does not handle hidden args
-void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, std::span<const TypedReg> regs, RegSlot dst_slot)
+void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, ConstSpan<TypedReg> regs, RegSlot dst_slot)
 {
     const auto user_args = sig_user_span(func_call.sig);
 
@@ -75,7 +75,7 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
     unlock_reg_set(itl,func,func_call.sig.locked_regs);
 }
 
-void call_intrin_func_no_return(Interloper& itl, Function& func, const Function& func_call, std::span<const TypedReg>& regs)
+void call_intrin_func_no_return(Interloper& itl, Function& func, const Function& func_call, ConstSpan<TypedReg>& regs)
 {
     call_intrin_func(itl,func,func_call,regs,spec_reg::null);
 }
@@ -241,7 +241,7 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
     
     const std::array REG_ARGS = {spec_reg::rdi,spec_reg::rsi,spec_reg::rdx,spec_reg::r10,spec_reg::r8,spec_reg::r9};
 
-    for(u32 arg = 1; arg <= REG_ARGS.size(); arg++)
+    for(u32 arg = 1; arg <= REG_ARGS.size; arg++)
     {
         if(arg_size >= arg + 1)
         {
@@ -264,8 +264,8 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
     unlock_reg_set(itl,func,unlock_set);    
 }
 
-static constexpr std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE = 
+const std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE = 
 {
-    {"",{nullptr,nullptr}},
+    {"",{.emit=nullptr,.type_check=nullptr}},
     {"intrin_syscall",{compile_syscall,type_check_syscall}},
 };

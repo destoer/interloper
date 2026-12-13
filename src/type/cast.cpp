@@ -10,7 +10,7 @@ void clip_arith_type(Interloper &itl, Function& func,RegSlot dst_slot, RegSlot s
             return;
         }
 
-        static constexpr std::array<u32> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX};
+        static constexpr std::array<u32,3> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX};
         and_imm(itl,func,dst_slot,src_slot,MASK_TABLE[log2(size)]);
     }    
 }
@@ -34,7 +34,7 @@ u64 cast_const(Interloper& itl, Type* old_type, Type* new_type, u64 value)
 
     else if(new_size < old_size)
     {
-        static constexpr std::array<u64> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX,U64_MAX};
+        static constexpr std::array<u64,GPR_ALLOCATION_SECTIONS> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX,U64_MAX};
         return value & MASK_TABLE[log2(new_size)];
     }
 
@@ -69,7 +69,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
     if(known_gpr_node(cast->expr) && is_integer(new_type))
     {
         const u64 value = cast->expr->known_value.gpr;
-        cast->node.known_value = cast_const(itl,old_type,new_type,value);
+        cast->node.known_value = KnownValue(cast_const(itl,old_type,new_type,value));
     }
 
     // handle side effects of the cast

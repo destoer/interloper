@@ -59,7 +59,7 @@ TypeResult type_check_boolean_logic(Interloper& itl, AstNode* expr) {
     if(!is_bool(bin.ltype) || !is_bool(bin.rtype))
     {
         return compile_error(itl,itl_error::bool_type_error,"Boolean logic is only defined on bools %t %s %t",
-            bin.ltype,BOOLEAN_LOGIC_NAMES[u32(logic->oper)],bin.rtype);
+            bin.ltype,BOOLEAN_LOGIC_NAMES[static_cast<u32>(logic->oper)],bin.rtype);
     }
 
     if(known_gpr_expr(logic->left,logic->right))
@@ -172,7 +172,8 @@ TypeResult check_known_cmp(Interloper& itl, CmpNode* cmp)
     {
         case comparison_op::lt: 
         {
-            cmp->node.known_value = sign? static_cast<s64>(left) < static_cast<s64>(right) : left < right;
+            const bool cond = sign? static_cast<s64>(left) < static_cast<s64>(right) : left < right;
+            cmp->node.known_value = KnownValue(cond);
             break;
         }
 
@@ -196,13 +197,13 @@ TypeResult check_known_cmp(Interloper& itl, CmpNode* cmp)
 
         case comparison_op::eq: 
         {
-            cmp->node.known_value = left == right;
+            cmp->node.known_value = KnownValue(left == right);
             break;
         }
         
         case comparison_op::ne: 
         {
-            cmp->node.known_value = left != right;
+            cmp->node.known_value = KnownValue(left != right);
             break;
         }
     }
@@ -289,7 +290,7 @@ Type* make_value_type(Interloper& itl, const Value& value)
 Type* calc_known_value(Interloper& itl, AstNode* expr,  u64 result, bool sign)
 {
     const auto ans = make_value(result,sign);
-    expr->known_value = ans.v;
+    expr->known_value = KnownValue(ans.v);
     return make_value_type(itl,ans);   
 }
 
@@ -361,7 +362,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
         case arith_bin_type::and_t:
         {
             const auto ans = make_value(left.v & right.v,final_sign);
-            bin->node.known_value = ans.v;
+            bin->node.known_value = KnownValue(ans.v);
 
             if(is_bool(bin->left->expr_type))
             {
@@ -374,7 +375,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
         case arith_bin_type::or_t:
         {
             const auto ans = make_value(left.v | right.v,final_sign);
-            bin->node.known_value = ans.v;
+            bin->node.known_value = KnownValue(ans.v);
 
             if(is_bool(bin->left->expr_type))
             {
@@ -428,7 +429,7 @@ TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
     auto* arith = reinterpret_cast<ArithBinNode*>(expr);
     const auto type = arith->oper;
 
-    const ArithBinInfo& arith_info = ARITH_BIN_INFO[u32(type)];
+    const ArithBinInfo& arith_info = ARITH_BIN_INFO[static_cast<u32>(type)];
 
     auto bin_res = type_check_expr_bin(itl,arith);
     if(!bin_res)
@@ -556,7 +557,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
 
     if(known_gpr_node(unary->expr) && is_integer(rtype))
     {
-        unary->node.known_value = compute_known_unary_arith(unary);
+        unary->node.known_value = KnownValue(compute_known_unary_arith(unary));
     }
 
     switch(unary->oper)
@@ -679,9 +680,8 @@ TypeResult type_check_deref(Interloper& itl, AstNode* expr)
     return pointer->contained_type;
 }
 
-TypeResult type_check_null(Interloper& itl, AstNode* expr)
+TypeResult type_check_null(Interloper& itl, [[maybe_unused]] AstNode* expr)
 {
-    UNUSED(expr);
     return make_nullable_ptr(itl,make_builtin(itl,builtin_type::null_t));
 }
 
@@ -700,7 +700,7 @@ TypeResult type_check_sizeof(Interloper& itl, AstNode* expr)
 
     auto value = make_value(type_memory_size(itl,*res),false);
 
-    size_node->node.known_value = value.v; 
+    size_node->node.known_value = KnownValue(value.v); 
 
     return make_value_type(itl,value);
 }
@@ -711,17 +711,17 @@ TypeResult access_builtin_type_info(Interloper& itl, AstNode* node, builtin_type
 
     if(member_name == "size")
     {
-        node->known_value = static_cast<u64>(info.size);
+        node->known_value = KnownValue(static_cast<u64>(info.size));
     }
 
     else if(member_name == "max")
     {
-        node->known_value = (info.max);
+        node->known_value = KnownValue(info.max);
     }
 
     else if(member_name == "min")
     {
-        node->known_value = (info.min);
+        node->known_value = KnownValue(info.min);
     }
 
     else
@@ -764,7 +764,7 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
             if(member_name == "size")
             {
                 const auto& structure = itl.struct_table[type_decl->type_idx];
-                user_info->node.known_value = structure.size;
+                user_info->node.known_value = KnownValue(structure.size);
 
                 return itl.usize_type;
             }
@@ -778,7 +778,7 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
             {
                 const auto enumeration = itl.enum_table[type_decl->type_idx];
 
-                user_info->node.known_value = enumeration.member_map.size;
+                user_info->node.known_value = KnownValue(enumeration.member_map.size);
 
                 return itl.usize_type;
             }

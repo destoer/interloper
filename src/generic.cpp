@@ -1,6 +1,6 @@
 
 
-void print_generic_overload(Interloper& itl, std::span<const Generic>& generic_overload)
+void print_generic_overload(Interloper& itl, ConstSpan<Generic>& generic_overload)
 {
     for(const auto& generic : generic_overload)
     {   
@@ -592,7 +592,7 @@ Option<itl_error> handle_generic_args(Interloper& itl, GenericOverload& generic_
 
         if(generic_overload[i].constraint != constraint_type::type)
         {
-            const auto type_res = get_type(itl,(TypeNode*)arg);
+            const auto type_res = get_type(itl,reinterpret_cast<TypeNode*>(arg));
             if(!type_res)
             {
                 return type_res.error();

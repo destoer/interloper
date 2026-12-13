@@ -105,9 +105,6 @@ struct AstInfo
     COMPILE_STMT_FPTR compile_stmt = nullptr;
 };
 
-extern const std::array<AstInfo> AST_INFO;
-
-
 // Subtype expr bin oper
 template<typename T>
 struct ExprBinOperNode
@@ -306,7 +303,7 @@ enum class type_operator
     sizeof_data_t,
 };
 
-static const std::array<const char*> TYPE_OPER_NAMES =
+static constexpr std::array TYPE_OPER_NAMES =
 {
     "sizeof_type",
     "sizeof_data"
@@ -770,13 +767,13 @@ enum class parser_mode
 
 struct Parser
 {
-    ParserAllocator* alloc{};
+    ParserAllocator* alloc = nullptr;
     ParserContext ctx;
 
-    parser_mode mode;
+    parser_mode mode = parser_mode::scan_top_level;
 
     // itl.func_table.table
-    FunctionTable* func_table{};
+    FunctionTable* func_table = nullptr;
 
     Array<ParserContext> saved_ctx;
 };
@@ -1290,7 +1287,7 @@ WhileNode* ast_while(Parser& parser,AstNode* expr,const Token& token)
     return while_node;   
 }
 
-FuncNode* *ast_func(Parser& parser,const String &name, const String& filename, const Token& token)
+FuncNode* ast_func(Parser& parser,const String &name, const String& filename, const Token& token)
 {
     auto* func_node = alloc_node<FuncNode>(parser,ast_type::function,token);
 
@@ -1363,3 +1360,6 @@ ParserResult struct_access(Parser& parser, AstNode* expr_node,const Token& t);
 ParserResult array_index(Parser& parser,const Token& t);
 ParserResult var(Parser& parser, NameSpace* name_space, const Token& sym_tok, b32 allow_call = false);
 void print(Interloper& itl, const AstNode *root);
+
+// NOLINTNEXTLINE
+extern const AstInfo AST_INFO[];

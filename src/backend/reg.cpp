@@ -221,7 +221,7 @@ void print(const Reg& reg)
 
 const char* spec_reg_name(spec_reg reg)
 {
-    return SPECIAL_REG_NAMES[static_cast<u32>(reg) - SPECIAL_REG_START].buf;    
+    return SPECIAL_REG_NAMES[static_cast<u32>(reg) - SPECIAL_REG_START];    
 }
 
 
@@ -291,7 +291,7 @@ RegSlot new_tmp_ptr(Function &func)
 TypedReg new_typed_tmp(Interloper& itl,Function& func, Type* type)
 {
     const LocalSlot tmp_slot = {count(func.local.registers)};
-    const RegSlot reg_slot = tmp_slot;
+    const auto reg_slot = RegSlot(tmp_slot);
 
     auto reg = make_reg(itl,reg_slot,type,REG_TMP);
 
@@ -436,7 +436,7 @@ struct AbiInfo
     lowered_reg_t gpr_arg_count;
 };
 
-static constexpr std::array<AbiInfo> ABI_INFO = 
+static constexpr std::array ABI_INFO = std::to_array<AbiInfo>(
 {
     // arch_target::x86_64_t
     {
@@ -447,7 +447,7 @@ static constexpr std::array<AbiInfo> ABI_INFO =
         .gpr_args={x86_reg::rdi,x86_reg::rsi},
         .gpr_arg_count=2,
     }, 
-};
+});
 
 // TODO: This should not just be down to arch
 const AbiInfo& get_abi_info(arch_target arch)

@@ -1,5 +1,5 @@
 void print_func_sig(Interloper& itl, const FuncSig& sig);
-void print_generic_overload(Interloper& itl, std::span<const Generic>& generic_overload);
+void print_generic_overload(Interloper& itl, ConstSpan<Generic>& generic_overload);
 
 FuncCall call_info_from_type(FuncPointerType* func_type, u32 flags)
 {
@@ -112,8 +112,8 @@ Option<itl_error> check_unbound_return(Interloper& itl, const FuncCall& call_inf
     return option::none;
 }
 
-std::span<const SymSlot> sig_user_span(const FuncSig& sig);
-std::span<const AstNode*> sig_any_span(const FuncSig& sig, const Array<AstNode*>& args);
+ConstSpan<SymSlot> sig_user_span(const FuncSig& sig);
+Span<AstNode*> sig_any_span(const FuncSig& sig, const Array<AstNode*>& args);
 
 Option<itl_error> check_format_arg(Interloper& itl, FuncCallNode* func_call, const FuncSig& sig, const Attribute& attr)
 {
@@ -166,10 +166,12 @@ TypeResult type_check_function_call(Interloper& itl, FuncCallNode* func_call, fu
             const auto& name = sym_node->name;
 
             // check this is not an intrinsic function
-            const s32 idx = lookup_internal_hashtable(INTRIN_TABLE,INTRIN_TABLE_SIZE,name);
+            const auto idx_opt = lookup_internal_hashtable(INTRIN_TABLE,name);
 
-            if(idx != INVALID_HASH_SLOT)
+            if(idx_opt)
             {
+                const auto& idx = idx_opt.value();
+
                 func_call->type = func_call_type::intrinsic;
                 func_call->intrinsic_idx = idx;
 
@@ -239,7 +241,7 @@ TypeResult type_check_function_call(Interloper& itl, FuncCallNode* func_call, fu
 
     
     // check we have the right number of params
-    if(user_args.size != passed_args)
+    if(user_args.size() != passed_args)
     {
         return compile_error(itl,itl_error::missing_args,"Function call expected %d args got %d",user_args.size,passed_args);
     }  
@@ -292,16 +294,14 @@ TypeResult type_check_function_call(Interloper& itl, FuncCallNode* func_call, fu
     return call_info.sig.return_type[0];
 }
 
-Option<itl_error> type_check_function_stmt(Interloper& itl, Function& func, AstNode* stmt)
+Option<itl_error> type_check_function_stmt(Interloper& itl, [[maybe_unused]] Function& func, AstNode* stmt)
 {
-    UNUSED(func);
-
-    return type_check_function_call(itl,(FuncCallNode*)stmt,func_assign_type::unbound).remap_to_err();
+    return type_check_function_call(itl,reinterpret_cast<FuncCallNode*>(stmt),func_assign_type::unbound).remap_to_err();
 }
 
 TypeResult type_check_function_expr(Interloper& itl, AstNode* expr)
 {
-    return type_check_function_call(itl,(FuncCallNode*)expr,func_assign_type::expression);
+    return type_check_function_call(itl,reinterpret_cast<FuncCallNode*>(expr),func_assign_type::expression);
 }
 
 
@@ -339,11 +339,9 @@ Option<itl_error> type_check_return(Interloper& itl, Function& func, AstNode* st
 
 Option<itl_error> type_check_tuple_assign(Interloper& itl, Function& func, AstNode* stmt)
 {
-    UNUSED(func);
-
     auto* tuple_assign = reinterpret_cast<TupleAssignNode*>(stmt);
 
-    const auto func_res = type_check_function_call(itl,(FuncCallNode*)tuple_assign->func_call,func_assign_type::tuple);
+    const auto func_res = type_check_function_call(itl,tuple_assign->func_call,func_assign_type::tuple);
     if(!func_res)
     {
         return func_res.error();

@@ -225,7 +225,7 @@ Option<itl_error> type_check_array_initializer(Interloper& itl, InitializerListN
     {
         if(node->type == ast_type::initializer_list)
         {
-            const auto init_err = type_check_initializer_list(itl,base_type,(InitializerListNode*)node);
+            const auto init_err = type_check_initializer_list(itl,base_type,reinterpret_cast<InitializerListNode*>(node));
             if(init_err)
             {
                 return init_err;
@@ -316,7 +316,7 @@ TypeResult type_check_array_slice_expr(Interloper& itl, AstNode* expr)
         return compile_error(itl,itl_error::array_type_error,"Expected array or pointer for slice got %t",sym.type);       
     }
 
-    return type_check_array_slice(itl,(ArrayType*)sym.type,slice);
+    return type_check_array_slice(itl,reinterpret_cast<ArrayType*>(sym.type),slice);
 }
 
 TypeResult type_check_string(Interloper& itl, AstNode* expr)

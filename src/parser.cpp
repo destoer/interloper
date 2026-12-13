@@ -121,7 +121,7 @@ builtin_type builtin_type_from_tok(const Token& tok)
 }
 
 
-TopLevelDefinition make_top_level_def(Parser& parser, std::span<const Token>& tokens, const ParsedAttr& attr)
+TopLevelDefinition make_top_level_def(Parser& parser, ConstSpan<Token>& tokens, const ParsedAttr& attr)
 {
     TopLevelDefinition def;
     def.parsed = false;
@@ -133,7 +133,7 @@ TopLevelDefinition make_top_level_def(Parser& parser, std::span<const Token>& to
     return def;
 }
 
-Result<std::span<const Token>,parse_error> scan_colon_stmt(Parser& parser, const String& type, const String& name, std::span<const Token>& start_span)
+Result<ConstSpan<Token>,parse_error> scan_colon_stmt(Parser& parser, const String& type, const String& name, ConstSpan<Token>& start_span)
 {
     // Scan for function end
     for(u32 t = 0; t < start_span.size; t++)
@@ -157,7 +157,7 @@ Result<std::span<const Token>,parse_error> scan_colon_stmt(Parser& parser, const
     return parser_error(parser,parse_error::malformed_stmt,start_span[0],"%s %s is not terminated by a ;",type.buf, name.buf);     
 }
 
-Result<std::span<const Token>,parse_error> scan_brace_stmt(Parser& parser, const String& type, const String& name, std::span<const Token> start_span)
+Result<ConstSpan<Token>,parse_error> scan_brace_stmt(Parser& parser, const String& type, const String& name, ConstSpan<Token> start_span)
 {
     s32 brace_depth = 0;
     const auto& start = start_span[0];
@@ -1165,7 +1165,7 @@ void print_depth(u32 depth)
 void print_internal(Interloper& itl, const AstNode *root, int depth);
 
 template<typename T>
-void print_bin_oper(Interloper& itl, const ExprBinOperNode<T>* bin,std::span<const char*> NAMES, int depth)
+void print_bin_oper(Interloper& itl, const ExprBinOperNode<T>* bin,ConstSpan<char*> NAMES, int depth)
 {
     print_itl(itl,"%s %t",NAMES[u32(bin->oper)],bin->node.expr_type);
 

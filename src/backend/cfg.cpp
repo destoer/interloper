@@ -398,7 +398,7 @@ void connect_flow_graph(Function& func)
     destroy_block_worklist(work_list);
 }
 
-void handle_src_regs(Function& func, Block& block, std::span<const RegSlot> src_span)
+void handle_src_regs(Function& func, Block& block, ConstSpan<RegSlot> src_span)
 {
     for(const auto& src : src_span)
     {
@@ -421,7 +421,7 @@ void handle_src_regs(Function& func, Block& block, std::span<const RegSlot> src_
 }
 
 
-void handle_dst_regs(Function& func, Block& block, const std::span<const RegSlot>& dst_span)
+void handle_dst_regs(Function& func, Block& block, const ConstSpan<RegSlot>& dst_span)
 {
     for(const auto& dst : dst_span)
     {

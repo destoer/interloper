@@ -65,7 +65,7 @@ Option<itl_error> compile_const_struct_list_internal(Interloper& itl,Initializer
 
             case ast_type::string:
             {
-                const auto write_res = const_write_in_string(itl,(StringNode*)node,slot,*offset + member.offset);
+                const auto write_res = const_write_in_string(itl,reinterpret_cast<StringNode*>(node),slot,*offset + member.offset);
                 if(!write_res)
                 {
                     return write_res.error();
@@ -225,7 +225,7 @@ ConstDataResult compile_const_struct_expr(Interloper& itl, StructType* type, Ast
     {
         case ast_type::initializer_list:
         {   
-            return compile_const_struct_initializer_list(itl,type,(InitializerListNode*)expr);
+            return compile_const_struct_initializer_list(itl,type,reinterpret_cast<InitializerListNode*>(expr));
         }
 
         default: 
@@ -241,7 +241,7 @@ ConstDataResult compile_const_array_expr(Interloper& itl, ArrayType* type, AstNo
     {
         case ast_type::initializer_list:
         {   
-            return compile_const_array_initializer_list(itl,type,(InitializerListNode*)expr);
+            return compile_const_array_initializer_list(itl,type,reinterpret_cast<InitializerListNode*>(expr));
         }
 
         case ast_type::string:

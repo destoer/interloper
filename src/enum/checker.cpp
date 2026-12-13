@@ -28,5 +28,5 @@ TypeResult type_check_enum_member(Interloper& itl, EnumMemberNode* member_node, 
 
 TypeResult type_check_enum_member_expr(Interloper& itl, AstNode* expr)
 {
-    return type_check_enum_member(itl,(EnumMemberNode*)expr,false);
+    return type_check_enum_member(itl,reinterpret_cast<EnumMemberNode*>(expr),false);
 }

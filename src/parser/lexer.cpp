@@ -1,7 +1,7 @@
 #include <lexer.h>
 
 
-void print_tokens(std::span<const Token> &tokens)
+void print_tokens(ConstSpan<Token> &tokens)
 {
     for(const auto& token : tokens)
     {
@@ -42,7 +42,7 @@ void insert_token_value(Lexer& lexer,const Value& value)
 
 Option<u32> keyword_lookup(const String& name)
 {
-    return lookup_internal_hashtable(KEYWORD_TABLE,KEYWORD_TABLE_SIZE,name);
+    return lookup_internal_hashtable(KEYWORD_TABLE,name);
 }
 
 void destroy_lexer(Lexer& lexer)

@@ -60,7 +60,7 @@ void emit_integer_ir(Interloper& itl, Function& func, arith_bin_type arith, RegS
 
 void emit_integer_arith(Interloper& itl, Function& func,ArithBinNode* node, RegSlot dst_slot)
 {
-    const ArithBinInfo& arith_info = ARITH_BIN_INFO[u32(node->oper)];
+    const ArithBinInfo& arith_info = ARITH_BIN_INFO[static_cast<u32>(node->oper)];
 
     if(known_gpr_node(node->right))
     {

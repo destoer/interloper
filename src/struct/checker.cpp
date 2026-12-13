@@ -157,7 +157,7 @@ TypeResult type_check_struct_initializer(Interloper& itl, StructInitializerNode*
 
 TypeResult type_check_struct_initializer_expr(Interloper& itl, AstNode* expr)
 {
-    return type_check_struct_initializer(itl,(StructInitializerNode*)expr);
+    return type_check_struct_initializer(itl,reinterpret_cast<StructInitializerNode*>(expr));
 }
 
 
@@ -227,7 +227,7 @@ TypeResult type_check_access_slice_member(Interloper& itl, Type* ltype, AccessMe
             name,member_access.expr_type);
     }
 
-    const auto slice_res = type_check_array_slice(itl,(ArrayType*)member_access.expr_type, slice);
+    const auto slice_res = type_check_array_slice(itl,reinterpret_cast<ArrayType*>(member_access.expr_type), slice);
     if(!slice_res)
     {
         return slice_res;
@@ -322,7 +322,7 @@ Option<itl_error> type_check_struct_initializer_list_item(Interloper& itl, Type*
     {
         case ast_type::initializer_list:
         {
-            const auto sub_init_err = type_check_initializer_list(itl,ltype,(InitializerListNode*)node);
+            const auto sub_init_err = type_check_initializer_list(itl,ltype,reinterpret_cast<InitializerListNode*>(node));
             if(sub_init_err)
             {
                 return sub_init_err;

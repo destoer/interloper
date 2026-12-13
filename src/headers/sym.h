@@ -85,8 +85,8 @@ struct ArgPass
 {
     Array<RegSlot> args;
     u32 arg_clean = 0;
-    std::span<const u32> pass_as_reg;
-    std::span<const FixedArg> fixed_args;
+    ConstSpan<u32> pass_as_reg;
+    ConstSpan<FixedArg> fixed_args;
 };
 
 ArgPass make_arg_pass(const FuncSig& sig);
@@ -118,7 +118,7 @@ struct FuncCall
     };
 
     u32 flags = 0;
-    std::span<const Generic> generic;
+    ConstSpan<Generic> generic;
 };
 
 struct Function
@@ -133,7 +133,7 @@ struct Function
     // IR code for function
     IrEmitter emitter;
 
-    LabelSlot label_slot;
+    LabelSlot label_slot = {INVALID_HANDLE};
 
     FuncNode* root = nullptr;
     b32 used = false;
@@ -237,7 +237,7 @@ enum class definition_type
 };
 
 
-inline const std::array<char*> DEFINITION_TYPE_NAMES = 
+static constexpr std::array DEFINITION_TYPE_NAMES = 
 {
     "function",
     "variable",
@@ -298,8 +298,8 @@ struct [[nodiscard]] SymbolScopeGuard
         destroy_scope(this->table);
     }
 
-    SymbolScopeGuard(const SymbolScopeGuard& other) = default;
-    SymbolScopeGuard(SymbolScopeGuard&& other) = default;
+    SymbolScopeGuard(const SymbolScopeGuard& other) = delete;
+    SymbolScopeGuard(SymbolScopeGuard&& other) = delete;
     SymbolScopeGuard& operator=(const SymbolScopeGuard& other) = delete;
     SymbolScopeGuard& operator=(SymbolScopeGuard&& other) = delete;
 

@@ -59,7 +59,7 @@ void add_type_to_scope(NameSpace* name_space, TypeDecl* decl)
 
 void add_internal_type_decl(Interloper& itl, u32 type_idx, const String& name, type_kind kind)
 {
-    TypeDecl* type_decl = alloc_type_decl<TypeDecl>(itl);
+    auto* type_decl = alloc_type_decl<TypeDecl>(itl);
 
     type_decl->type_idx = type_idx;
     type_decl->name = name;
@@ -74,7 +74,7 @@ void add_internal_type_decl(Interloper& itl, u32 type_idx, const String& name, t
 void add_type_definition(Interloper& itl, type_def_kind kind, const TopLevelDefinition& type_def, const String& name, 
     const String& filename, NameSpace* name_space)
 {
-    TypeDef* definition = alloc_type_decl<TypeDef>(itl);
+    auto* definition = alloc_type_decl<TypeDef>(itl);
 
     definition->decl.name = name;
     definition->decl.flags = TYPE_DECL_DEF_FLAG;

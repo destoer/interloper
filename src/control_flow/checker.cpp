@@ -326,7 +326,7 @@ Option<itl_error> type_check_switch_enum(Interloper& itl, Function& func, EnumTy
     // Override in a switch to get the actual case info.
     if(stmt.statement->type == ast_type::enum_member)
     {
-        const auto stmt_res = type_check_enum_member(itl,(EnumMemberNode*)stmt.statement,true);
+        const auto stmt_res = type_check_enum_member(itl,reinterpret_cast<EnumMemberNode*>(stmt.statement),true);
         if(!stmt_res)
         {
             return stmt_res.error();
@@ -461,7 +461,7 @@ Option<itl_error> type_check_switch(Interloper& itl, Function& func, AstNode* st
         {
             for(auto& stmt : switch_node->statements)
             {
-                const auto err = type_check_switch_enum(itl,func,(EnumType*)target_type,stmt);
+                const auto err = type_check_switch_enum(itl,func,reinterpret_cast<EnumType*>(target_type),stmt);
                 if(err)
                 {
                     return err;

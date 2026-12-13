@@ -104,7 +104,7 @@ struct BuiltinTypeInfo
     u64 max;
 };
 
-
+// NOLINTNEXTLINE
 extern const BuiltinTypeInfo builtin_type_info[BUILTIN_TYPE_SIZE];
 
 

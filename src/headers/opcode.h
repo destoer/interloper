@@ -235,9 +235,9 @@ struct IrRegSpanStorage
 
 struct IrRegSpan
 {
-    std::span<RegSlot> dst;
-    std::span<RegSlot> src;
-    std::span<RegSlot> dst_src;
+    Span<RegSlot> dst;
+    Span<RegSlot> src;
+    Span<RegSlot> dst_src;
 };
 
 
@@ -246,25 +246,25 @@ struct ConstIrRegSpan
 {
     explicit ConstIrRegSpan(const IrRegSpan& span)
     {   
-        dst = span.dst;
-        src = span.src;
-        dst_src = span.dst_src;
+        dst = make_const_span(span.dst,0,span.dst.size);
+        src = make_const_span(span.src,0,span.src.size);
+        dst_src = make_const_span(span.dst_src,0,span.dst_src.size);
     }
 
     ConstIrRegSpan()
     = default;
 
-    std::span<const RegSlot> dst{};
-    std::span<const RegSlot> src{};
-    std::span<const RegSlot> dst_src{};
+    ConstSpan<RegSlot> dst{};
+    ConstSpan<RegSlot> src{};
+    ConstSpan<RegSlot> dst_src{};
 };
 
 IrRegSpan make_ir_reg_span(IrRegSpanStorage& storage)
 {
     IrRegSpan regs;
-    regs.dst = storage.dst;
-    regs.src = storage.src;
-    regs.dst_src = storage.dst_src;
+    regs.dst = make_span(storage.dst);
+    regs.src = make_span(storage.src);
+    regs.dst_src = make_span(storage.dst_src);
 
     return regs;
 }
@@ -279,17 +279,17 @@ struct LoweredRegSpanStorage
 
 struct LoweredRegSpan
 {
-    std::span<lowered_reg_t> dst;
-    std::span<lowered_reg_t> src;
-    std::span<lowered_reg_t> dst_src; 
+    Span<lowered_reg_t> dst;
+    Span<lowered_reg_t> src;
+    Span<lowered_reg_t> dst_src; 
 };
 
 LoweredRegSpan make_lowered_reg_span(LoweredRegSpanStorage& storage)
 {
     LoweredRegSpan regs;
-    regs.dst = storage.dst;
-    regs.src = storage.src;
-    regs.dst_src = storage.dst_src;
+    regs.dst = make_span(storage.dst);
+    regs.src = make_span(storage.src);
+    regs.dst_src = make_span(storage.dst_src);
 
     return regs;
 }
@@ -298,17 +298,16 @@ struct ConstLoweredRegSpan
 {
     explicit ConstLoweredRegSpan(const LoweredRegSpan& span)
     {   
-        dst = span.dst;
-        src = span.src;
-        dst_src = span.dst_src;
+        dst = ConstSpan(span.dst);
+        src = ConstSpan(span.src);
+        dst_src = ConstSpan(span.dst_src);
     }
 
-    ConstLoweredRegSpan()
-    = default;
+    ConstLoweredRegSpan() = default;
 
-    std::span<const lowered_reg_t> dst{};
-    std::span<const lowered_reg_t> src{};
-    std::span<const lowered_reg_t> dst_src{};
+    ConstSpan<lowered_reg_t> dst{};
+    ConstSpan<lowered_reg_t> src{};
+    ConstSpan<lowered_reg_t> dst_src{};
 };
 
 
@@ -801,14 +800,12 @@ enum class directive_operand_type
 
 struct DirectiveOperand
 {
-    DirectiveOperand() = default;
-
     union 
     {
         f64 decimal;
         u64 imm;
         u64 reg_set;
-        RegSlot ir_reg = spec_reg::null;
+        RegSlot ir_reg = RegSlot(spec_reg::null);
         LabelSlot label;
         PoolSlot pool;
         lowered_reg_t reg;
