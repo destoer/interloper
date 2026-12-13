@@ -119,7 +119,7 @@ void update_range(Array<LinearRange>& linear_range, LocalSlot slot,Block& block,
     range.end = std::max(range.end,pc);
 }
 
-void update_regs_range(Array<LinearRange>& linear_range, Block& block, OpcodeNode* node, u64 pc, ConstSpan<RegSlot>& regs)
+void update_regs_range(Array<LinearRange>& linear_range, Block& block, OpcodeNode* node, u64 pc, const ConstSpan<RegSlot>& regs)
 {
     for(const auto& reg : regs)
     {
@@ -156,13 +156,13 @@ Array<LinearRange> find_range(Interloper& itl, Function& func)
 
         for(const LocalSlot slot : block.live_in)
         {
-            auto& ir_reg = reg_from_slot(itl,func,slot);
+            auto& ir_reg = reg_from_slot(itl,func,RegSlot(slot));
 
             const auto& range = linear_range[slot.handle];
 
             if(is_stack_arg(ir_reg) && !is_valid_slot(range.slot))
             {
-                const auto live_op = make_directive_one(directive_type::live_var,make_reg_operand(slot,ir_reg_type::directive));
+                const auto live_op = make_directive_one(directive_type::live_var,make_reg_operand(RegSlot(slot),ir_reg_type::directive));
                 node = insert_at(block.list,node,live_op);
             }
 
@@ -244,7 +244,7 @@ Array<LinearRange> find_range(Interloper& itl, Function& func)
 void free_reg(RegisterFile& regs,u32 reg)
 {
     regs.free_set = set_bit(regs.free_set,reg);
-    regs.allocated[reg] = spec_reg::null;
+    regs.allocated[reg] = RegSlot(spec_reg::null);
 }
 
 void lock_reg(RegisterFile& regs, u32 reg)
@@ -478,7 +478,7 @@ void acquire_local_reg(LinearAlloc& alloc, Reg& ir_reg, RegisterFile& regs,Block
 
     // Spill a register for room
     u32 furthest_use = 0;
-    RegSlot reg = spec_reg::null;
+    auto reg = RegSlot(spec_reg::null);
 
     for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
     {
@@ -544,8 +544,8 @@ void init_regs(LinearAlloc& alloc)
 {
     for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
     {
-        alloc.gpr.allocated[i] = spec_reg::null;
-        alloc.fpr.allocated[i] = spec_reg::null;
+        alloc.gpr.allocated[i] = RegSlot(spec_reg::null);
+        alloc.fpr.allocated[i] = RegSlot(spec_reg::null);
     }
 
     alloc.fpr.dirty = 0;
@@ -621,7 +621,7 @@ void clean_dead_reg(Interloper& itl, Function& func,LinearAlloc& alloc,ActiveReg
         else
         {
             // check which register file to use
-            auto& ir_reg = reg_from_slot(itl,func,cmp.slot);
+            auto& ir_reg = reg_from_slot(itl,func,RegSlot(cmp.slot));
             auto& reg_file = get_register_file(alloc,ir_reg);
 
             free_reg(reg_file,cmp.global_reg);
@@ -664,7 +664,7 @@ void add_active(ActiveReg &active, const LinearRange& cur)
 void alloc_range(LinearAlloc& alloc,Interloper& itl, Function& func, ActiveReg& active, LinearRange& cur)
 {
     // actually run the allocation
-    auto& ir_reg = reg_from_slot(itl,func,cur.slot);
+    auto& ir_reg = reg_from_slot(itl,func,RegSlot(cur.slot));
 
     // Pre allocated
     if(ir_reg.global_reg != REG_FREE)
@@ -810,7 +810,7 @@ void alloc_regs_from_live_in(LinearAlloc& alloc, const LocalRegSet& live_in)
     }
 }
 
-void compute_local_uses_span(LinearAlloc& alloc, ConstSpan<RegSlot>& regs,u32 pc)
+void compute_local_uses_span(LinearAlloc& alloc, const ConstSpan<RegSlot>& regs,u32 pc)
 {
     for(const auto& reg: regs)
     {
@@ -906,7 +906,7 @@ void clean_dead_regs(LinearAlloc& alloc)
         }
     }
     
-    memcpy(alloc.dead_slot,locked_regs,locked_count * sizeof(RegSlot));
+    memcpy(alloc.dead_slot.data(),locked_regs.data(),locked_count * sizeof(RegSlot));
     alloc.dead_count = locked_count;
 }
 
@@ -1076,7 +1076,7 @@ lowered_reg_t linear_allocate_reg(LinearAlloc& alloc,Block& block,OpcodeNode* no
     assert(false);
 }
 
-void linear_allocate_reg_span(LinearAlloc& alloc,Block& block,OpcodeNode* node, ConstSpan<RegSlot>& regs, 
+void linear_allocate_reg_span(LinearAlloc& alloc,Block& block,OpcodeNode* node, const ConstSpan<RegSlot>& regs, 
     reg_arg_kind arg_kind, Span<lowered_reg_t>& lowered)
 {
     for(auto& reg : regs)
@@ -1101,7 +1101,7 @@ ConstLoweredRegSpan linear_allocate_registers(LinearAlloc& alloc,Block& block,Op
         reset_stack_only_registers(alloc);
     }
 
-    return lowered_reg;
+    return ConstLoweredRegSpan(lowered_reg);
 }
 
 void finish_alloc(Reg& reg,LinearAlloc& alloc)

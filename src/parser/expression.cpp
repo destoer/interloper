@@ -494,7 +494,7 @@ ParserResult parse_designated_initializers(Parser& parser, const Token& t)
             const auto type_info = type_lookup_from_parts(struct_name.literal,parser.ctx.cur_namespace,type_lookup_kind::any_t);
             auto struct_initializer = ast_struct_initializer(parser,type_info,*list_res,struct_name);
 
-            const DesignatedInitializer init = {struct_initializer,name};
+            const DesignatedInitializer init = {.expr=struct_initializer,.name=name};
             push_var(list->initializer,init);
 
             if(!consume_match(parser,token_type::comma))
@@ -513,7 +513,7 @@ ParserResult parse_designated_initializers(Parser& parser, const Token& t)
                 return e_res.error();
             }
 
-            const DesignatedInitializer init = {*e_res,name};
+            const DesignatedInitializer init = {.expr=*e_res,.name=name};
             push_var(list->initializer,init);
         }       
     }

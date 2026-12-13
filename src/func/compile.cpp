@@ -35,7 +35,7 @@ u32 pass_args(Interloper& itl, Function& func, ArgPass& pass)
     // Move the passed args into place
     for(u32 a = 0; a < count(pass.args); a++)
     {
-        const RegSlot arg_slot = pass.fixed_args[a].spec;
+        const auto arg_slot = RegSlot(pass.fixed_args[a].spec);
         mov_reg(itl,func,arg_slot,pass.args[a]);
     }
 
@@ -81,7 +81,7 @@ void compile_return(Interloper &itl,Function &func, AstNode* stmt)
     }
 
 
-    const RegSlot rv = return_reg_from_type(func.sig.return_type[0]);
+    const auto rv = RegSlot(return_reg_from_type(func.sig.return_type[0]));
     AstNode* expr = ret_node->expr[0];
 
     switch(rv.spec)
@@ -167,7 +167,7 @@ void push_struct(Interloper& itl, Function& func, ArgPass& pass, StructType* arg
     alloc_stack(itl,func,aligned_size);
 
     // need to save SP as it will get pushed last
-    const RegSlot dst_ptr = copy_reg(itl,func,spec_reg::sp);
+    const RegSlot dst_ptr = copy_reg(itl,func,RegSlot(spec_reg::sp));
     const auto dst_addr = make_pointer_addr(dst_ptr,0);
 
     const auto src_addr = make_struct_addr(arg_reg.slot,0);
@@ -257,7 +257,7 @@ void push_args(Interloper& itl, Function& func, ArgPass& pass, FuncCallNode* cal
     const auto user_args = sig_user_span(sig);
 
     // push args in reverse order
-    for(size_t arg_idx = user_args.size() - 1; arg_idx >= 0; arg_idx--)
+    for(s32 arg_idx = static_cast<s32>(user_args.size) - 1; arg_idx >= 0; arg_idx--)
     {
         auto& sym = sym_from_slot(itl.symbol_table,user_args[arg_idx]);
         push_arg(itl,func,pass,sym.type,call_node->args[arg_idx],arg_idx + sig.hidden_args);
@@ -279,7 +279,7 @@ void push_va_args(Interloper& itl, Function& func, ArgPass& pass, FuncCallNode* 
 
     alloc_stack(itl,func,any_arr_size);
 
-    const auto any_arr_ptr = copy_reg(itl,func,spec_reg::sp);
+    const auto any_arr_ptr = copy_reg(itl,func,RegSlot(spec_reg::sp));
     auto addr_slot = make_pointer_addr(any_arr_ptr, 0);
 
     for(AstNode* node: any_args)
@@ -295,8 +295,8 @@ void push_va_args(Interloper& itl, Function& func, ArgPass& pass, FuncCallNode* 
     const RegSlot any_len_slot = mov_imm_res(itl,func,any_args.size);
 
     // store data
-    store_ptr(itl,func,any_arr_ptr,spec_reg::sp,0,GPR_SIZE,false);
-    store_ptr(itl,func,any_len_slot,spec_reg::sp,GPR_SIZE,GPR_SIZE,false);      
+    store_ptr(itl,func,any_arr_ptr,RegSlot(spec_reg::sp),0,GPR_SIZE,false);
+    store_ptr(itl,func,any_len_slot,RegSlot(spec_reg::sp),GPR_SIZE,GPR_SIZE,false);      
 
     const u32 total_size = any_arr_size + VLA_SIZE;
     pass.arg_clean += total_size / GPR_SIZE;
@@ -350,7 +350,7 @@ TypedReg compile_addrof_res(Interloper& itl,Function &func,AstNode *expr);
 
 void push_tuple_return(Interloper& itl, Function& func, ArgPass& pass, const FuncSig& sig, TupleAssignNode* tuple_assign)
 {
-    for(s32 a = count(tuple_assign->symbols) -1; a >= 0; a--)
+    for(s32 a = static_cast<s32>(count(tuple_assign->symbols)) - 1; a >= 0; a--)
     {
         AstNode* expr = tuple_assign->symbols[a].expr;
         switch(expr->type)
@@ -363,7 +363,7 @@ void push_tuple_return(Interloper& itl, Function& func, ArgPass& pass, const Fun
                 const StructAddr struct_addr = {make_addr(tmp,0)};
 
                 const auto addr_slot = addrof_res(itl,func,struct_addr);
-                const TypedReg reg = {addr_slot,make_reference(itl,rtype)};
+                const TypedReg reg = {.slot=addr_slot,.type=make_reference(itl,rtype)};
                 pass_arg(itl,func,pass,reg,a);
                 break;
             }
@@ -468,7 +468,7 @@ void handle_call(Interloper& itl, Function& func, const FuncCall& call_info, Reg
     // store the return value back into a reg (if its actually bound)
     if(returns_value && !is_special_reg(dst_slot,spec_reg::null) && !sig.hidden_args)
     {
-        const RegSlot rv = return_reg_from_type(sig.return_type[0]);
+        const RegSlot rv = RegSlot(return_reg_from_type(sig.return_type[0]));
         const TypedReg dst = {.slot=dst_slot,.type=sig.return_type[0]};
         const TypedReg src = {.slot=rv,.type=sig.return_type[0]};
         compile_move(itl,func,dst,src);
@@ -518,10 +518,10 @@ void compile_function_call_expr(Interloper& itl, Function& func, AstNode* expr, 
 
 void compile_function_call_stmt(Interloper& itl, Function& func, AstNode* stmt)
 {
-    compile_function_call(itl,func,stmt,spec_reg::null);
+    compile_function_call(itl,func,stmt,RegSlot(spec_reg::null));
 }
 
 void compile_tuple_assign_stmt(Interloper& itl, Function& func, AstNode* stmt)
 {
-    compile_function_call(itl,func,stmt,spec_reg::null);
+    compile_function_call(itl,func,stmt,RegSlot(spec_reg::null));
 }

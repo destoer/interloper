@@ -11,10 +11,10 @@ ParserResult parse_for_iter(Parser& parser, const Token& t, b32 term_paren)
         auto decl_res = declaration(parser,token_type::semi_colon);
         if(!decl_res)
         {
-            return decl_res;
+            return decl_res.error();
         }
 
-        for_node->initializer = *decl_res;
+        for_node->initializer = reinterpret_cast<AstNode*>(*decl_res);
     }
 
     // auto decl

@@ -173,7 +173,7 @@ ParserResult parse_alias_decl(Parser &parser)
         return *term_err;
     }
 
-    return alias_node;
+    return reinterpret_cast<AstNode*>(alias_node);
 }
 
 Option<parse_error> struct_decl(Interloper& itl,Parser& parser, const ParsedAttr& attr)
@@ -233,7 +233,7 @@ Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
         {
             return decl_res.error();
         }
-        auto* forced_first = *decl_res;
+        auto* forced_first = reinterpret_cast<DeclNode*>(*decl_res);
         forced_first->flags |= FORCED_FIRST_FLAG;
         push_var(struct_node->members,forced_first);
     }
@@ -253,7 +253,7 @@ Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
             return decl_res.error();
         }
 
-        push_var(struct_node->members,*decl_res);
+        push_var(struct_node->members,reinterpret_cast<DeclNode*>(*decl_res));
     }
 
     // semi colon after decl is optional

@@ -17,12 +17,12 @@ static constexpr u32 PAGE_SIZE = 4096;
 struct ElfAllocSection
 {
     u32 section_idx = 0;
-    Elf64_Shdr header;
+    Elf64_Shdr header{};
     
-    u32 program_idx;
-    Elf64_Phdr program_header;   
+    u32 program_idx{};
+    Elf64_Phdr program_header{};   
 
-    u32 symbol_idx;
+    u32 symbol_idx{};
 
     // NOTE: code is owned externally in the 
     // for text AsmEmitter struct
@@ -66,14 +66,14 @@ struct Elf
     os_target os = os_target::linux_t;
 
     // basic elf header
-    Elf64_Ehdr header;
+    Elf64_Ehdr header{};
 
     ElfStringTable section_string_table;
     ElfStringTable symtab_string_table;
 
     ElfAllocSection text_section;
     ElfAllocSection const_data;
-    ElfGlobal global;
+    ElfGlobal global{};
 
     ElfSymbolTable symbol_table;
 

@@ -50,7 +50,7 @@ TypeResult type_check_access_struct_member(Interloper& itl, StructAccessNode* ac
             {
                 if(is_fixed)
                 {
-                    access->node.known_value = array_type->size;
+                    access->node.known_value = KnownValue(array_type->size);
                 }
 
                 member_access.member = static_cast<u32>(array_member_access::len);

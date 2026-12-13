@@ -1,5 +1,5 @@
 void print_func_sig(Interloper& itl, const FuncSig& sig);
-void print_generic_overload(Interloper& itl, ConstSpan<Generic>& generic_overload);
+void print_generic_overload(Interloper& itl, const ConstSpan<Generic>& generic_overload);
 
 FuncCall call_info_from_type(FuncPointerType* func_type, u32 flags)
 {
@@ -113,7 +113,7 @@ Option<itl_error> check_unbound_return(Interloper& itl, const FuncCall& call_inf
 }
 
 ConstSpan<SymSlot> sig_user_span(const FuncSig& sig);
-Span<AstNode*> sig_any_span(const FuncSig& sig, const Array<AstNode*>& args);
+ConstSpan<AstNode*> sig_any_span(const FuncSig& sig, const Array<AstNode*>& args);
 
 Option<itl_error> check_format_arg(Interloper& itl, FuncCallNode* func_call, const FuncSig& sig, const Attribute& attr)
 {

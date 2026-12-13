@@ -5,7 +5,7 @@ static constexpr std::array SIGNED_LOAD_TYPE = {load_type::lsb,load_type::lsh,lo
 
 Addr make_addr(RegSlot base, u32 offset)
 {
-    return {.base=base,.index=spec_reg::null,.scale=1,.offset=offset};
+    return {.base=base,.index=RegSlot(spec_reg::null),.scale=1,.offset=offset};
 }
 
 // Do not use directly, unless rescaling manually afterwards

@@ -59,7 +59,7 @@ Option<Member> get_member(Struct& structure,const String& member_name)
     }
 
     const auto member = structure.members[*idx];
-    return Option<Member>(member);    
+    return member;    
 }
 
 Option<Member> get_member(StructTable& struct_table, const Type* type, const String& member_name)
@@ -69,7 +69,7 @@ Option<Member> get_member(StructTable& struct_table, const Type* type, const Str
         return option::none;
     }
 
-    auto& structure = struct_from_type(struct_table,reinterpret_cast<StructType*>(type));
+    auto& structure = struct_from_type(struct_table,reinterpret_cast<const StructType*>(type));
 
     return get_member(structure,member_name);
 }
@@ -157,7 +157,7 @@ Option<itl_error> handle_recursive_type(Interloper& itl,const String& struct_nam
 }
 
 // returns member loc
-Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* member_decl, u32* size_count, u32 flags)
+Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* member_decl, AllocationSection& size_count, u32 flags)
 {
     Member member;
     member.name = member_decl->sym.name;
@@ -260,7 +260,7 @@ Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* mem
     return loc;
 }
 
-void finalise_member_offsets(Interloper& itl, Struct& structure, u32* size_count, u32 flags)
+void finalise_member_offsets(Interloper& itl, Struct& structure, AllocationSection& size_count, u32 flags)
 {
     // push members in order
     if(flags & ATTR_NO_REORDER)
