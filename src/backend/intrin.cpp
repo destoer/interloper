@@ -14,7 +14,7 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
     const auto user_args = sig_user_span(func_call.sig);
 
     ArgPass pass = make_arg_pass(func_call.sig);
-    for(s32 arg_idx = static_cast<s32>(regs.size()) - 1; arg_idx >= 0; arg_idx--)
+    for(s32 arg_idx = regs.size() - 1; arg_idx >= 0; arg_idx--)
     {
         const auto& reg = regs[arg_idx];
         auto& arg = sym_from_slot(itl.symbol_table,user_args[arg_idx]);

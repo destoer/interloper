@@ -388,7 +388,7 @@ void connect_flow_graph(Function& func)
 
     BlockWorkList work_list = make_block_worklist(func);
 
-    for(s32 b = static_cast<s32>(count(func.emitter.program)) - 1; b >= 0; b--)
+    for(s32 b = count_s32(func.emitter.program) - 1; b >= 0; b--)
     {
         const BlockSlot slot = block_from_idx(b);
         connect_node(func,work_list,slot);

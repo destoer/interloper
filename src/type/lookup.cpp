@@ -362,13 +362,13 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
         type->flags |= const_flag;
     }
 
-    s64 last_deduction = 0;
-    s64 lowest_indirection = count(type_decl->compound) + 1;
+    s32 last_deduction = 0;
+    s32 lowest_indirection = count(type_decl->compound) + 1;
 
     // arrays, pointers
     // NOTE: parse backwards so the plain type
     // is held at the bottom by any containers
-    for(s64 c = count(type_decl->compound) - 1; c >= 0; c--)
+    for(s32 c = count_s32(type_decl->compound) - 1; c >= 0; c--)
     {
         const CompoundType compound = type_decl->compound[c];
 
