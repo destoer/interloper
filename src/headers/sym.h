@@ -6,7 +6,7 @@ struct FileContext
 {
     String filename = "";
     NameSpace *name_space = nullptr;
-    AstNode* expr = nullptr;
+    const AstNode* expr = nullptr;
 };
 
 
@@ -41,7 +41,7 @@ struct Label
 
     // NOTE: holds final label after asm pass
     // before this it holds a block slot associated with it
-    u64 offset;  
+    u64 offset{};  
 };
 
 
@@ -133,7 +133,7 @@ struct Function
     // IR code for function
     IrEmitter emitter;
 
-    LabelSlot label_slot;
+    LabelSlot label_slot = {INVALID_HANDLE};
 
     FuncNode* root = nullptr;
     b32 used = false;
@@ -170,6 +170,11 @@ struct GenericScopeGuard
             ctx.current_overload = ctx.overload[count(ctx.overload) - 1];
         }
     }
+
+    GenericScopeGuard(const GenericScopeGuard& other) = default;
+    GenericScopeGuard(GenericScopeGuard&& other) = default;
+    GenericScopeGuard& operator=(const GenericScopeGuard& other) = delete;
+    GenericScopeGuard& operator=(GenericScopeGuard&& other) = delete;
 
     GenericOverloadContext& ctx;
 };
@@ -232,7 +237,7 @@ enum class definition_type
 };
 
 
-inline const char* DEFINITION_TYPE_NAMES[] = 
+static constexpr std::array DEFINITION_TYPE_NAMES = 
 {
     "function",
     "variable",
@@ -251,7 +256,7 @@ struct DefInfo
 
 inline const char* definition_type_name(const DefInfo* info)
 {
-    return DEFINITION_TYPE_NAMES[u32(info->type)];
+    return DEFINITION_TYPE_NAMES[static_cast<u32>(info->type)];
 }
 
 struct NameSpace
@@ -277,21 +282,26 @@ struct SymbolTable
     // I.e the address of the block
     LabelLookup label_lookup;
 
-    ArenaAllocator *string_allocator;
-    ArenaAllocator *namespace_allocator;
+    ArenaAllocator *string_allocator{};
+    ArenaAllocator *namespace_allocator{};
     
-    FileContext* ctx;
+    FileContext* ctx{};
 };
 
 void destroy_scope(SymbolTable &sym_table);
 
 struct [[nodiscard]] SymbolScopeGuard
 {
-    SymbolScopeGuard(SymbolTable& table) : table(table) {}
+    explicit SymbolScopeGuard(SymbolTable& table) : table(table) {}
     ~SymbolScopeGuard()
     {
         destroy_scope(this->table);
     }
+
+    SymbolScopeGuard(const SymbolScopeGuard& other) = delete;
+    SymbolScopeGuard(SymbolScopeGuard&& other) = delete;
+    SymbolScopeGuard& operator=(const SymbolScopeGuard& other) = delete;
+    SymbolScopeGuard& operator=(SymbolScopeGuard&& other) = delete;
 
     SymbolTable& table;
 };

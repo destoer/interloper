@@ -8,7 +8,7 @@ ParserResult func_call(Parser& parser,AstNode *expr, const Token& t)
         return *left_paren_err;
     }
 
-    FuncCallNode* func_call = (FuncCallNode*)ast_call(parser,expr,t);
+    auto* func_call = reinterpret_cast<FuncCallNode*>(ast_call(parser,expr,t));
 
     // empty call we are done
     b32 done = consume_match(parser,token_type::right_paren);
@@ -25,7 +25,7 @@ ParserResult func_call(Parser& parser,AstNode *expr, const Token& t)
         push_var(func_call->args,*list_res);
     }
 
-    return (AstNode*)func_call;
+    return reinterpret_cast<AstNode*>(func_call);
 }
 
 
@@ -33,7 +33,7 @@ ParserResult func_call(Parser& parser,AstNode *expr, const Token& t)
 // so we need a wrapper to throw it on the heap.
 Result<AstBlock*,parse_error> block_ast_unpinned(Parser &parser)
 {
-    auto block = (AstBlock*)allocate(parser.alloc->ast_allocator,sizeof(AstBlock));
+    auto block = static_cast<AstBlock*>(allocate(parser.alloc->ast_allocator,sizeof(AstBlock)));
     *block = {};
 
     auto block_err = block_ast(parser,block);
@@ -84,7 +84,7 @@ Option<parse_error> block_ast(Parser &parser, AstBlock* block)
 // NOTE: this is used to parse signatures for function pointers
 Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_name, const Token& token)
 {
-    FuncNode *f = (FuncNode*)ast_func(parser,func_name,parser.ctx.cur_file,token);
+    auto *f = ast_func(parser,func_name,parser.ctx.cur_file,token);
 
     const auto paren = peek(parser,0);
 
@@ -153,7 +153,7 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
             }
 
             // add each declaration
-            DeclNode* decl = (DeclNode*)ast_decl(parser,lit_tok.literal,*type_res,false,lit_tok);
+            auto* decl = ast_decl(parser,lit_tok.literal,*type_res,false,lit_tok);
             
             push_var(f->args,decl);
 
@@ -182,7 +182,7 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
                 return parser_error(parser,parse_error::invalid_terminator,paren,"unterminated function declaration!");
             }
 
-            FuncReturnVar var = {"",nullptr};
+            FuncReturnVar var = {.name="",.type=nullptr};
 
             const bool cur_named_return = match(parser,token_type::colon,1);
             if(named_return && !cur_named_return)
@@ -233,7 +233,7 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
     // single type
     else if(!match(parser,token_type::left_c_brace) && !match(parser,token_type::semi_colon))
     {
-        FuncReturnVar var = {"",nullptr};
+        FuncReturnVar var = {.name="",.type=nullptr};
 
         if(match(parser,token_type::colon,1))
         {
@@ -262,11 +262,11 @@ Result<FuncNode*,parse_error> parse_func_sig(Parser& parser,const String& func_n
     // void
     else
     {
-        TypeNode* return_type = (TypeNode*)ast_type_decl(parser,nullptr,"void",token); 
+        auto* return_type = ast_type_decl(parser,nullptr,"void",token); 
         return_type->builtin = builtin_type::void_t;
         return_type->kind = type_node_kind::builtin;
 
-        const FuncReturnVar var = {"",return_type};
+        const FuncReturnVar var = {.name="",.type=return_type};
         push_var(f->return_type,var);
     }
 

@@ -10,16 +10,16 @@ void make_any(Interloper& itl,Function& func, const AddrSlot& addr, const TypedR
     const u32 base_offset = addr.addr.offset;
 
     // store type
-    auto any_type_addr = TypedAddr{addr, itl.byte_ptr_type};
+    auto any_type_addr = TypedAddr{.addr_slot=addr, .type=itl.byte_ptr_type};
     any_type_addr.addr_slot.addr.offset = base_offset + rtti.any_type_offset;
 
     // acquire a copy of the typing information from the const pool
-    const TypedReg rtti_ptr = {acquire_rtti(itl,func,reg.type), itl.byte_ptr_type};
+    const TypedReg rtti_ptr = {.slot=acquire_rtti(itl,func,reg.type), .type=itl.byte_ptr_type};
 
     do_addr_store(itl,func,rtti_ptr,any_type_addr);
 
     // store data.
-    auto any_data_addr = TypedAddr{addr, itl.byte_ptr_type};
+    auto any_data_addr = TypedAddr{.addr_slot=addr, .type=itl.byte_ptr_type};
     any_data_addr.addr_slot.addr.offset = base_offset + rtti.any_data_offset;
 
     bool stored_extern = false;
@@ -41,7 +41,7 @@ void make_any(Interloper& itl,Function& func, const AddrSlot& addr, const TypedR
             if(is_vla(reg.type))
             {
                 const StructAddr struct_addr = {make_addr(reg.slot,0)};
-                const auto arr_ptr = TypedReg{addrof_res(itl,func,struct_addr), itl.byte_ptr_type};
+                const auto arr_ptr = TypedReg{.slot=addrof_res(itl,func,struct_addr), .type=itl.byte_ptr_type};
 
                 do_addr_store(itl,func,arr_ptr,any_data_addr);
             }
@@ -58,7 +58,7 @@ void make_any(Interloper& itl,Function& func, const AddrSlot& addr, const TypedR
         case type_class::struct_t:
         {
             const StructAddr struct_addr = {make_addr(reg.slot,0)};
-            const auto struct_ptr = TypedReg{addrof_res(itl,func,struct_addr), itl.byte_ptr_type};
+            const auto struct_ptr = TypedReg{.slot=addrof_res(itl,func,struct_addr), .type=itl.byte_ptr_type};
 
             // store data
             do_addr_store(itl,func,struct_ptr,any_data_addr);  
@@ -75,10 +75,10 @@ void make_any(Interloper& itl,Function& func, const AddrSlot& addr, const TypedR
     }
 
     // store extern flag
-    auto any_stored_extern_addr = TypedAddr{addr, itl.byte_ptr_type};
+    auto any_stored_extern_addr = TypedAddr{.addr_slot=addr, .type=itl.byte_ptr_type};
     any_stored_extern_addr.addr_slot.addr.offset = base_offset + rtti.any_stored_extern_offset;
 
-    const auto stored_extern_reg = TypedReg { mov_imm_res(itl,func,stored_extern), itl.bool_type };
+    const auto stored_extern_reg = TypedReg { .slot=mov_imm_res(itl,func,stored_extern), .type=itl.bool_type };
     do_addr_store(itl,func,stored_extern_reg,any_stored_extern_addr);
 }
 
@@ -90,7 +90,7 @@ void compile_any_internal(Interloper& itl, Function& func, AstNode* arg_node, co
     // push const str as fixed size array
     if(arg_node->type == ast_type::string)
     {
-        StringNode* string_node = (StringNode*)arg_node;
+        auto* string_node = reinterpret_cast<StringNode*>(arg_node);
 
         const u32 size = string_node->string.size;
         auto rtype = make_array(itl,make_builtin(itl,builtin_type::c8_t,true),size);
@@ -99,14 +99,14 @@ void compile_any_internal(Interloper& itl, Function& func, AstNode* arg_node, co
         const PoolSlot pool_slot = push_const_pool_string(itl.const_pool,string_node->string);
         const RegSlot addr_slot = pool_addr_res(itl,func,pool_slot,0);
 
-        const TypedReg reg = {addr_slot,rtype};
+        const TypedReg reg = {.slot=addr_slot,.type=rtype};
 
         if(!addr)
         {
             // alloc the struct size for our copy
             alloc_stack(itl,func,rtti.any_size);
 
-            const auto addr_slot = make_pointer_addr(spec_reg::sp, 0);
+            const auto addr_slot = make_pointer_addr(RegSlot(spec_reg::sp), 0);
             make_any(itl,func,addr_slot,reg);
         }
 
@@ -133,7 +133,7 @@ void compile_any_internal(Interloper& itl, Function& func, AstNode* arg_node, co
             alloc_stack(itl,func,stack_size);
 
             // need to save SP as it will get pushed last
-            const RegSlot dst_ptr = copy_reg(itl,func,spec_reg::sp);
+            const RegSlot dst_ptr = copy_reg(itl,func,RegSlot(spec_reg::sp));
             const auto dst_addr = make_pointer_addr(dst_ptr,0);
 
             const auto src_addr = make_struct_addr(arg_reg.slot,0);
@@ -158,7 +158,7 @@ void compile_any_internal(Interloper& itl, Function& func, AstNode* arg_node, co
         // alloc the struct size for our copy
         alloc_stack(itl,func,stack_size);
 
-        const auto dst_addr = make_pointer_addr(spec_reg::sp,0);
+        const auto dst_addr = make_pointer_addr(RegSlot(spec_reg::sp),0);
         make_any(itl,func,dst_addr,arg_reg);
     }
 

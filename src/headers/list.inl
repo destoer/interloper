@@ -9,7 +9,7 @@ struct ListNode
 template<typename T>
 struct ListIterator
 {
-    ListIterator(ListNode<T>* node)
+    explicit ListIterator(ListNode<T>* node)
     {
         this->node = node;
     }
@@ -58,12 +58,12 @@ struct List
         return ListIterator<T>(nullptr);
     }
 
-    const ListIterator<T> begin() const
+    [[nodiscard]] const ListIterator<T> begin() const
     {
         return ListIterator(start);
     }
 
-    const ListIterator<T> end() const
+    [[nodiscard]] const ListIterator<T> end() const
     {
         return ListIterator<T>(nullptr);
     }
@@ -90,7 +90,7 @@ template<typename T>
 inline ListNode<T> *alloc_node(List<T>& list)
 {
     void* ptr = allocate(*list.allocator,sizeof(ListNode<T>));
-    return (ListNode<T>*)(ptr);
+    return reinterpret_cast<ListNode<T>*>(ptr);
 }
 
 // returns inserted node

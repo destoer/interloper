@@ -91,7 +91,7 @@ Result<Array<AstNode*>,parse_error> parse_generic_args(Parser& parser, const Gen
                 return res.error();
             }
 
-            arg = (AstNode*)res.value();
+            arg = reinterpret_cast<AstNode*>(res.value());
 
             if(!match(parser,token_type::logical_gt))
             {
@@ -152,17 +152,17 @@ ParserResult parse_template_call(Parser& parser, NameSpace* name_space, const To
         return func_call_res;
     }
 
-    FuncCallNode* func_call = (FuncCallNode*)func_call_res.value();
+    auto* func_call = reinterpret_cast<FuncCallNode*>(func_call_res.value());
     func_call->generic_args = *generic_args_res;
     add_ast_pointer(parser,&func_call->generic_args);
 
-    return (AstNode*)func_call;
+    return reinterpret_cast<AstNode*>(func_call);
 }
 
 
 GenericScopeGuard switch_generic_context(Interloper& itl, const GenericOverload& overload)
 {
-    return GenericScopeGuard(itl.generic_overload,overload);
+    return {itl.generic_overload,overload};
 }
 
 TypeResult cut_generic_compound(Interloper& itl, Type* type, TypeNode* decl)
@@ -193,7 +193,7 @@ TypeResult cut_generic_compound(Interloper& itl, Type* type, TypeNode* decl)
                 break;
             }
 
-            default: unimplemented("Deduce generic for compound type: %s",COMPOUND_TYPE_NAMES[u32(compound.type)]);
+            default: unimplemented("Deduce generic for compound type: %s",COMPOUND_TYPE_NAMES[static_cast<u32>(compound.type)]);
         }
     }
 
@@ -398,7 +398,7 @@ Option<itl_error> check_generic_sub_expr_const(Interloper& itl, AstNode* sub_exp
 
             case known_value_type::fpr_t:
             {
-                if(known.gpr == sub_known.fpr)
+                if(known.fpr == sub_known.fpr)
                 {
                     return option::none;
                 }
@@ -415,7 +415,7 @@ Option<itl_error> check_generic_sub_expr_const(Interloper& itl, AstNode* sub_exp
     }
 
     // Generic var attempt to verify constraints
-    GenericVarNode* generic_var = (GenericVarNode*)sub_expr;
+    auto* generic_var = reinterpret_cast<GenericVarNode*>(sub_expr);
 
     const auto generic_opt = lookup(generic_lookup,generic_var->name);
 
@@ -453,7 +453,7 @@ Option<itl_error> check_generic_sub_expr(Interloper& itl, const GenericOverload&
             continue;
         }
         
-        TypeNode* sub_type = (TypeNode*)sub_expr;
+        auto* sub_type = reinterpret_cast<TypeNode*>(sub_expr);
         if(sub_type->kind != type_node_kind::generic)
         {
             Type* hard_type = sub_type->node.expr_type;            
@@ -500,7 +500,7 @@ Option<itl_error> handle_nested_generic_type(Interloper& itl, TypeNode* type_nod
     }
 
     // Determine base types match
-    auto& structure = struct_from_type(itl.struct_table,(StructType*)cut_generic_type);
+    auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(cut_generic_type));
 
     // Lookup the base type with no generic resolution to determine if they are based upon the same generic
     const auto base_res = lookup_base_decl(itl,type_node_to_lookup(type_node,type_lookup_kind::struct_t));  
@@ -532,8 +532,8 @@ Option<itl_error> deduce_generic_types(Interloper& itl, const Array<AstNode*> ar
     // Deduce generic types
     for(u32 a = 0; a < count(args); a++)
     {
-        TypeNode* type_node = decl[a]->type;
-        AstNode* expr = args[a];
+        auto* type_node = decl[a]->type;
+        auto* expr = args[a];
 
         // nested generic
         if(type_node->kind != type_node_kind::generic)
@@ -588,11 +588,11 @@ Option<itl_error> handle_generic_args(Interloper& itl, GenericOverload& generic_
 
     for(u32 i = 0; i < count(generic_args); i++)
     {
-        AstNode* arg = generic_args[i];
+        auto* arg = generic_args[i];
 
         if(generic_overload[i].constraint != constraint_type::type)
         {
-            const auto type_res = get_type(itl,(TypeNode*)arg);
+            const auto type_res = get_type(itl,reinterpret_cast<TypeNode*>(arg));
             if(!type_res)
             {
                 return type_res.error();
@@ -669,7 +669,7 @@ Result<Array<Generic>,itl_error> deduce_generic_struct(Interloper& itl, TypeDecl
 {
     auto calling_namespace = itl.ctx.name_space;
 
-    StructNode* struct_node = (StructNode*)decl->root;
+    auto* struct_node = reinterpret_cast<StructNode*>(decl->root);
     const Array<AstNode*> blank;
 
     auto generic_overload = copy_array(struct_node->generic);
@@ -729,7 +729,7 @@ TypeDecl* find_type_overload(const TypeDef& def, const GenericOverload& generic_
 
 TypeResult type_check_generic_var(Interloper& itl, AstNode* expr)
 {
-    GenericVarNode* var = (GenericVarNode*)expr;
+    auto* var = reinterpret_cast<GenericVarNode*>(expr);
 
     const auto res = find_generic_param(itl,var->name);
     if(!res)

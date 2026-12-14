@@ -25,6 +25,7 @@ BlockSlot new_block(ArenaAllocator* list_allocator,Function& func,LabelSlot labe
 
 String label_name(SymbolTable& table,u32 slot)
 {
+    // NOLINTNEXTLINE
     char name[40];
     const u32 len = sprintf(name,"L%d",slot);
 
@@ -157,9 +158,8 @@ BlockSlot add_fall(Interloper& itl,Function& func)
     return exit;
 }
 
-void check_block_branch(Interloper& itl,Function& func, BlockSlot& block_slot)
+void check_block_branch([[maybe_unused]] Interloper& itl,Function& func, BlockSlot& block_slot)
 {
-    UNUSED(itl);
     auto& block = block_from_slot(func,block_slot);
     block.branch_count += 1;
 
@@ -312,9 +312,9 @@ void print_ir_set(Interloper& itl, Function& func, const LocalRegSet& reg_set, c
 {
     printf("%s: {",tag);
 
-    for(const auto slot : reg_set)
+    for(const auto& slot : reg_set)
     {
-        const auto &reg = reg_from_slot(itl.symbol_table,func.local,slot);
+        const auto &reg = reg_from_local(func.local,slot);
         print_reg_name_internal(reg,itl.symbol_table);
         printf(",");
     }
@@ -388,7 +388,7 @@ void connect_flow_graph(Function& func)
 
     BlockWorkList work_list = make_block_worklist(func);
 
-    for(s32 b = count(func.emitter.program) - 1; b >= 0; b--)
+    for(s32 b = count_s32(func.emitter.program) - 1; b >= 0; b--)
     {
         const BlockSlot slot = block_from_idx(b);
         connect_node(func,work_list,slot);
@@ -397,7 +397,7 @@ void connect_flow_graph(Function& func)
     destroy_block_worklist(work_list);
 }
 
-void handle_src_regs(Function& func, Block& block, const ConstSpan<RegSlot>& src_span)
+void handle_src_regs(Function& func, Block& block, ConstSpan<RegSlot> src_span)
 {
     for(const auto& src : src_span)
     {
@@ -483,8 +483,8 @@ BlockSlot find_last_reachable_block(Function& func)
     const BlockSlot entry_slot = block_from_idx(0);
     auto& entry_block = block_from_slot(func,entry_slot);
 
-    const auto bit = bit_set_last(entry_block.links);
-    return block_from_idx(bit);
+    const auto bit_opt = bit_set_last(entry_block.links);
+    return block_from_idx(bit_opt.value());
 }
 
 void compute_var_live(Interloper& itl, Function& func)

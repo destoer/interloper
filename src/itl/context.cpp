@@ -13,7 +13,7 @@ void trash_context(Interloper& itl, FileContext& ctx)
     itl.ctx = ctx;
 }
 
-void trash_context(Interloper& itl, String filename,NameSpace* name_space, AstNode* expr)
+void trash_context(Interloper& itl, String filename,NameSpace* name_space, const AstNode* expr)
 {
     itl.ctx.name_space = name_space;
     itl.ctx.filename = filename;
@@ -21,7 +21,7 @@ void trash_context(Interloper& itl, String filename,NameSpace* name_space, AstNo
 }
 
 // save and overwrite the ctx
-FileContextGuard switch_context(Interloper& itl, String filename,NameSpace* name_space, AstNode* expr)
+FileContextGuard switch_context(Interloper& itl, String filename,NameSpace* name_space, const AstNode* expr)
 {
     push_context(itl);
     trash_context(itl,filename,name_space,expr);

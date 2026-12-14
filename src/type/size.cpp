@@ -12,13 +12,13 @@ u32 type_size(Interloper& itl,const Type *type)
 
         case type_class::struct_t:
         {
-            const auto& structure = struct_from_type(itl.struct_table,(StructType*)type);
+            const auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<const StructType*>(type));
             return structure.size;
         }
 
         case type_class::enum_t:
         {
-            const auto& enumeration = enum_from_type(itl.enum_table,(EnumType*)type);
+            const auto& enumeration = enum_from_type(itl.enum_table,reinterpret_cast<const EnumType*>(type));
 
             // return size of underlying integral type
             if(enumeration.underlying_type && is_integer(enumeration.underlying_type))
@@ -51,7 +51,7 @@ u32 type_size(Interloper& itl,const Type *type)
 
         case type_class::builtin_t:
         {
-            const BuiltinType* underlying = (BuiltinType*)type;
+            const auto underlying = reinterpret_cast<const BuiltinType*>(type);
             return builtin_size(underlying->builtin);
         }
     }
@@ -60,10 +60,8 @@ u32 type_size(Interloper& itl,const Type *type)
 }
 
 
-u32 array_memory_size(Interloper& itl, const ArrayType* array)
+u32 array_memory_size([[maybe_unused]] Interloper& itl, const ArrayType* array)
 {
-    UNUSED(itl);
-
     if(is_runtime_size(array))
     {
         return GPR_SIZE * 2;
@@ -79,7 +77,7 @@ u32 type_memory_size(Interloper& itl, const Type* type)
     {
         case type_class::array_t:
         {
-            return array_memory_size(itl,(ArrayType*)type);
+            return array_memory_size(itl,reinterpret_cast<const ArrayType*>(type));
         }
 
         default:
@@ -95,13 +93,13 @@ u32 data_size(Interloper& itl,const Type *type)
     {
         case type_class::struct_t:
         {
-            const auto& structure = struct_from_type(itl.struct_table,(StructType*)type);
+            const auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<const StructType*>(type));
             return structure.data_size;
         }   
 
         case type_class::array_t:
         {
-            return array_memory_size(itl,(ArrayType*)type);
+            return array_memory_size(itl,reinterpret_cast<const ArrayType*>(type));
         }
 
         default:
@@ -132,7 +130,7 @@ u32 init_arr_sub_sizes_internal(Interloper& itl, Type* type)
     {
         case type_class::array_t:
         {
-            ArrayType* array_type = (ArrayType*)type;
+            auto* array_type = reinterpret_cast<ArrayType*>(type);
                 
             // VLA
             if(is_runtime_size(type))
@@ -152,7 +150,7 @@ u32 init_arr_sub_sizes_internal(Interloper& itl, Type* type)
         
         case type_class::pointer_t:
         {
-            PointerType* pointer_type = (PointerType*)type; 
+            auto* pointer_type = reinterpret_cast<PointerType*>(type); 
 
             // do for sub type
             if(is_array(pointer_type->contained_type))

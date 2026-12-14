@@ -32,9 +32,8 @@ void lower_directive_regs(Directive& directive, const ConstLoweredRegSpan& regs)
 }
 
 
-OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block& block, OpcodeNode* node)
+OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc, [[maybe_unused]] Block& block, OpcodeNode* node)
 {
-    UNUSED(block);
     auto& directive = node->value.directive;
 
     switch(directive.type)
@@ -52,7 +51,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
             log_reg(alloc,"final array offset %r = [%x,%x] -> (%x)\n",allocation.slot,allocation.size,allocation.count,allocation.offset);
 
             // NOTE: this is allways on the stack, globals handle their own allocation...
-            node->value = make_lowered_lea_instr(dst,arch_sp(itl.arch),u32(spec_reg::null),1,allocation.offset + allocation.stack_offset);
+            node->value = make_lowered_lea_instr(dst,arch_sp(itl.arch),static_cast<u32>(spec_reg::null),1,allocation.offset + allocation.stack_offset);
 
             return node->next;
         }
@@ -62,7 +61,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
             RegSlot slot = directive.operand[1].ir_reg;
             auto& reg = reg_from_slot(slot,alloc);
 
-            const s32 stack_offset = directive.operand[2].imm;
+            const auto stack_offset = static_cast<s32>(directive.operand[2].imm);
             const lowered_reg_t src = directive.operand[0].reg;
 
             // write value back out into mem
@@ -70,7 +69,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
 
             if(!(reg.flags & REG_FLOAT))
             {
-                static const store_type instr[4] = {store_type::sb, store_type::sh, store_type::sw,store_type::sd};
+                static constexpr std::array instr = {store_type::sb, store_type::sh, store_type::sw,store_type::sd};
                 node->value = make_lowered_store_instr(src,offset_reg,offset,instr[log2(reg.size)]);
             }
 
@@ -89,7 +88,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
             RegSlot slot = directive.operand[1].ir_reg;
             auto& reg = reg_from_slot(slot,alloc);
 
-            const s32 stack_offset = directive.operand[2].imm;
+            const auto stack_offset = static_cast<s32>(directive.operand[2].imm);
             const auto [offset_reg,offset] = reg_offset(itl,reg,stack_offset);
 
             if(!(reg.flags & REG_FLOAT))
@@ -98,7 +97,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
                 if(is_signed(reg))
                 {
                     // word is register size (we dont need to extend it)
-                    static const load_type instr[4] = {load_type::lsb, load_type::lsh, load_type::lsw,load_type::ld};
+                    static constexpr std::array instr = {load_type::lsb, load_type::lsh, load_type::lsw,load_type::ld};
 
                     // this here does not otherwise need rewriting so we will emit SP directly
                     node->value = make_lowered_load_instr(dst,offset_reg,offset,instr[log2(reg.size)]);
@@ -108,7 +107,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc,Block&
                 // just move by size
                 else
                 {
-                    static const load_type instr[4] = {load_type::lb, load_type::lh, load_type::lw,load_type::ld};
+                    static constexpr std::array instr = {load_type::lb, load_type::lh, load_type::lw,load_type::ld};
 
                     node->value = make_lowered_load_instr(dst,offset_reg,offset,instr[log2(reg.size)]);
                 }
@@ -141,7 +140,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, LinearAlloc& alloc,Block& 
             auto& section = pool_section_from_slot(itl.const_pool,pool_slot);
 
             const auto dst = directive.operand[0].ir_reg;
-            const auto addr = make_addr(spec_reg::const_seg,section.offset);
+            const auto addr = make_addr(RegSlot(spec_reg::const_seg),section.offset);
             node->value = Opcode(make_addr_op<Load>(dst,addr,load_type::lf),opcode_state::ir);
 
             allocate_and_rewrite_opcode(alloc,block,node);
@@ -253,7 +252,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, LinearAlloc& alloc,Block& 
             // clean up args
             const auto stack_clean = GPR_SIZE * directive.operand[0].imm;
 
-            node->value = Opcode(make_arith_imm2(spec_reg::sp,stack_clean,arith_bin_op::add_t),opcode_state::ir);
+            node->value = Opcode(make_arith_imm2(RegSlot(spec_reg::sp),stack_clean,arith_bin_op::add_t),opcode_state::ir);
             alloc.stack_alloc.stack_offset -= stack_clean;
 
             // adjust opcode for reg alloc
@@ -274,7 +273,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, LinearAlloc& alloc,Block& 
                 return remove(block.list,node);
             }
 
-            node->value = Opcode(make_arith_imm2(spec_reg::sp,size,arith_bin_op::sub_t),opcode_state::ir);
+            node->value = Opcode(make_arith_imm2(RegSlot(spec_reg::sp),size,arith_bin_op::sub_t),opcode_state::ir);
             allocate_and_rewrite_opcode(alloc,block,node);
 
             alloc.stack_alloc.stack_offset += size;

@@ -59,7 +59,7 @@ Option<Member> get_member(Struct& structure,const String& member_name)
     }
 
     const auto member = structure.members[*idx];
-    return Option<Member>(member);    
+    return member;    
 }
 
 Option<Member> get_member(StructTable& struct_table, const Type* type, const String& member_name)
@@ -69,7 +69,7 @@ Option<Member> get_member(StructTable& struct_table, const Type* type, const Str
         return option::none;
     }
 
-    auto& structure = struct_from_type(struct_table,(StructType*)type);
+    auto& structure = struct_from_type(struct_table,reinterpret_cast<const StructType*>(type));
 
     return get_member(structure,member_name);
 }
@@ -110,7 +110,7 @@ Result<StructType*,itl_error> lookup_struct(Interloper& itl, const TypeLookupInf
         return compile_error(itl,itl_error::struct_error,"Type %t is not a struct",type);
     }
 
-    return (StructType*)type;
+    return reinterpret_cast<StructType*>(type);
 }
 
 Option<itl_error> handle_recursive_type(Interloper& itl,const String& struct_name, TypeNode* type_decl, u32* type_idx_override)
@@ -157,14 +157,14 @@ Option<itl_error> handle_recursive_type(Interloper& itl,const String& struct_nam
 }
 
 // returns member loc
-Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* member_decl, u32* size_count, u32 flags)
+Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* member_decl, AllocationSection& size_count, u32 flags)
 {
     Member member;
     member.name = member_decl->sym.name;
 
     TypeNode* type_decl = member_decl->type;
 
-    itl.ctx.expr = (AstNode*)member_decl; 
+    itl.ctx.expr = reinterpret_cast<AstNode*>(member_decl); 
 
     // copy the init expr
     member.expr = member_decl->expr;
@@ -207,7 +207,7 @@ Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* mem
     structure.holds_refs = structure.holds_refs || is_reference(member.type);
     if(is_struct(member.type))
     {
-        auto& member_struct = struct_from_type(itl.struct_table,(StructType*)member.type);
+        auto& member_struct = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(member.type));
         structure.holds_refs = structure.holds_refs || member_struct.holds_refs;
     }
 
@@ -260,7 +260,7 @@ Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* mem
     return loc;
 }
 
-void finalise_member_offsets(Interloper& itl, Struct& structure, u32* size_count, u32 flags)
+void finalise_member_offsets(Interloper& itl, Struct& structure, AllocationSection& size_count, u32 flags)
 {
     // push members in order
     if(flags & ATTR_NO_REORDER)
@@ -289,7 +289,7 @@ void finalise_member_offsets(Interloper& itl, Struct& structure, u32* size_count
 
     // default: reorder the struct for size
     // handle alignment & get starting zones + total size
-    u32 alloc_start[4];
+    AllocationSection alloc_start = {};
     u32 byte_start = 0;
 
     u32 member_start = 0;
@@ -331,7 +331,7 @@ void finalise_member_offsets(Interloper& itl, Struct& structure, u32* size_count
 Result<TypeDecl*, itl_error> parse_struct_def(Interloper& itl, TypeDecl& decl)
 {
     // TODO: Handle adding generic for reference
-    StructNode* node = (StructNode*)decl.root;
+    auto* node = reinterpret_cast<StructNode*>(decl.root);
 
     // NOTE: we expect the caller to save this
     trash_context(itl,node->filename,decl.name_space,decl.root);
@@ -353,7 +353,7 @@ Result<TypeDecl*, itl_error> parse_struct_def(Interloper& itl, TypeDecl& decl)
 
     // we want to get how many sizes of each we have
     // and then we can go back through and align the struct with them
-    u32 size_count[4] = {0};
+    AllocationSection size_count = {};
 
     const u32 flags = node->attr_flags;
 

@@ -36,7 +36,7 @@ void print_enum(Enum& enumeration)
 
 Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<u64>& set)
 {
-    EnumNode* node = (EnumNode*)decl.root;    
+    auto* node = reinterpret_cast<EnumNode*>(decl.root);    
 
     trash_context(itl,node->filename,decl.name_space,decl.root);
 
@@ -56,7 +56,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
         if(is_struct(enumeration.underlying_type))
         {
             // reserve space for it inside the const pool
-            const auto& structure = struct_from_type(itl.struct_table,(StructType*)enumeration.underlying_type);
+            const auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(enumeration.underlying_type));
             
             const u32 data_size = structure.size * count(node->member);
             enumeration.struct_slot = reserve_const_pool_section(itl.const_pool,pool_type::var,data_size);
@@ -116,7 +116,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
             member.value = member_count++;
 
             // compile in member access
-            auto& structure = struct_from_type(itl.struct_table,(StructType*)enumeration.underlying_type);
+            auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(enumeration.underlying_type));
 
 
             AstNode* init_expr = member_decl.initializer;
@@ -134,7 +134,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
                 {
                     u32 offset = m * structure.size;
 
-                    const auto struct_err = compile_const_struct_list_internal(itl,(InitializerListNode*)init_expr,structure,
+                    const auto struct_err = compile_const_struct_list_internal(itl,reinterpret_cast<InitializerListNode*>(init_expr),structure,
                         enumeration.struct_slot, &offset);
                     if(struct_err)
                     {
@@ -145,7 +145,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
 
                 default:
                 {
-                    return compile_error(itl,itl_error::invalid_statement,"Unknown enum struct initializer: %s",AST_INFO[u32(init_expr->type)]);
+                    return compile_error(itl,itl_error::invalid_statement,"Unknown enum struct initializer: %s",AST_INFO[static_cast<u32>(init_expr->type)]);
                 }
             }
         }
@@ -245,5 +245,5 @@ Result<EnumType*,itl_error> lookup_enum(Interloper& itl, NameSpace* name_space,c
     }
 
     const auto enum_decl = *enum_decl_res;
-    return (EnumType*)make_enum(itl,enum_decl->type_idx);   
+    return reinterpret_cast<EnumType*>(make_enum(itl,enum_decl->type_idx));   
 }

@@ -35,7 +35,7 @@ Type* copy_type(Interloper& itl, const Type* type)
     {
         case type_class::array_t:
         {
-            ArrayType* array_type = (ArrayType*)type;
+            auto* array_type = reinterpret_cast<const ArrayType*>(type);
             Type* contained_type = copy_type(itl,array_type->contained_type);
 
             return make_array(itl,contained_type,array_type->size,type->flags);
@@ -43,7 +43,7 @@ Type* copy_type(Interloper& itl, const Type* type)
 
         case type_class::pointer_t:
         {
-            PointerType* pointer_type = (PointerType*)type;
+            auto* pointer_type = reinterpret_cast<const PointerType*>(type);
 
             Type* contained_type = copy_type(itl,pointer_type->contained_type);
             
@@ -52,23 +52,23 @@ Type* copy_type(Interloper& itl, const Type* type)
 
         case type_class::struct_t:
         {
-            StructType* struct_type = (StructType*)type;
+            auto* struct_type = reinterpret_cast<const StructType*>(type);
 
             return make_struct(itl,struct_type->struct_idx,type->flags);
         }
 
         case type_class::enum_t:
         {
-            EnumType* enum_type = (EnumType*)type;
+            auto* enum_type = reinterpret_cast<const EnumType*>(type);
 
             return make_enum(itl,enum_type->enum_idx,type->flags);        
         }
 
         case type_class::func_pointer_t:
         {
-            FuncPointerType* func_pointer_type = (FuncPointerType*)type;
+            auto* func_pointer_type = reinterpret_cast<const FuncPointerType*>(type);
 
-            FuncPointerType* copy = (FuncPointerType*)alloc_type<FuncPointerType>(itl,type_class::func_pointer_t,type->flags);
+            auto* copy = alloc_type_cast<FuncPointerType>(itl,type_class::func_pointer_t,type->flags);
             copy->sig = {};
 
             const auto& sig = func_pointer_type->sig;
@@ -87,7 +87,7 @@ Type* copy_type(Interloper& itl, const Type* type)
             copy->sig.fixed_args = copy_array(sig.fixed_args);
             push_var(itl.func_pointer,&copy->sig);
 
-            return (Type*)copy;
+            return reinterpret_cast<Type*>(copy);
         }
 
         case type_class::tuple_t: assert(false); break;
@@ -323,7 +323,7 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
             case type_node_kind::func_pointer:
             {
                 // allocate and create function pointer type
-                FuncPointerType* type = (FuncPointerType*)alloc_type<FuncPointerType>(itl,type_class::func_pointer_t,flags);
+                auto* type = alloc_type_cast<FuncPointerType>(itl,type_class::func_pointer_t,flags);
                 push_var(itl.func_pointer,&type->sig);
                 type->sig = {};
 
@@ -336,7 +336,7 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
                     return *func_err;
                 }
 
-                return type_decl->node.expr_type = (Type*)type;
+                return type_decl->node.expr_type = reinterpret_cast<Type*>(type);
             }
 
             case type_node_kind::builtin:
@@ -368,7 +368,7 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
     // arrays, pointers
     // NOTE: parse backwards so the plain type
     // is held at the bottom by any containers
-    for(s32 c = count(type_decl->compound) - 1; c >= 0; c--)
+    for(s32 c = count_s32(type_decl->compound) - 1; c >= 0; c--)
     {
         const CompoundType compound = type_decl->compound[c];
 

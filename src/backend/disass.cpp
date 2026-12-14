@@ -51,7 +51,7 @@ void print_lowered_reg(const Disass& disass, lowered_reg_t reg)
     if(is_raw_special_reg(reg))
     {
         const u32 idx = reg - SPECIAL_REG_START;
-        printf("%s",SPECIAL_REG_NAMES[idx].buf);
+        printf("%s",SPECIAL_REG_NAMES[idx]);
         return;
     }
 
@@ -173,7 +173,7 @@ void print_disass(const Opcode& opcode, const Disass& disass, const String fmt, 
 void disass_directive(const Opcode& opcode, const Disass& disass)
 {
     const auto& directive = opcode.directive;
-    printf("%s",DIRECTIVE_NAMES[u32(directive.type)]);
+    printf("%s",DIRECTIVE_NAMES[static_cast<u32>(directive.type)]);
 
     if(directive.size != 0)
     {
@@ -240,33 +240,33 @@ void disass_mov_fpr_imm(const Opcode& opcode, const Disass& disass)
 void disass_branch_label(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_label;
-    print_disass(opcode,disass,"%s %a\n",BRANCH_NAMES[u32(branch.type)],branch.label);
+    print_disass(opcode,disass,"%s %a\n",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.label);
 }
 
 void disass_branch_reg(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_reg;
-    print_disass(opcode,disass,"%s %r\n",BRANCH_NAMES[u32(branch.type)],branch.src);
+    print_disass(opcode,disass,"%s %r\n",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.src);
 }
 
 
 template<typename type,op_group group>
-void disass_unary_reg2(const Opcode& opcode, const Disass& disass, const UnaryReg2<type,group>& unary, const char* names[])
+void disass_unary_reg2(const Opcode& opcode, const Disass& disass, const UnaryReg2<type,group>& unary, std::span<const char* const> names)
 {
     print_disass(opcode,disass,"%s %r, %r\n",names[u32(unary.type)],unary.dst,unary.src);
 }
 
 template<typename type,op_group group>
-void disass_unary_reg1(const Opcode& opcode, const Disass& disass, const UnaryReg1<type,group>& unary, const char* names[])
+void disass_unary_reg1(const Opcode& opcode, const Disass& disass, const UnaryReg1<type,group>& unary, std::span<const char* const> names)
 {
     print_disass(opcode,disass,"%s %r\n",names[u32(unary.type)],unary.dst);
 }
 
 template<typename type, const bool IS_LOAD, const bool IS_STRUCT,op_group group>
-void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<type,IS_LOAD,IS_STRUCT,group>& addr_op, const char* names[])
+void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<type,IS_LOAD,IS_STRUCT,group>& addr_op, std::span<const char* const> names)
 {
-    IrRegister base;
-    IrRegister index;
+    IrRegister base{};
+    IrRegister index{};
     u32 offset = 0;
     u32 scale = 0;
 
@@ -319,77 +319,77 @@ void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<ty
 void disass_branch_cond(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cond;
-    print_disass(opcode,disass,"%s %a, %r\n",BRANCH_COND_NAMES[u32(branch.type)],branch.label,branch.src);
+    print_disass(opcode,disass,"%s %a, %r\n",BRANCH_COND_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src);
 }
 
 
 void disass_branch_cmp(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp;
-    print_disass(opcode,disass,"%s %a, %r, %r\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label,branch.v1,branch.v2);
+    print_disass(opcode,disass,"%s %a, %r, %r\n",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.v1,branch.v2);
 }
 
 void disass_branch_cmp_imm(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp_imm;
-    print_disass(opcode,disass,"%s %a, %r, %x\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label,branch.src,branch.imm);
+    print_disass(opcode,disass,"%s %a, %r, %x\n",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src,branch.imm);
 }
 
 void disass_branch_cmp_flag(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp_flag;
-    print_disass(opcode,disass,"%s %a\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label);
+    print_disass(opcode,disass,"%s %a\n",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label);
 }
 
 template<typename type,op_group group>
-void disass_reg3(const Opcode& opcode, const Disass& disass,const RegThree<type,group>& reg, const char* names[])
+void disass_reg3(const Opcode& opcode, const Disass& disass,const RegThree<type,group>& reg, std::span<const char* const> names)
 {
     print_disass(opcode,disass,"%s %r, %r, %r\n",names[u32(reg.type)],reg.dst,reg.v1,reg.v2);
 }
 
 template<typename type,op_group group>
-void disass_reg2_dst(const Opcode& opcode, const Disass& disass,const RegTwoDst<type,group>& reg, const char* names[])
+void disass_reg2_dst(const Opcode& opcode, const Disass& disass,const RegTwoDst<type,group>& reg, std::span<const char* const> names)
 {
     print_disass(opcode,disass,"%s %r, %r\n",names[u32(reg.type)],reg.dst,reg.src);
 }
 
 void disass_reg2_src(const Opcode& opcode, const Disass& disass,const RegTwoSrc& reg)
 {
-    print_disass(opcode,disass,"%s %r, %r\n",REG_TWO_SRC_NAMES[u32(reg.type)],reg.v1,reg.v2);
+    print_disass(opcode,disass,"%s %r, %r\n",REG_TWO_SRC_NAMES[static_cast<u32>(reg.type)],reg.v1,reg.v2);
 }
 
 void disass_reg1_src(const Opcode& opcode, const Disass& disass,const RegOneSrc& reg)
 {
-    print_disass(opcode,disass,"%s %r\n",REG_ONE_SRC_NAMES[u32(reg.type)],reg.src);
+    print_disass(opcode,disass,"%s %r\n",REG_ONE_SRC_NAMES[static_cast<u32>(reg.type)],reg.src);
 }
 
 void disass_reg1_dst(const Opcode& opcode, const Disass& disass,const RegOneDst& reg)
 {
-    print_disass(opcode,disass,"%s %r\n",REG_ONE_DST_NAMES[u32(reg.type)],reg.dst);
+    print_disass(opcode,disass,"%s %r\n",REG_ONE_DST_NAMES[static_cast<u32>(reg.type)],reg.dst);
 }
 
 template<typename type,op_group group>
-void disass_imm3(const Opcode& opcode, const Disass& disass,const ImmThree<type,group>& imm, const char* names[])
+void disass_imm3(const Opcode& opcode, const Disass& disass,const ImmThree<type,group>& imm, std::span<const char* const> names)
 {
     print_disass(opcode,disass,"%s %r, %r, %x\n",names[u32(imm.type)],imm.dst,imm.src,imm.imm);
 }
 
 template<typename type,op_group group>
-void disass_imm2_dst(const Opcode& opcode, const Disass& disass,const ImmTwoDst<type,group>& imm, const char* names[])
+void disass_imm2_dst(const Opcode& opcode, const Disass& disass,const ImmTwoDst<type,group>& imm, std::span<const char* const> names)
 {
     print_disass(opcode,disass,"%s %r, %x\n",names[u32(imm.type)],imm.dst,imm.imm);
 }
 
 void disass_imm2_src(const Opcode& opcode, const Disass& disass,const ImmTwoSrc& imm)
 {
-    print_disass(opcode,disass,"%s %r, %x\n",IMM_TWO_SRC_NAMES[u32(imm.type)],imm.src,imm.imm);
+    print_disass(opcode,disass,"%s %r, %x\n",IMM_TWO_SRC_NAMES[static_cast<u32>(imm.type)],imm.src,imm.imm);
 }
 
 void disass_opcode(const Opcode& opcode, const Disass& disass)
 {
     switch(opcode.group)
     {
-        case op_group::implicit: printf("%s\n",IMPLICIT_NAMES[u32(opcode.implicit.type)]); break;
+        case op_group::implicit: printf("%s\n",IMPLICIT_NAMES[static_cast<u32>(opcode.implicit.type)]); break;
         case op_group::branch_cond: disass_branch_cond(opcode,disass); break;
         case op_group::branch_cmp: disass_branch_cmp(opcode,disass); break;
         case op_group::branch_cmp_imm: disass_branch_cmp_imm(opcode,disass); break;

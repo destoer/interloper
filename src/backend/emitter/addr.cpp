@@ -19,7 +19,7 @@ ConstIrRegSpan addr_opcode_ir_reg_span(const AddrOpcode<type,IS_LOAD,STRUCT_ADDR
 
     reg.src[reg.src.size++] = addr_op.addr_ir.index;
 
-    return reg;
+    return ConstIrRegSpan(reg);
 }
 
 template<typename T, typename op_type>
@@ -56,12 +56,12 @@ Opcode make_lowered_lea_instr(lowered_reg_t v1, lowered_reg_t base,lowered_reg_t
 
 Opcode make_lowered_load_instr(lowered_reg_t v1, lowered_reg_t base, u32 offset, load_type type)
 {
-    return make_lowered_addr_instr<Load>(v1,base,u32(spec_reg::null),1,offset,type);
+    return make_lowered_addr_instr<Load>(v1,base,static_cast<u32>(spec_reg::null),1,offset,type);
 }
 
 Opcode make_lowered_store_instr(lowered_reg_t v1, lowered_reg_t base, u32 offset, store_type type)
 {
-    return make_lowered_addr_instr<Store>(v1,base,u32(spec_reg::null),1,offset,type);
+    return make_lowered_addr_instr<Store>(v1,base,static_cast<u32>(spec_reg::null),1,offset,type);
 }
 
 void addrof(Interloper& itl,Function& func, RegSlot dst, const StructAddr& struct_addr)
@@ -107,7 +107,7 @@ void emit_load(Interloper& itl, Function& func, RegSlot dst, const PointerAddr& 
 
 Opcode make_store(RegSlot src, const Addr& addr, store_type type)
 {
-    return Opcode(make_addr_op<Store>(src,addr,type),opcode_state::ir);
+    return {make_addr_op<Store>(src,addr,type),opcode_state::ir};
 }
 
 void emit_store(Interloper& itl, Function& func, RegSlot src, const PointerAddr& pointer, store_type type)

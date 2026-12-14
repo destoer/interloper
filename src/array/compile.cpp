@@ -23,7 +23,7 @@ void default_construct_array(Interloper& itl, Function& func,ArrayType* type, Ad
         // We have arrays, just nest this
         case type_class::array_t:
         {
-            ArrayType* next_type = (ArrayType*)type->contained_type;
+            auto* next_type = reinterpret_cast<ArrayType*>(type->contained_type);
 
             for(u32 i = 0; i < type->size; i++)
             {
@@ -40,7 +40,7 @@ void default_construct_array(Interloper& itl, Function& func,ArrayType* type, Ad
         {
             // TODO: replace this with a zero_mem primitive
             // if the struct has no initializers
-            const auto structure = struct_from_type(itl.struct_table,(StructType*)type->contained_type);
+            const auto structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(type->contained_type));
 
             auto struct_addr = addr_slot;
 
@@ -90,7 +90,7 @@ void compile_array_initializer_list(Interloper& itl, Function& func, Initializer
             // normal types
             for(AstNode* node : init_list->list)
             {
-                compile_array_init(itl,func,node,(ArrayType*)type->contained_type,addr_slot);
+                compile_array_init(itl,func,node,reinterpret_cast<ArrayType*>(type->contained_type),addr_slot);
             }
             break;
         }
@@ -100,7 +100,7 @@ void compile_array_initializer_list(Interloper& itl, Function& func, Initializer
             // normal types
             for(AstNode* node : init_list->list)
             {
-                compile_struct_init(itl,func,node,(StructType*)type->contained_type,addr_slot);
+                compile_struct_init(itl,func,node,reinterpret_cast<StructType*>(type->contained_type),addr_slot);
             }
 
             break;
@@ -115,7 +115,7 @@ void compile_array_initializer_list(Interloper& itl, Function& func, Initializer
             {
                 auto reg = compile_oper(itl,func,node);
 
-                const TypedAddr dst_addr = {*addr_slot,type->contained_type};
+                const TypedAddr dst_addr = {.addr_slot=*addr_slot,.type=type->contained_type};
                 do_addr_store(itl,func,reg,dst_addr);
                 addr_slot->addr.offset += size;
             }
@@ -127,19 +127,19 @@ void compile_array_initializer_list(Interloper& itl, Function& func, Initializer
 
 void compile_array_init(Interloper& itl, Function& func, AstNode* node,ArrayType* type, AddrSlot *addr_slot)
 {
-    const u32 size = type_memory_size(itl,(Type*)type);
+    const u32 size = type_memory_size(itl,reinterpret_cast<Type*>(type));
 
     switch(node->type)
     {
         case ast_type::initializer_list:
         {
-            compile_array_initializer_list(itl,func,(InitializerListNode*)node,type,addr_slot);
+            compile_array_initializer_list(itl,func,reinterpret_cast<InitializerListNode*>(node),type,addr_slot);
             break;
         } 
 
         case ast_type::string:
         {
-            StringNode* string_node = (StringNode*)node;
+            auto* string_node = reinterpret_cast<StringNode*>(node);
             store_const_string(itl,func,string_node->string,addr_slot);
             break;
         }
@@ -155,7 +155,7 @@ void compile_array_init(Interloper& itl, Function& func, AstNode* node,ArrayType
         {
             auto reg = compile_oper(itl,func,node);
 
-            const TypedAddr dst_addr = {*addr_slot,(Type*)type};
+            const TypedAddr dst_addr = {.addr_slot=*addr_slot,.type=reinterpret_cast<Type*>(type)};
             do_addr_store(itl,func,reg,dst_addr);
             addr_slot->addr.offset += size;
             break;
@@ -211,11 +211,11 @@ void compile_array_decl(Interloper& itl, Function& func, const DeclNode* decl_no
     if(!decl_node->expr)
     {
         // VLA is a struct on the stack and must be treated as such
-        default_construct_array(itl,func,(ArrayType*)array.type,addr_slot);
+        default_construct_array(itl,func,reinterpret_cast<ArrayType*>(array.type),addr_slot);
         return;  
     }
 
-    compile_array_init(itl,func,decl_node->expr,(ArrayType*)array.type,&addr_slot);
+    compile_array_init(itl,func,decl_node->expr,reinterpret_cast<ArrayType*>(array.type),&addr_slot);
 }
 
 TypedAddr compile_pointer_index(Interloper& itl, Function& func, IndexNode* index, RegSlot ptr_slot)
@@ -229,18 +229,18 @@ TypedAddr compile_pointer_index(Interloper& itl, Function& func, IndexNode* inde
     if(known_gpr_node(subscript_expr))
     {
         const u32 offset = subscript_expr->known_value.gpr * size;
-        return TypedAddr {make_pointer_addr(ptr_slot,offset),indexed_type};        
+        return TypedAddr {.addr_slot=make_pointer_addr(ptr_slot,offset),.type=indexed_type};        
     }
 
     const auto subscript = compile_oper(itl,func,subscript_expr);
     const AddrSlot addr = generate_indexed_pointer(itl,func,ptr_slot,subscript.slot,size,0);
 
-    return TypedAddr {addr,indexed_type};    
+    return TypedAddr {.addr_slot=addr,.type=indexed_type};    
 }
 
 AddrSlot make_addr_from_pointer(const PointerAddr pointer)
 {
-    return AddrSlot {pointer.addr,false};
+    return AddrSlot {.addr=pointer.addr,.struct_addr=false};
 }
 
 
@@ -307,7 +307,7 @@ TypedAddr compile_array_index(Interloper& itl, Function& func, IndexNode* index,
         // goto next subscript
         if(contains_arr)
         {
-            array_type = (ArrayType*)index_arr(array_type);
+            array_type = reinterpret_cast<ArrayType*>(index_arr(array_type));
         }
     }
 
@@ -318,7 +318,7 @@ TypedAddr compile_array_index(Interloper& itl, Function& func, IndexNode* index,
     // NOTE: this can give out a fixed array pointer.
     // this needs conversion by the host into a VLA, this is not obtainable by
     // taking a pointer to an array,
-    return TypedAddr{indexed_pointer,index->node.expr_type};     
+    return TypedAddr{.addr_slot=indexed_pointer,.type=index->node.expr_type};     
 }
 
 TypedAddr index_arr(Interloper& itl, Function& func, IndexNode* index)
@@ -336,7 +336,7 @@ TypedAddr index_arr(Interloper& itl, Function& func, IndexNode* index)
         {
             const auto ptr_slot = load_arr_data(itl,func,array);
             const auto pointer_addr = make_pointer_addr(ptr_slot,0);
-            return compile_array_index(itl,func,index,(ArrayType*)array.type,pointer_addr);
+            return compile_array_index(itl,func,index,reinterpret_cast<ArrayType*>(array.type),pointer_addr);
         }
     }
 
@@ -345,7 +345,7 @@ TypedAddr index_arr(Interloper& itl, Function& func, IndexNode* index)
 
 void compile_index(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_slot)
 {
-    const auto index = index_arr(itl,func,(IndexNode*)expr);
+    const auto index = index_arr(itl,func,reinterpret_cast<IndexNode*>(expr));
 
     // fixed array needs conversion by host
     if(is_fixed_array(index.type))
@@ -369,7 +369,7 @@ struct OptReg
 {
     union
     {
-        RegSlot slot;
+        RegSlot slot{};
         u64 value;
     };
 
@@ -515,7 +515,7 @@ void compile_array_slice(Interloper& itl, Function& func, SliceNode* slice, cons
         {
             if(is_fixed_array(addr.type))
             {
-                ArrayType* array_type = (ArrayType*)addr.type;
+                auto* array_type = reinterpret_cast<ArrayType*>(addr.type);
                 const auto size = array_type->size;
 
                 const auto data_len = sub_u64_opt(itl,func,size,lower);
@@ -536,7 +536,7 @@ void compile_array_slice(Interloper& itl, Function& func, SliceNode* slice, cons
 
 void compile_array_slice_expr(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_slot)
 {
-    SliceNode* slice = (SliceNode*)expr;
+    auto* slice = reinterpret_cast<SliceNode*>(expr);
     auto& arr = sym_from_slot(itl.symbol_table,slice->sym.slot.sym);
 
     compile_array_slice(itl,func,slice,typed_addr(arr),dst_slot);

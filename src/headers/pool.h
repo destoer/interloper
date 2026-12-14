@@ -24,7 +24,7 @@ struct PoolSection
 struct ConstDataPointer
 {
     // pool slot of section we are taking a pointer too
-    PoolSlot slot;
+    PoolSlot slot{};
 
     // offset into this section
     u32 offset = 0;
@@ -39,8 +39,8 @@ struct PoolPointer
 
 struct PoolLabel
 {
-    LabelSlot label_slot;
-    u32 pool_offset;
+    LabelSlot label_slot{};
+    u32 pool_offset{};
 };
 
 struct ConstPool

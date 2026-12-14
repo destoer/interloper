@@ -50,7 +50,7 @@ TypeTrieNode& make_rtti_array(Interloper& itl, const ArrayType* array_type)
         // if we find a complete match return
         if(is_array(node.type))
         {
-            ArrayType* node_type = (ArrayType*)node.type;
+            auto* node_type = reinterpret_cast<const ArrayType*>(node.type);
             
             if(node_type->size == array_type->size)
             {
@@ -66,7 +66,7 @@ TypeTrieNode& make_rtti_array(Interloper& itl, const ArrayType* array_type)
     auto& section = pool_section_from_slot(itl.const_pool,slot);
 
     // push in base type
-    write_const_pool(itl.const_pool,section,rtti.type_class_offset,u32(rtti_type_class::array_t));   
+    write_const_pool(itl.const_pool,section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::array_t));   
 
     // write in array type
     write_const_pool_pointer(itl.const_pool,section,rtti.array_contained_offset,root.slot);
@@ -78,7 +78,7 @@ TypeTrieNode& make_rtti_array(Interloper& itl, const ArrayType* array_type)
     TypeTrieNode node;
 
     node.slot = slot;
-    node.type = (Type*)array_type;
+    node.type = reinterpret_cast<const Type*>(array_type);
 
     push_var(root.nodes,node);
 
@@ -111,7 +111,7 @@ TypeTrieNode& make_rtti_pointer(Interloper& itl, const PointerType* pointer_type
     auto& section = pool_section_from_slot(itl.const_pool,slot);
 
     // push in base type
-    write_const_pool(itl.const_pool,section,rtti.type_class_offset,u32(rtti_type_class::pointer_t));            
+    write_const_pool(itl.const_pool,section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::pointer_t));            
 
     // push in pointer type
     write_const_pool_pointer(itl.const_pool,section,rtti.pointer_contained_offset,root.slot);
@@ -119,7 +119,7 @@ TypeTrieNode& make_rtti_pointer(Interloper& itl, const PointerType* pointer_type
     TypeTrieNode node;
 
     node.slot = slot;
-    node.type = (Type*)pointer_type;
+    node.type = reinterpret_cast<const Type*>(pointer_type);
 
     push_var(root.nodes,node);
 
@@ -134,7 +134,7 @@ TypeTrieNode& make_rtti_builtin(Interloper& itl, const Type* type)
     auto& rtti = itl.rtti_cache;
 
     const builtin_type builtin = cast_builtin(type);
-    auto& root = rtti.builtin_type_cache[u32(builtin)];
+    auto& root = rtti.builtin_type_cache[static_cast<u32>(builtin)];
 
     // base type is not yet in the pool
     if(root.slot.handle == INVALID_HANDLE)
@@ -144,8 +144,8 @@ TypeTrieNode& make_rtti_builtin(Interloper& itl, const Type* type)
         auto& section = pool_section_from_slot(itl.const_pool,slot);
 
         // write in base type struct
-        write_const_pool(itl.const_pool,section,rtti.type_class_offset,u32(rtti_type_class::builtin_t));
-        write_const_pool(itl.const_pool,section,rtti.builtin_type_offset,u32(builtin));
+        write_const_pool(itl.const_pool,section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::builtin_t));
+        write_const_pool(itl.const_pool,section,rtti.builtin_type_offset,static_cast<u32>(builtin));
 
 
         root.slot = slot;
@@ -156,7 +156,7 @@ TypeTrieNode& make_rtti_builtin(Interloper& itl, const Type* type)
     return root;    
 }
 
-TypeTrieNode& make_rtti_enum(Interloper& itl, EnumType* enum_type)
+TypeTrieNode& make_rtti_enum(Interloper& itl, const EnumType* enum_type)
 {
     auto& rtti = itl.rtti_cache;
 
@@ -195,14 +195,14 @@ TypeTrieNode& make_rtti_enum(Interloper& itl, EnumType* enum_type)
     // Write in type
     const auto enum_type_slot = reserve_const_pool_section(itl.const_pool,pool_type::var,rtti.enum_type_size);
     auto& enum_type_section = pool_section_from_slot(itl.const_pool,enum_type_slot);
-    write_const_pool(itl.const_pool,enum_type_section,rtti.type_class_offset,u32(rtti_type_class::enum_t));
+    write_const_pool(itl.const_pool,enum_type_section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::enum_t));
     write_const_pool_pointer(itl.const_pool,enum_type_section,rtti.enum_type_enumeration_offset,enum_struct_slot);
 
     rtti.type_data_size += member_section.size + enum_struct_section.size + enum_type_section.size;
 
     TypeTrieNode node;
     node.slot = enum_type_slot;
-    node.type = (Type*)enum_type;
+    node.type = reinterpret_cast<const Type*>(enum_type);
 
     return *add(rtti.enum_type_cache,enum_type->enum_idx,node);
 }
@@ -249,14 +249,14 @@ TypeTrieNode& make_rtti_struct(Interloper& itl, const StructType* struct_type)
     const auto type_slot = reserve_const_pool_section(itl.const_pool,pool_type::var,rtti.struct_type_size);
     auto& type_section = pool_section_from_slot(itl.const_pool,type_slot);
 
-    write_const_pool(itl.const_pool,type_section,rtti.type_class_offset,u32(rtti_type_class::struct_t));
+    write_const_pool(itl.const_pool,type_section,rtti.type_class_offset,static_cast<u32>(rtti_type_class::struct_t));
     write_const_pool_pointer(itl.const_pool,type_section,rtti.struct_type_structure_offset,struct_slot);
 
     rtti.type_data_size += member_section.size + struct_section.size + type_section.size;
 
     TypeTrieNode node;
     node.slot = type_slot;
-    node.type = (Type*)struct_type;
+    node.type = reinterpret_cast<const Type*>(struct_type);
 
     return *add(rtti.struct_type_cache,struct_type->struct_idx,node);
 }
@@ -267,12 +267,12 @@ TypeTrieNode& make_rtti_internal(Interloper& itl, const Type* type)
     {
         case type_class::array_t:
         {
-            return make_rtti_array(itl,(ArrayType*)type);
+            return make_rtti_array(itl,reinterpret_cast<const ArrayType*>(type));
         }
 
         case type_class::pointer_t:
         {
-            return make_rtti_pointer(itl,(PointerType*)type);
+            return make_rtti_pointer(itl,reinterpret_cast<const PointerType*>(type));
         }
 
         case type_class::builtin_t:
@@ -282,12 +282,12 @@ TypeTrieNode& make_rtti_internal(Interloper& itl, const Type* type)
 
         case type_class::enum_t:
         {
-            return make_rtti_enum(itl,(EnumType*)type);
+            return make_rtti_enum(itl,reinterpret_cast<const EnumType*>(type));
         }
 
         case type_class::struct_t:
         {
-            return make_rtti_struct(itl,(StructType*)type);
+            return make_rtti_struct(itl,reinterpret_cast<const StructType*>(type));
         }
 
         default:

@@ -17,8 +17,9 @@ struct Interloper
     Array<u8> program;
 
     u32 error_count = 0;
+    // NOLINTNEXTLINE
     u32 max_error_count = 15;
-    itl_error first_error_code;
+    itl_error first_error_code = itl_error::generic;
 
     u32 arith_depth = 0;
 
@@ -141,7 +142,7 @@ struct Interloper
     Function* array_equal = nullptr;
     Function* start = nullptr;
 
-    IrRegSpanStorage reg_span_storage;
+    IrRegSpanStorage reg_span_storage{};
     IrRegSpan reg_span = make_ir_reg_span(reg_span_storage);
 };
 
@@ -149,11 +150,16 @@ void pop_context(Interloper& itl);
 
 struct [[nodiscard]] FileContextGuard
 {
-    FileContextGuard(Interloper& itl) : itl(itl) {}
+    explicit FileContextGuard(Interloper& itl) : itl(itl) {}
     ~FileContextGuard()
     {
         pop_context(itl);
     }
+
+    FileContextGuard(const FileContextGuard& other) = default;
+    FileContextGuard(FileContextGuard&& other) = default;
+    FileContextGuard& operator=(const FileContextGuard& other) = delete;
+    FileContextGuard& operator=(FileContextGuard&& other) = delete;
 
     Interloper& itl;
 };
@@ -245,7 +251,7 @@ inline u32 log2(u32 idx)
     return std::bit_width(idx) - 1;      
 }
 
-inline bool is_pow2(s32 x)
+inline bool is_pow2(u64 x)
 {
     return (x & (x - 1)) == 0 && x != 0;
 }
@@ -277,6 +283,7 @@ u32 align_val(u32 v,u32 alignment);
 
 void push_context(Interloper& itl);
 void pop_context(Interloper& itl);
-void trash_context(Interloper& itl, String filename,NameSpace* cur_scope, AstNode* expr);
-FileContextGuard switch_context(Interloper& itl, String filename,NameSpace* cur_scope, AstNode* expr);
+void trash_context(Interloper& itl, String filename,NameSpace* cur_scope, const AstNode* expr);
+FileContextGuard switch_context(Interloper& itl, String filename,NameSpace* cur_scope, const AstNode* expr);
 Option<itl_error> compile_constants(Interloper& itl);
+const char* find_itl_install_dir();

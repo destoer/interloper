@@ -2,7 +2,7 @@
 
 struct LinearRange
 {
-    u32 start = 0xffff'ffff;
+    u32 start = U32_MAX;
     u32 end = 0;
     LocalSlot slot = {INVALID_HANDLE};
     u32 global_reg = REG_FREE;
@@ -156,13 +156,13 @@ Array<LinearRange> find_range(Interloper& itl, Function& func)
 
         for(const LocalSlot slot : block.live_in)
         {
-            auto& ir_reg = reg_from_slot(itl,func,slot);
+            auto& ir_reg = reg_from_slot(itl,func,RegSlot(slot));
 
             const auto& range = linear_range[slot.handle];
 
             if(is_stack_arg(ir_reg) && !is_valid_slot(range.slot))
             {
-                const auto live_op = make_directive_one(directive_type::live_var,make_reg_operand(slot,ir_reg_type::directive));
+                const auto live_op = make_directive_one(directive_type::live_var,make_reg_operand(RegSlot(slot),ir_reg_type::directive));
                 node = insert_at(block.list,node,live_op);
             }
 
@@ -244,7 +244,7 @@ Array<LinearRange> find_range(Interloper& itl, Function& func)
 void free_reg(RegisterFile& regs,u32 reg)
 {
     regs.free_set = set_bit(regs.free_set,reg);
-    regs.allocated[reg] = spec_reg::null;
+    regs.allocated[reg] = RegSlot(spec_reg::null);
 }
 
 void lock_reg(RegisterFile& regs, u32 reg)
@@ -269,8 +269,8 @@ void remove_reg(RegisterFile& regs, u32 reg)
 
 void add_reg(RegisterFile& regs, x86_reg reg)
 {
-    free_reg(regs,u32(reg));
-    regs.locked_set = deset_bit(regs.locked_set,u32(reg));
+    free_reg(regs,static_cast<u32>(reg));
+    regs.locked_set = deset_bit(regs.locked_set,static_cast<u32>(reg));
 }
 
 // Lock register and prevent anyone else from using it!
@@ -478,7 +478,7 @@ void acquire_local_reg(LinearAlloc& alloc, Reg& ir_reg, RegisterFile& regs,Block
 
     // Spill a register for room
     u32 furthest_use = 0;
-    RegSlot reg = spec_reg::null;
+    auto reg = RegSlot(spec_reg::null);
 
     for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
     {
@@ -492,7 +492,7 @@ void acquire_local_reg(LinearAlloc& alloc, Reg& ir_reg, RegisterFile& regs,Block
 
         if(candidate.cur_local_uses >= count(candidate.local_uses))
         {
-            furthest_use = 0xffff'ffff;
+            furthest_use = U32_MAX;
             reg = slot;
         }
 
@@ -517,12 +517,12 @@ void acquire_local_reg(LinearAlloc& alloc, Reg& ir_reg, RegisterFile& regs,Block
 void reset_all_regs(LinearAlloc& alloc)
 {
     // All regs free (though this does not imply they are usable)
-    alloc.gpr.free_set = 0xffff'ffff;
-    alloc.fpr.free_set = 0xffff'ffff;
+    alloc.gpr.free_set = U32_MAX;
+    alloc.fpr.free_set = U32_MAX;
 
     // reg is locked until added
-    alloc.gpr.locked_set = 0xffff'ffff;
-    alloc.fpr.locked_set = 0xffff'ffff;
+    alloc.gpr.locked_set = U32_MAX;
+    alloc.fpr.locked_set = U32_MAX;
 }
 
 void reset_stack_only_registers(LinearAlloc& alloc)
@@ -544,8 +544,8 @@ void init_regs(LinearAlloc& alloc)
 {
     for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
     {
-        alloc.gpr.allocated[i] = spec_reg::null;
-        alloc.fpr.allocated[i] = spec_reg::null;
+        alloc.gpr.allocated[i] = RegSlot(spec_reg::null);
+        alloc.fpr.allocated[i] = RegSlot(spec_reg::null);
     }
 
     alloc.fpr.dirty = 0;
@@ -595,17 +595,18 @@ void init_regs(LinearAlloc& alloc)
 }
 
 // NOTE: this relies on pow2
+// NOLINTNEXTLINE
 static_assert(MACHINE_REG_SIZE == 32);
 
 struct ActiveReg
 {
-    LinearRange arr[MACHINE_REG_SIZE];
+    std::array<LinearRange,MACHINE_REG_SIZE> arr;
     u32 size = 0;
 };
 
 void clean_dead_reg(Interloper& itl, Function& func,LinearAlloc& alloc,ActiveReg &active, const LinearRange& cur)
 {
-    u32 i;
+    u32 i = 0;
     for(i = 0; i < active.size; i++)
     {
         auto& cmp = active.arr[i];
@@ -620,7 +621,7 @@ void clean_dead_reg(Interloper& itl, Function& func,LinearAlloc& alloc,ActiveReg
         else
         {
             // check which register file to use
-            auto& ir_reg = reg_from_slot(itl,func,cmp.slot);
+            auto& ir_reg = reg_from_slot(itl,func,RegSlot(cmp.slot));
             auto& reg_file = get_register_file(alloc,ir_reg);
 
             free_reg(reg_file,cmp.global_reg);
@@ -638,7 +639,7 @@ void clean_dead_reg(Interloper& itl, Function& func,LinearAlloc& alloc,ActiveReg
 
 void add_active(ActiveReg &active, const LinearRange& cur)
 {
-    u32 i;
+    u32 i = 0;
 
     for(i = 0; i < active.size; i++)
     {
@@ -663,7 +664,7 @@ void add_active(ActiveReg &active, const LinearRange& cur)
 void alloc_range(LinearAlloc& alloc,Interloper& itl, Function& func, ActiveReg& active, LinearRange& cur)
 {
     // actually run the allocation
-    auto& ir_reg = reg_from_slot(itl,func,cur.slot);
+    auto& ir_reg = reg_from_slot(itl,func,RegSlot(cur.slot));
 
     // Pre allocated
     if(ir_reg.global_reg != REG_FREE)
@@ -878,7 +879,7 @@ bool marked_for_expiry(LinearAlloc& alloc, RegSlot slot)
 
 void clean_dead_regs(LinearAlloc& alloc)
 {
-    RegSlot locked_regs[3];
+    std::array<RegSlot,MAX_OPCODE_REGS> locked_regs = {};
     u32 locked_count = 0;
 
     while(alloc.dead_count)
@@ -905,7 +906,7 @@ void clean_dead_regs(LinearAlloc& alloc)
         }
     }
     
-    memcpy(alloc.dead_slot,locked_regs,locked_count * sizeof(RegSlot));
+    memcpy(alloc.dead_slot.data(),locked_regs.data(),locked_count * sizeof(RegSlot));
     alloc.dead_count = locked_count;
 }
 
@@ -1100,7 +1101,7 @@ ConstLoweredRegSpan linear_allocate_registers(LinearAlloc& alloc,Block& block,Op
         reset_stack_only_registers(alloc);
     }
 
-    return lowered_reg;
+    return ConstLoweredRegSpan(lowered_reg);
 }
 
 void finish_alloc(Reg& reg,LinearAlloc& alloc)

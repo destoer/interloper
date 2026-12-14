@@ -7,7 +7,7 @@ ConstIrRegSpan imm3_reg_span(const ImmThree<type,group>& imm, IrRegSpan& span)
     span.dst[0] = imm.dst.ir;
     span.dst.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 template<typename type,op_group group>
@@ -16,7 +16,7 @@ ConstIrRegSpan imm2_dst_reg_span(const ImmTwoDst<type,group>& imm, IrRegSpan& sp
     span.dst_src[0] = imm.dst.ir;
     span.dst_src.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan imm2_src_reg_span(const ImmTwoSrc& imm, IrRegSpan& span)
@@ -24,7 +24,7 @@ ConstIrRegSpan imm2_src_reg_span(const ImmTwoSrc& imm, IrRegSpan& span)
     span.src[0] = imm.src.ir;
     span.src.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 
@@ -82,7 +82,7 @@ Opcode make_lowered_arith_imm2_instr(lowered_reg_t dst, u64 imm, arith_bin_op ty
     instr.imm = imm;
     instr.type = type;
 
-    return Opcode(instr,opcode_state::lowered);
+    return {instr,opcode_state::lowered};
 }
 
 void emit_gpr_imm3(Interloper& itl, Function& func, RegSlot dst, RegSlot src, u64 imm, arith_bin_op type)

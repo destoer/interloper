@@ -10,16 +10,19 @@ struct ElfFunc
     u32 size;
 };
 
+static constexpr u32 PAGE_SIZE = 4096;
+
+
 
 struct ElfAllocSection
 {
     u32 section_idx = 0;
-    Elf64_Shdr header;
+    Elf64_Shdr header = {};
     
-    u32 program_idx;
-    Elf64_Phdr program_header;   
+    u32 program_idx = 0;
+    Elf64_Phdr program_header = {};   
 
-    u32 symbol_idx;
+    u32 symbol_idx = 0;
 
     // NOTE: code is owned externally in the 
     // for text AsmEmitter struct
@@ -28,23 +31,23 @@ struct ElfAllocSection
 
 struct ElfGlobal
 {
-    u32 program_idx;
-    Elf64_Phdr program_header;   
+    u32 program_idx = 0;
+    Elf64_Phdr program_header = {};   
 };
 
 struct ElfStringTable
 {
     u32 section_idx = 0;
-    Elf64_Shdr header;
+    Elf64_Shdr header = {};
 
     Array<u8> buffer;
-    u32 cur_string_idx;
+    u32 cur_string_idx = 0;
 };
 
 struct ElfSymbolTable
 {
     u32 section_idx = 0;
-    Elf64_Shdr header;
+    Elf64_Shdr header = {};
 
     Array<Elf64_Sym> table;
 };
@@ -63,7 +66,7 @@ struct Elf
     os_target os = os_target::linux_t;
 
     // basic elf header
-    Elf64_Ehdr header;
+    Elf64_Ehdr header = {};
 
     ElfStringTable section_string_table;
     ElfStringTable symtab_string_table;
@@ -106,7 +109,8 @@ void setup_header(Elf& elf)
     header.e_shentsize = sizeof(Elf64_Shdr);
 
     // setup ident
-    header.e_ident[EI_MAG0] = 0x7f;
+    // NOLINTNEXTLINE
+    header.e_ident[EI_MAG0] = 0x7f; 
     header.e_ident[EI_MAG1] = 'E';
     header.e_ident[EI_MAG2] = 'L';
     header.e_ident[EI_MAG3] = 'F';
@@ -222,6 +226,7 @@ void setup_alloc_section(Elf& elf,ElfAllocSection& section, const String& name,c
 
     section_header.sh_type = SHT_PROGBITS;
     section_header.sh_flags = shf_flags;
+    // NOLINTNEXTLINE
     section_header.sh_addralign = 16;
 
     // setup program header
@@ -229,9 +234,9 @@ void setup_alloc_section(Elf& elf,ElfAllocSection& section, const String& name,c
 
     memset(&program_header,0,sizeof(program_header));
 
-    // load, align to 4096 byte page, read | execute
+    // load,  read | execute on page
     program_header.p_type = PT_LOAD;
-    program_header.p_align = 4096;
+    program_header.p_align = PAGE_SIZE;
     program_header.p_flags = program_flags;
 
     section.program_idx = add_program_header(elf);   
@@ -259,9 +264,9 @@ void setup_global(Interloper& itl,Elf& elf)
 
     memset(&program_header,0,sizeof(program_header));
 
-    // load, align to 4096 byte page, read | execute
+    // load, read | execute on page
     program_header.p_type = PT_LOAD;
-    program_header.p_align = 4096;
+    program_header.p_align = PAGE_SIZE;
     program_header.p_flags = PF_R | PF_W;
     
     program_header.p_memsz = itl.global_alloc.size;
@@ -296,7 +301,7 @@ void setup_symtab(Elf& elf)
 
     header.sh_entsize = sizeof(Elf64_Sym);
 
-    header.sh_addralign = 8;
+    header.sh_addralign = GPR_SIZE;
 
     // link to the sym table we are going to use
     header.sh_link = elf.symtab_string_table.section_idx;
@@ -629,13 +634,13 @@ void write_elf(Elf& elf)
 void rewrite_rel_label(Interloper& itl,Elf& elf,const LinkOpcode& link, LabelSlot slot)
 {
     auto& asm_emitter = itl.asm_emitter;
-    const u32 text_offset = itl.asm_emitter.base_offset;
+    const s32 text_offset = itl.asm_emitter.base_offset;
 
     // get the lable and write in the relative addr
     const auto label = label_from_slot(itl.symbol_table.label_lookup,slot);
 
-    const u32 label_addr = label.offset;
-    const u32 instr_addr = (link.offset + asm_emitter.base_vaddr);
+    const s32 label_addr = label.offset;
+    const s32 instr_addr = (link.offset + asm_emitter.base_vaddr);
 
     const s32 rel_addr = (label_addr  - instr_addr) - 4;
 
@@ -646,13 +651,13 @@ void rewrite_rel_const_pool(Interloper& itl,Elf& elf,const LinkOpcode& link, Poo
 {
     auto& asm_emitter = itl.asm_emitter;
     auto& const_pool = itl.const_pool;
-    const u32 text_offset = itl.asm_emitter.base_offset;
+    const s32 text_offset = itl.asm_emitter.base_offset;
 
     // get pool section and write in relative addr
     auto& section = pool_section_from_slot(itl.const_pool,slot);
 
-    const u32 const_addr = (const_pool.base_vaddr + section.offset);
-    const u32 instr_addr = (asm_emitter.base_vaddr + link.offset);
+    const s32 const_addr = (const_pool.base_vaddr + section.offset);
+    const s32 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
     const s32 rel_addr = (const_addr - instr_addr) - 4;
 
@@ -671,14 +676,14 @@ void rewrite_rel_load_store_addr(Interloper& itl,Elf& elf,const LinkOpcode& link
     const s64 section_offset = addr_op.addr.offset;
     const auto spec = spec_reg(addr_op.addr.base);
 
-    const u32 text_offset = itl.asm_emitter.base_offset;
+    const s32 text_offset = itl.asm_emitter.base_offset;
 
     switch(spec)
     {
         case spec_reg::const_seg:
         {
-            const u32 const_addr = (const_pool.base_vaddr + section_offset);
-            const u32 instr_addr = (asm_emitter.base_vaddr + link.offset);
+            const s32 const_addr = (const_pool.base_vaddr + section_offset);
+            const s32 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
             const s32 rel_addr = (const_addr - instr_addr) - 4;
 
@@ -688,8 +693,8 @@ void rewrite_rel_load_store_addr(Interloper& itl,Elf& elf,const LinkOpcode& link
 
         case spec_reg::global_seg:
         {
-            const u32 global_addr = (global.base_vaddr + section_offset);
-            const u32 instr_addr = (asm_emitter.base_vaddr + link.offset);
+            const s32 global_addr = (global.base_vaddr + section_offset);
+            const s32 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
             const s32 rel_addr = (global_addr - instr_addr) - 4;
 
@@ -727,7 +732,7 @@ void link_directive(Interloper& itl, Elf& elf, const LinkOpcode& link)
 
         default: 
         {
-            unimplemented("[ELF link X86]: unknown directive: %s\n",DIRECTIVE_NAMES[u32(directive.type)]);
+            unimplemented("[ELF link X86]: unknown directive: %s\n",DIRECTIVE_NAMES[static_cast<u32>(directive.type)]);
         }
     }
 }
@@ -780,7 +785,7 @@ void link_opcodes(Interloper& itl, Elf& elf)
 
             default:
             {
-                unimplemented("[ELF link X86]: unknown opcode group: %s\n",OP_GROUP_NAMES[u32(opcode.group)]);
+                unimplemented("[ELF link X86]: unknown opcode group: %s\n",OP_GROUP_NAMES[static_cast<u32>(opcode.group)]);
             }
         }
     }

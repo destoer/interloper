@@ -9,12 +9,12 @@ void store_ptr(Interloper &itl,Function& func,RegSlot src_slot,RegSlot ptr,u32 o
 void compile_move(Interloper &itl, Function &func, const TypedReg& dst, const TypedReg& src);
 
 // NOTE: This only handles gpr sized returns, and does not handle hidden args
-void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, const ConstSpan<TypedReg>& regs, RegSlot dst_slot)
+void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, const std::span<const TypedReg>& regs, RegSlot dst_slot)
 {
     const auto user_args = sig_user_span(func_call.sig);
 
     ArgPass pass = make_arg_pass(func_call.sig);
-    for(s32 arg_idx = regs.size - 1; arg_idx >= 0; arg_idx--)
+    for(s32 arg_idx = regs.size() - 1; arg_idx >= 0; arg_idx--)
     {
         const auto& reg = regs[arg_idx];
         auto& arg = sym_from_slot(itl.symbol_table,user_args[arg_idx]);
@@ -66,32 +66,31 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
     // store the return value back into a reg (if its actually bound)
     if(returns_value && !is_special_reg(dst_slot,spec_reg::null))
     {
-        const RegSlot rv = return_reg_from_type(sig.return_type[0]);
-        const TypedReg dst = {dst_slot,sig.return_type[0]};
-        const TypedReg src = {rv,sig.return_type[0]};
+        const auto rv = RegSlot(return_reg_from_type(sig.return_type[0]));
+        const TypedReg dst = {.slot=dst_slot,.type=sig.return_type[0]};
+        const TypedReg src = {.slot=rv,.type=sig.return_type[0]};
         compile_move(itl,func,dst,src);
     }
 
     unlock_reg_set(itl,func,func_call.sig.locked_regs);
 }
 
-void call_intrin_func_no_return(Interloper& itl, Function& func, const Function& func_call, const ConstSpan<TypedReg>& regs)
+void call_intrin_func_no_return(Interloper& itl, Function& func, const Function& func_call, const std::span<const TypedReg>& regs)
 {
-    call_intrin_func(itl,func,func_call,regs,spec_reg::null);
+    call_intrin_func(itl,func,func_call,regs,RegSlot(spec_reg::null));
 }
 
 void ir_mem_equal(Interloper& itl, Function& func, AddrSlot v1_addr, AddrSlot v2_addr, u32 size, RegSlot dst_slot)
 {
     const RegSlot imm_slot = mov_imm_res(itl,func,size);
 
-    const TypedReg v1 = {collapse_struct_addr_oper(itl,func,v1_addr),make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    const TypedReg v2 = {collapse_struct_addr_oper(itl,func,v2_addr),make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    const TypedReg imm = {imm_slot,itl.usize_type};
+    const TypedReg v1 = {.slot=collapse_struct_addr_oper(itl,func,v1_addr),.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const TypedReg v2 = {.slot=collapse_struct_addr_oper(itl,func,v2_addr),.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
 
-    static constexpr u32 REGS_SIZE = 3;
-    const TypedReg regs[REGS_SIZE] = {v1,v2,imm};    
+    const std::array regs = {v1,v2,imm};    
 
-    call_intrin_func(itl,func,*itl.mem_equal,make_const_span(regs,0,REGS_SIZE),dst_slot);
+    call_intrin_func(itl,func,*itl.mem_equal,regs,dst_slot);
 }
 
 void ir_array_equal(Interloper& itl, Function& func, TypedReg v1, TypedReg v2, RegSlot dst_slot)
@@ -101,9 +100,8 @@ void ir_array_equal(Interloper& itl, Function& func, TypedReg v1, TypedReg v2, R
     // Already bytes we can just pass this directly with no conversion
     if(size == sizeof(u8))
     {
-        static constexpr u32 REGS_SIZE = 2;
-        const TypedReg regs[REGS_SIZE] = {v1,v2};    
-        call_intrin_func(itl,func,*itl.array_equal,make_const_span(regs,0,REGS_SIZE),dst_slot);
+        const std::array regs = {v1,v2};    
+        call_intrin_func(itl,func,*itl.array_equal,regs,dst_slot);
         return;
     }
 
@@ -111,13 +109,12 @@ void ir_array_equal(Interloper& itl, Function& func, TypedReg v1, TypedReg v2, R
     const TypedReg v1_bytes = new_typed_tmp(itl,func,itl.const_byte_type);
     const TypedReg v2_bytes = new_typed_tmp(itl,func,itl.const_byte_type);
 
-    recast_array(itl,func,(ArrayType*)itl.const_byte_type,v1,v1_bytes.slot);
-    recast_array(itl,func,(ArrayType*)itl.const_byte_type,v2,v2_bytes.slot);
+    recast_array(itl,func,reinterpret_cast<ArrayType*>(itl.const_byte_type),v1,v1_bytes.slot);
+    recast_array(itl,func,reinterpret_cast<ArrayType*>(itl.const_byte_type),v2,v2_bytes.slot);
 
-    static constexpr u32 REGS_SIZE = 2;
-    const TypedReg regs[REGS_SIZE] = {v1_bytes,v2_bytes};    
+    const std::array regs = {v1_bytes,v2_bytes};    
 
-    call_intrin_func(itl,func,*itl.array_equal,make_const_span(regs,0,REGS_SIZE),dst_slot);
+    call_intrin_func(itl,func,*itl.array_equal,regs,dst_slot);
 }
 
 
@@ -126,19 +123,19 @@ void ir_memcpy(Interloper&itl, Function& func, AddrSlot dst_addr, AddrSlot src_a
     static constexpr u32 COPY_LIMIT = 32;
 
     // multiple of 8 and under the copy limit (don't do this when stack only, as it generates awful code)
-    if(size < COPY_LIMIT && (size & 7) == 0 && !itl.stack_alloc) 
+    if(size < COPY_LIMIT && (size & (GPR_SIZE - 1)) == 0 && !itl.stack_alloc) 
     {
-        const auto tmp = new_tmp(func, 8);
+        const auto tmp = new_tmp(func, GPR_SIZE);
 
-        const u32 count = size / 8;
+        const u32 count = size / GPR_SIZE;
 
         for(u32 i = 0; i < count; i++)
         {
-            load_addr_slot(itl,func,tmp,src_addr,8,false,false);
-            store_addr_slot(itl,func,tmp,dst_addr,8,false);
+            load_addr_slot(itl,func,tmp,src_addr,GPR_SIZE,false,false);
+            store_addr_slot(itl,func,tmp,dst_addr,GPR_SIZE,false);
 
-            src_addr.addr.offset += 8;
-            dst_addr.addr.offset += 8;
+            src_addr.addr.offset += GPR_SIZE;
+            dst_addr.addr.offset += GPR_SIZE;
         } 
         
         return;
@@ -149,13 +146,13 @@ void ir_memcpy(Interloper&itl, Function& func, AddrSlot dst_addr, AddrSlot src_a
     const RegSlot src_ptr = collapse_struct_addr_oper(itl,func,src_addr);
     const RegSlot dst_ptr = collapse_struct_addr_oper(itl,func,dst_addr);
 
-    const TypedReg imm = {imm_slot,itl.usize_type};
-    const TypedReg src = {src_ptr,make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    const TypedReg dst = {dst_ptr,make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    static constexpr u32 REGS_SIZE = 3;
-    const TypedReg regs[REGS_SIZE] = {dst,src,imm};    
+    const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
+    const TypedReg src = {.slot=src_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const TypedReg dst = {.slot=dst_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
 
-    call_intrin_func_no_return(itl,func,*itl.memcpy,make_const_span(regs,0,REGS_SIZE));
+    const std::array regs = {dst,src,imm};    
+
+    call_intrin_func_no_return(itl,func,*itl.memcpy,regs);
 }
 
 
@@ -181,12 +178,11 @@ void ir_zero(Interloper&itl, Function& func, RegSlot dst_ptr, u32 size)
 
 
     const RegSlot imm_slot = mov_imm_res(itl,func,size);
-    const TypedReg imm = {imm_slot,itl.usize_type};
-    const TypedReg dst = {dst_ptr,make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
-    static constexpr u32 REGS_SIZE = 2;
-    const TypedReg regs[REGS_SIZE] = {dst,imm};
+    const TypedReg imm = {.slot=imm_slot,.type=itl.usize_type};
+    const TypedReg dst = {.slot=dst_ptr,.type=make_reference(itl,make_builtin(itl,builtin_type::byte_t))};
+    const std::array regs = {dst,imm};
     
-    call_intrin_func_no_return(itl,func,*itl.zero_mem,make_const_span(regs,0,REGS_SIZE));
+    call_intrin_func_no_return(itl,func,*itl.zero_mem,regs);
 }
 
 
@@ -238,14 +234,14 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
     
     const auto syscall_value = func_call->args[0]->known_value.gpr;
 
-    mov_imm(itl,func,spec_reg::rax,syscall_value);
+    mov_imm(itl,func,RegSlot(spec_reg::rax),syscall_value);
 
     // rcx and r11 are trashed and rax is the return value
     u32 unlock_set = (1 << x86_reg::rax) | (1 << x86_reg::rcx) | (1 << x86_reg::r11);
     
-    const spec_reg REG_ARGS[6] = {spec_reg::rdi,spec_reg::rsi,spec_reg::rdx,spec_reg::r10,spec_reg::r8,spec_reg::r9};
+    const std::array REG_ARGS = {spec_reg::rdi,spec_reg::rsi,spec_reg::rdx,spec_reg::r10,spec_reg::r8,spec_reg::r9};
 
-    for(u32 arg = 1; arg <= 6; arg++)
+    for(u32 arg = 1; arg <= REG_ARGS.size(); arg++)
     {
         if(arg_size >= arg + 1)
         {
@@ -253,7 +249,7 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
             lock_reg(itl,func,locked_reg);
             unlock_set = set_bit(unlock_set,special_reg_to_reg(itl.arch,locked_reg));
 
-            compile_expression(itl,func,func_call->args[arg],locked_reg);
+            compile_expression(itl,func,func_call->args[arg],RegSlot(locked_reg));
         }
     }
 
@@ -262,14 +258,14 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
     if(!is_special_reg(dst_slot,spec_reg::null))
     {
         // move result
-        mov_reg(itl,func,dst_slot,spec_reg::rax);
+        mov_reg(itl,func,dst_slot,RegSlot(spec_reg::rax));
     }
     
     unlock_reg_set(itl,func,unlock_set);    
 }
 
-const HashNode<String,IntrinHandler> INTRIN_TABLE[INTRIN_TABLE_SIZE] = 
+const std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE = std::to_array<HashNode<String,IntrinHandler>>( 
 {
-    {"",{nullptr,nullptr}},
-    {"intrin_syscall",{compile_syscall,type_check_syscall}},
-};
+    {.key="",.v={.emit=nullptr,.type_check=nullptr}},
+    {.key="intrin_syscall",.v={.emit=compile_syscall,.type_check=type_check_syscall}},
+});

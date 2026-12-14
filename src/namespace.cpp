@@ -6,7 +6,7 @@ AstNode* copy_ast(Interloper& itl, AstNode* node);
 template<typename T>
 T* alloc_type_decl(Interloper& itl)
 {
-    T* out = (T*)allocate(itl.type_allocator,sizeof(T));
+    auto* out = static_cast<T*>(allocate(itl.type_allocator,sizeof(T)));
     *out = {};
 
     return out;
@@ -14,7 +14,7 @@ T* alloc_type_decl(Interloper& itl)
 
 NameSpace* alloc_new_scope(ArenaAllocator& arena)
 {
-    NameSpace* new_scope = (NameSpace*)allocate(arena,sizeof(NameSpace));
+    auto* new_scope = static_cast<NameSpace*>(allocate(arena,sizeof(NameSpace)));
     assert(new_scope);
 
     *new_scope = {};
@@ -126,7 +126,7 @@ NameSpace* scan_namespace(Parser& parser, const Array<String>& name_space)
     }
 
     // Namespace does not allready exist create it!
-    const ConstSpan<String> new_space = make_const_span(name_space,name_idx,count(name_space) - name_idx);
+    const auto new_space = make_const_span(name_space,name_idx,count(name_space) - name_idx);
 
     for(const String& name : new_space)
     {
@@ -149,7 +149,7 @@ NameSpace* find_name_space(Interloper& itl, const String& name)
     return nullptr;
 }
 
-void print_depth(int depth);
+void print_depth(u32 depth);
 
 void print_namespace_tree(NameSpace* root, u32 depth)
 {
@@ -239,7 +239,7 @@ Result<TypeDecl*,itl_error> find_type_overload(Interloper& itl, TypeDef* def, co
     }
     
     // Record a new overload and return it ready for parsing
-    TypeDecl* generic_decl = alloc_type_decl<TypeDecl>(itl);
+    auto* generic_decl = alloc_type_decl<TypeDecl>(itl);
     *generic_decl = *decl;
 
     generic_decl->overload = overload;
@@ -319,7 +319,7 @@ Result<TypeDecl*,itl_error> lookup_incomplete_decl(Interloper& itl, const TypeLo
         case type_kind::enum_t: 
         case type_kind::struct_t:
         {
-            TypeDef* def = (TypeDef*)decl;
+            auto* def = reinterpret_cast<TypeDef*>(decl);
 
             // Check validity on templates
             if(def->decl.overload)
