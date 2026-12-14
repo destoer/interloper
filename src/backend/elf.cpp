@@ -17,12 +17,12 @@ static constexpr u32 PAGE_SIZE = 4096;
 struct ElfAllocSection
 {
     u32 section_idx = 0;
-    Elf64_Shdr header{};
+    Elf64_Shdr header = {};
     
-    u32 program_idx{};
-    Elf64_Phdr program_header{};   
+    u32 program_idx = 0;
+    Elf64_Phdr program_header = {};   
 
-    u32 symbol_idx{};
+    u32 symbol_idx = 0;
 
     // NOTE: code is owned externally in the 
     // for text AsmEmitter struct
@@ -31,23 +31,23 @@ struct ElfAllocSection
 
 struct ElfGlobal
 {
-    u32 program_idx;
-    Elf64_Phdr program_header;   
+    u32 program_idx = 0;
+    Elf64_Phdr program_header = {};   
 };
 
 struct ElfStringTable
 {
     u32 section_idx = 0;
-    Elf64_Shdr header{};
+    Elf64_Shdr header = {};
 
     Array<u8> buffer;
-    u32 cur_string_idx{};
+    u32 cur_string_idx = 0;
 };
 
 struct ElfSymbolTable
 {
     u32 section_idx = 0;
-    Elf64_Shdr header{};
+    Elf64_Shdr header = {};
 
     Array<Elf64_Sym> table;
 };
@@ -66,14 +66,14 @@ struct Elf
     os_target os = os_target::linux_t;
 
     // basic elf header
-    Elf64_Ehdr header{};
+    Elf64_Ehdr header = {};
 
     ElfStringTable section_string_table;
     ElfStringTable symtab_string_table;
 
     ElfAllocSection text_section;
     ElfAllocSection const_data;
-    ElfGlobal global{};
+    ElfGlobal global;
 
     ElfSymbolTable symbol_table;
 
@@ -642,7 +642,7 @@ void rewrite_rel_label(Interloper& itl,Elf& elf,const LinkOpcode& link, LabelSlo
     const u32 label_addr = label.offset;
     const u32 instr_addr = (link.offset + asm_emitter.base_vaddr);
 
-    const s32 rel_addr = static_cast<s32>(label_addr  - instr_addr) - 4;
+    const s32 rel_addr = (label_addr  - instr_addr) - 4;
 
     write_mem(elf.buffer,text_offset + link.offset,rel_addr);
 }
@@ -659,7 +659,7 @@ void rewrite_rel_const_pool(Interloper& itl,Elf& elf,const LinkOpcode& link, Poo
     const u32 const_addr = (const_pool.base_vaddr + section.offset);
     const u32 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
-    const s32 rel_addr = static_cast<s32>(const_addr - instr_addr) - 4;
+    const s32 rel_addr = (const_addr - instr_addr) - 4;
 
     write_mem(elf.buffer,text_offset + link.offset,rel_addr);
 }
