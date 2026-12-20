@@ -145,7 +145,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
 
                 default:
                 {
-                    return compile_error(itl,itl_error::invalid_statement,"Unknown enum struct initializer: %s",AST_INFO[static_cast<u32>(init_expr->type)]);
+                    return compile_error(itl,itl_error::invalid_statement,"Unknown enum struct initializer: %s",AST_INFO[static_cast<u32>(init_expr->type)].name);
                 }
             }
         }

@@ -1308,18 +1308,6 @@ void vprint_itl(Interloper& itl, const String fmt, va_list args)
     }
 }
 
-void print_itl(Interloper& itl, const String fmt, ...)
-{
-    va_list args;
-    va_start(args,fmt);
-
-    vprint_itl(itl,fmt,args);
-
-    putchar('\n');
-
-    va_end(args);
-}
-
 String named_symbol_name(Interloper& itl, const AstNode* node, const NamedSymbol& named_sym)
 {
     if(node->expr_type)

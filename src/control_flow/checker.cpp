@@ -355,7 +355,7 @@ Option<itl_error> type_check_switch_enum(Interloper& itl, Function& func, EnumTy
 
     if(case_type->enum_idx != target_type->enum_idx)
     {
-        return compile_error(itl,itl_error::enum_type_error,"differing enums %t : %t in switch statement",reinterpret_cast<Type*>(target_type),type);
+        return compile_error(itl,itl_error::enum_type_error,"differing enums %t : %t in switch statement",target_type,type);
     }
 
     const auto block_err = type_check_block(itl,func,*stmt.block);

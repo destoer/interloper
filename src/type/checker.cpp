@@ -427,8 +427,7 @@ Option<itl_error> type_check_pointer_nullable(Interloper& itl, const PointerType
 
     if(ltype->pointer_kind == pointer_type::reference && rtype->pointer_kind == pointer_type::nullable)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot assign a nullable pointer to a reference %t = %t",
-            reinterpret_cast<const Type*>(ltype),reinterpret_cast<const Type*>(rtype));
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot assign a nullable pointer to a reference %t = %t",ltype,rtype);
     }
 
     return option::none;
@@ -513,15 +512,13 @@ Option<itl_error> type_check_pointer(Interloper& itl,const Type* ltype, const Ty
 
     if(!is_plain(ltype) || !is_plain(rtype))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",
-            reinterpret_cast<const Type*>(base_ltype),reinterpret_cast<const Type*>(base_rtype));
+        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",base_ltype,base_rtype);
     }
 
     // if base types still aren't equal we have a problem!
     else if(!plain_type_equal(ltype,rtype))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",
-            reinterpret_cast<const Type*>(base_ltype),reinterpret_cast<const Type*>(base_rtype));
+        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type %t got %t",base_ltype,base_rtype);
     }
 
     return option::none;
