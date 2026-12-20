@@ -642,7 +642,7 @@ void rewrite_rel_label(Interloper& itl,Elf& elf,const LinkOpcode& link, LabelSlo
     const s64 label_addr = label.offset;
     const s64 instr_addr = (link.offset + asm_emitter.base_vaddr);
 
-    const s64 rel_addr = (label_addr  - instr_addr) - 4;
+    const auto rel_addr = static_cast<s32>((label_addr  - instr_addr) - 4);
 
     write_mem(elf.buffer,text_offset + link.offset,rel_addr);
 }
@@ -659,7 +659,7 @@ void rewrite_rel_const_pool(Interloper& itl,Elf& elf,const LinkOpcode& link, Poo
     const s64 const_addr = (const_pool.base_vaddr + section.offset);
     const s64 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
-    const s64 rel_addr = (const_addr - instr_addr) - 4;
+    const auto rel_addr = static_cast<s32>((const_addr - instr_addr) - 4);
 
     write_mem(elf.buffer,text_offset + link.offset,rel_addr);
 }
@@ -685,7 +685,7 @@ void rewrite_rel_load_store_addr(Interloper& itl,Elf& elf,const LinkOpcode& link
             const s64 const_addr = (const_pool.base_vaddr + section_offset);
             const s64 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
-            const s64 rel_addr = (const_addr - instr_addr) - 4;
+            const auto rel_addr = static_cast<s32>((const_addr - instr_addr) - 4);
 
             write_mem(elf.buffer,text_offset + link.offset,rel_addr);
             break;
@@ -696,7 +696,7 @@ void rewrite_rel_load_store_addr(Interloper& itl,Elf& elf,const LinkOpcode& link
             const s64 global_addr = (global.base_vaddr + section_offset);
             const s64 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
-            const s64 rel_addr = (global_addr - instr_addr) - 4;
+            const auto rel_addr = static_cast<s32>((global_addr - instr_addr) - 4);
 
             write_mem(elf.buffer,text_offset + link.offset,rel_addr);
             break;
