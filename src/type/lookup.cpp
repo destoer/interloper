@@ -118,7 +118,7 @@ Result<TypeDecl*,itl_error> lookup_type(Interloper& itl,const TypeLookupInfo& in
         // no such definition exists
         if(!(decl->flags & TYPE_DECL_DEF_FLAG))
         {
-            return compile_error(itl,itl_error::undeclared,"Type %n%s does not have a definition",info.name_space,info.name);
+            return compile_error2(itl,itl_error::undeclared,"Type {}{} does not have a definition",info.name_space,info.name);
         }
 
         // okay attempt to parse the def
@@ -244,7 +244,7 @@ TypeResult get_base_user_type(Interloper& itl, TypeNode* type_decl, TypeDecl* us
         else if(type_decl && !def_has_indirection(type_decl))
         {
             // TODO: add heuristics to scan for where!
-            return compile_error(itl,itl_error::black_hole,"Lookup type: type %S is recursively defined",user_type->name);     
+            return compile_error2(itl,itl_error::black_hole,"Lookup type: type {} is recursively defined",user_type->name);     
         }
     }
 
@@ -420,7 +420,7 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
 
                 if(complete_type)
                 {
-                    return compile_error(itl,itl_error::mismatched_args,"type is constant and cannot be deduced by assign");
+                    return compile_error2(itl,itl_error::mismatched_args,"type is constant and cannot be deduced by assign");
                 }
 
                 type = make_array(itl,type,DEDUCE_SIZE,flags);
@@ -432,7 +432,7 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
     // Any deduction has to proceed the indirection as the deduction is done by an assignment.
     if(last_deduction > lowest_indirection)
     {
-        return compile_error(itl,itl_error::mismatched_args,"Cannot have deduction for array size where indirection already exists");
+        return compile_error2(itl,itl_error::mismatched_args,"Cannot have deduction for array size where indirection already exists");
     }
 
     type_decl->node.expr_type = type;

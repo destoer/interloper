@@ -123,7 +123,7 @@ ConstValueResult access_builtin_type_info(Interloper& itl, builtin_type type, co
         return ConstValue{.type=make_builtin(itl,builtin_type::u32_t),.value=info.min};
     }
 
-    return compile_error(itl,itl_error::undefined_type_oper,"unknown type info for builtin type %s.%S",TYPE_NAMES[static_cast<u32>(type)],member_name);
+    return compile_error2(itl,itl_error::undefined_type_oper,"unknown type info for builtin type {}.{}",TYPE_NAMES[static_cast<u32>(type)],member_name);
 }
 
 
@@ -167,7 +167,7 @@ ConstValueResult access_type_info(Interloper& itl,const TypeDecl& type_decl, con
 
             else
             {
-                return compile_error(itl,itl_error::enum_type_error,"unknown type info for struct %S",type_decl.name);
+                return compile_error2(itl,itl_error::enum_type_error,"unknown type info for struct {}",type_decl.name);
             }
         }
 
@@ -184,13 +184,13 @@ ConstValueResult access_type_info(Interloper& itl,const TypeDecl& type_decl, con
 
             else
             {
-                return compile_error(itl,itl_error::enum_type_error,"unknown type info for enum %S",type_decl.name);
+                return compile_error2(itl,itl_error::enum_type_error,"unknown type info for enum {}",type_decl.name);
             }
         }
 
         case type_kind::alias_t:
         {
-            return compile_error(itl,itl_error::generic_type_error,"cannot access type properties on alias %S",type_decl.name);
+            return compile_error2(itl,itl_error::generic_type_error,"cannot access type properties on alias {}",type_decl.name);
         }
     }
 
@@ -317,7 +317,7 @@ Result<TypeDecl*,itl_error> parse_def(Interloper& itl, TypeDecl* decl)
         case type_def_state::checking:
         {
             // TODO: add heuristics to scan for where!
-            return compile_error(itl,itl_error::black_hole,"Parse def: type %S is recursively defined",decl->name);
+            return compile_error2(itl,itl_error::black_hole,"Parse def: type {} is recursively defined",decl->name);
         }
 
         // already checked we don't care

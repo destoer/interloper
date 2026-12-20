@@ -52,7 +52,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
 
     if(old_type->flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot cast struct value reference %t",old_type);
+        return compile_error2(itl,itl_error::pointer_type_error,"Cannot cast struct value reference {}",old_type);
     }
 
     const auto new_type_res = get_type(itl,cast->type);
@@ -151,7 +151,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
 
         else
         {
-            return compile_error(itl,itl_error::illegal_cast,"cannot cast %t -> %t",old_type,new_type);
+            return compile_error2(itl,itl_error::illegal_cast,"cannot cast {} -> {}",old_type,new_type);
         }
     }
 
@@ -193,7 +193,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
     {
         if(!is_vla(new_type))
         {
-            return compile_error(itl,itl_error::illegal_cast,"Cannot recast to fixed array %t -> %t",old_type,new_type);
+            return compile_error2(itl,itl_error::illegal_cast,"Cannot recast to fixed array {} -> {}",old_type,new_type);
         }
 
         cast->oper = cast_oper::recast_array;
@@ -202,7 +202,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
     // fuck knows
     else
     {
-        return compile_error(itl,itl_error::illegal_cast,"cannot cast %t -> %t",old_type,new_type);      
+        return compile_error2(itl,itl_error::illegal_cast,"cannot cast {} -> {}",old_type,new_type);      
     }
 
     return new_type;
@@ -221,7 +221,7 @@ TypeResult type_check_cast_ref(Interloper& itl, AstNode* expr)
     const auto old_pointer = *expr_res;
     if(!is_pointer(old_pointer))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cast ref requires a pointer got %t",old_pointer);
+        return compile_error2(itl,itl_error::pointer_type_error,"Cast ref requires a pointer got {}",old_pointer);
     }
 
 

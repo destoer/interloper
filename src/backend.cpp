@@ -63,7 +63,7 @@ Option<itl_error> func_graph_pass(Interloper& itl, Function& func)
     if(!test_bit_set_intersection(start_block.links,func.emitter.reach_func_exit))
     {
         itl.ctx.expr = reinterpret_cast<AstNode*>(func.root);
-        return compile_error(itl,itl_error::missing_return,"[COMPILE]: not all paths return in function %S",func.name);      
+        return compile_error2(itl,itl_error::missing_return,"[COMPILE]: not all paths return in function {}",func.name);      
     }
 
     return option::none;
@@ -149,7 +149,7 @@ void compile_symbol(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_
 
 void compile_expr_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode* node, [[maybe_unused]] RegSlot dst_slot)
 {
-    (void)compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: invalid expression '%s'",AST_INFO[static_cast<u32>(node->type)].name);
+    compile_panic2(itl,itl_error::invalid_expr,"[COMPILE]: invalid expression '{}'",AST_INFO[static_cast<u32>(node->type)].name);
 }
 
 Type* compile_expression(Interloper &itl,Function &func,AstNode *node,RegSlot dst_slot)
@@ -325,7 +325,7 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
 
         default:
         {
-            (void)compile_panic(itl,itl_error::invalid_expr,"could not assign to expr: %s",AST_INFO[static_cast<u32>(assign->left->type)].name);
+            compile_panic2(itl,itl_error::invalid_expr,"could not assign to expr: {}",AST_INFO[static_cast<u32>(assign->left->type)].name);
             break;
         }
     }
@@ -333,7 +333,7 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
 
 void compile_stmt_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode* node)
 {
-    (void)compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: Unknown statement: %s",AST_INFO[static_cast<u32>(node->type)].name);   
+    compile_panic2(itl,itl_error::invalid_expr,"[COMPILE]: Unknown statement: {}",AST_INFO[static_cast<u32>(node->type)].name);   
 }
 
 void compile_block(Interloper& itl, Function& func,AstBlock& block)

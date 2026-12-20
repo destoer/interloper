@@ -194,7 +194,7 @@ TypeResult type_check_syscall(Interloper &itl,FuncCallNode *func_call)
 
     if(arg_size < 1)
     {
-        return compile_error(itl,itl_error::mismatched_args,"expected 3 args for intrin_syscall got %d",arg_size);
+        return compile_error2(itl,itl_error::mismatched_args,"expected 3 args for intrin_syscall got {}",arg_size);
     }
 
     // TODO: Should probably just replace this with a value.
@@ -216,7 +216,7 @@ TypeResult type_check_syscall(Interloper &itl,FuncCallNode *func_call)
 
         if(!is_trivial_copy(type))
         {
-            return compile_error(itl,itl_error::mismatched_args,"Arg %d of type %t does not fit inside a gpr",arg,type);
+            return compile_error2(itl,itl_error::mismatched_args,"Arg {} of type {} does not fit inside a gpr",arg,type);
         }
     }
 

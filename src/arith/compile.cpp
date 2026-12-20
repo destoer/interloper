@@ -172,7 +172,7 @@ void compile_arith_bin(Interloper& itl, Function& func, AstNode* expr, RegSlot d
 
     else
     {
-        (void)compile_panic(itl,itl_error::int_type_error,"Cannot perform arithmetic operations on %t",type);
+        compile_panic2(itl,itl_error::int_type_error,"Cannot perform arithmetic operations on {}",type);
     }
 }
 
@@ -464,7 +464,7 @@ void compile_addrof_expr(Interloper& itl,Function &func,AstNode *addr_expr, RegS
 
         default:
         {
-            compile_panic(itl,itl_error::unimplemented,"Load addr not implemented on ast type: %s",AST_INFO[static_cast<u32>(addr_expr->type)].name);
+            compile_panic2(itl,itl_error::unimplemented,"Load addr not implemented on ast type: {}",AST_INFO[static_cast<u32>(addr_expr->type)].name);
             break;
         }
     }

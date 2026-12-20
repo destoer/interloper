@@ -257,7 +257,7 @@ void print_specifier_itl([[maybe_unused]] Interloper& itl, const Param& paramete
         printf("%s",parameter.buf);
     }
 
-    else if constexpr(std::is_same_v<Param,const char*> || std::is_same_v<Param,char*>)
+    else if constexpr(std::is_convertible_v<Param,const char*>)
     {
         printf("%s",parameter);
     }
@@ -272,7 +272,7 @@ void print_specifier_itl([[maybe_unused]] Interloper& itl, const Param& paramete
         print_depth(parameter.depth);
     }
 
-    else if constexpr(std::is_same_v<Param,NameSpace*>)
+    else if constexpr(std::is_convertible_v<Param,NameSpace*>)
     {
         if(parameter)
         {
@@ -281,11 +281,11 @@ void print_specifier_itl([[maybe_unused]] Interloper& itl, const Param& paramete
     }
 
     // TODO: There must be an easy way to just inner const qualify a type?
-    else if constexpr(std::is_same_v<Param,const Type*> ||  std::is_same_v<Param,Type*> ||
-        std::is_same_v<Param,const ArrayType*> || std::is_same_v<Param,ArrayType*> ||
-        std::is_same_v<Param,const PointerType*> || std::is_same_v<Param,PointerType*> ||
-        std::is_same_v<Param,const StructType*> || std::is_same_v<Param,StructType*> ||
-        std::is_same_v<Param,const EnumType*> || std::is_same_v<Param,EnumType*> 
+    else if constexpr(std::is_convertible_v<Param,const Type*> ||
+        std::is_convertible_v<Param,const ArrayType*> ||
+        std::is_convertible_v<Param,const PointerType*> ||
+        std::is_convertible_v<Param,const StructType*> || 
+        std::is_convertible_v<Param,const EnumType*>
     )
     {
         if(parameter)
@@ -330,15 +330,14 @@ void print_itl(Interloper& itl, const String& fmt, const Param& parameter, Param
     }
 }
 
-// NOTE: We are using this because we cannot pass non POD types as va_args (cannot default initialize fields).
-// We also cannot use std::format as we need to pass through a context for accessing compiler state.
+
 template <typename ...Params>
 void println_itl(Interloper& itl, const String& fmt, Params... parameters)
 {
     print_itl(itl,fmt,std::forward<Params>(parameters)...);
+    putchar('\n');
 }
 
-// TODO: We should rename the bottom level primitives to make sure we have updated the fmt strings
 template <typename ...Params>
 inline itl_error compile_error2(Interloper &itl,itl_error error,const String& fmt, Params... parameters)
 {

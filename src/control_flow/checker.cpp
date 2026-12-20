@@ -2,7 +2,7 @@ TypeResult check_signed_fit(Interloper& itl, Type* unsigned_type)
 {
     if(is_builtin_type(unsigned_type,builtin_type::u64_t))
     {
-        return compile_error(itl,itl_error::int_type_error,"Cannot compare s64 and u64");
+        return compile_error2(itl,itl_error::int_type_error,"Cannot compare s64 and u64");
     }
 
     // Can probably constraint this more but just be lazy
@@ -25,7 +25,7 @@ TypeResult find_in_idx(Interloper& itl, Type* ltype, Type* rtype, bool is_inc)
 
         if(is_builtin_type(largest,builtin_type::u64_t))
         {
-            return compile_error(itl,itl_error::int_type_error,"Cannot compare s64 and u64 forced decrement");
+            return compile_error2(itl,itl_error::int_type_error,"Cannot compare s64 and u64 forced decrement");
         }
 
         return itl.ssize_type;
@@ -54,7 +54,7 @@ Option<itl_error> type_check_for_range_idx(Interloper& itl,Function& func, ForRa
 
     if(!is_integer(cmp->left->expr_type) || !is_integer(cmp->right->expr_type))
     {
-        return compile_error(itl,itl_error::bool_type_error,"expected integer's in range condition got %t %t",
+        return compile_error2(itl,itl_error::bool_type_error,"expected integer's in range condition got {} {}",
             cmp->left->expr_type,cmp->right->expr_type);
     }    
 
@@ -95,7 +95,7 @@ Option<itl_error> type_check_for_range_arr(Interloper& itl, Function& func, ForR
     const auto arr_type = *arr_res;
     if(!is_array(arr_type))
     {
-        return compile_error(itl,itl_error::array_type_error,"Expected array for range stmt got %t",arr_type);
+        return compile_error2(itl,itl_error::array_type_error,"Expected array for range stmt got {}",arr_type);
     }
 
     Type* contained_type = index_arr(arr_type);
@@ -175,7 +175,7 @@ Option<itl_error> type_check_for_range(Interloper& itl, Function& func, AstNode*
 
         default:
         {
-            return compile_error(itl,itl_error::invalid_expr,"Only <, <=, >, >= are defined for range for");
+            return compile_error2(itl,itl_error::invalid_expr,"Only <, <=, >, >= are defined for range for");
         }
     }
 }
@@ -210,7 +210,7 @@ Option<itl_error> type_check_for_iter(Interloper& itl, Function& func, AstNode* 
 
     if(!is_bool(cond))
     {
-        return compile_error(itl,itl_error::bool_type_error,"expected bool got %t in for condition",cond);
+        return compile_error2(itl,itl_error::bool_type_error,"expected bool got {} in for condition",cond);
     }    
 
 
@@ -251,7 +251,7 @@ Option<itl_error> type_check_if_stmt(Interloper& itl, Function& func, IfStmt* st
 
     else
     {
-        return compile_error(itl,itl_error::bool_type_error,"expected bool got %t in if condition",ltype);
+        return compile_error2(itl,itl_error::bool_type_error,"expected bool got {} in if condition",ltype);
     }
 
     return type_check_block(itl,func,*stmt->block);
@@ -312,7 +312,7 @@ Option<itl_error> type_check_while(Interloper& itl, Function& func, AstNode* stm
 
     else
     {
-        return compile_error(itl,itl_error::bool_type_error,"expected integer, pointer or bool got %t in for condition",expr);
+        return compile_error2(itl,itl_error::bool_type_error,"expected integer, pointer or bool got {} in for condition",expr);
     }
 
 
@@ -348,14 +348,14 @@ Option<itl_error> type_check_switch_enum(Interloper& itl, Function& func, EnumTy
 
     if(!is_enum(type))
     {
-        return compile_error(itl,itl_error::int_type_error,"Expected enum case for switch statement");
+        return compile_error2(itl,itl_error::int_type_error,"Expected enum case for switch statement");
     }
 
     auto* case_type = reinterpret_cast<EnumType*>(type);
 
     if(case_type->enum_idx != target_type->enum_idx)
     {
-        return compile_error(itl,itl_error::enum_type_error,"differing enums %t : %t in switch statement",target_type,type);
+        return compile_error2(itl,itl_error::enum_type_error,"differing enums {} : {} in switch statement",target_type,type);
     }
 
     const auto block_err = type_check_block(itl,func,*stmt.block);
@@ -379,12 +379,12 @@ Option<itl_error> type_check_switch_int(Interloper& itl, Function& func, Case& s
     const auto type = *stmt_res;
     if(!is_integer(type))
     {
-        return compile_error(itl,itl_error::int_type_error,"Expected integer case for switch statement");
+        return compile_error2(itl,itl_error::int_type_error,"Expected integer case for switch statement");
     }
 
     if(!stmt.statement->known_value)
     {
-        return compile_error(itl,itl_error::int_type_error,"Switch case must be a compile time integer");
+        return compile_error2(itl,itl_error::int_type_error,"Switch case must be a compile time integer");
     }
 
     const auto block_err = type_check_block(itl,func,*stmt.block);
@@ -413,7 +413,7 @@ Option<itl_error> type_check_switch(Interloper& itl, Function& func, AstNode* st
 
     if(size == 0)
     {
-        return compile_error(itl,itl_error::missing_args,"Switch statement has no cases");
+        return compile_error2(itl,itl_error::missing_args,"Switch statement has no cases");
     }
     
     const auto expr_res = type_check_expr(itl,switch_node->expr);
@@ -437,7 +437,7 @@ Option<itl_error> type_check_switch(Interloper& itl, Function& func, AstNode* st
 
     else
     {
-        return compile_error(itl,itl_error::int_type_error,"Expected enum or int for switch stmt");
+        return compile_error2(itl,itl_error::int_type_error,"Expected enum or int for switch stmt");
     }
 
 
@@ -493,7 +493,7 @@ Option<itl_error> type_check_switch(Interloper& itl, Function& func, AstNode* st
     if(switch_type == switch_kind::enum_t && !switch_node->default_statement && size != enumeration.member_map.size)
     {
         // TODO: print the missing cases
-        return compile_error(itl,itl_error::missing_case,"switch on enum %S missing cases:",enumeration.name);    
+        return compile_error2(itl,itl_error::missing_case,"switch on enum {} missing cases:",enumeration.name);    
     }
 
 
@@ -507,7 +507,7 @@ Option<itl_error> type_check_switch(Interloper& itl, Function& func, AstNode* st
         // these statements have no gap, this means they are duplicated
         if(cur_gap == 0)
         {
-            return compile_error(itl,itl_error::redeclaration,"duplicate case %d",switch_node->statements[i].value);
+            return compile_error2(itl,itl_error::redeclaration,"duplicate case {}",switch_node->statements[i].value);
         }
 
         switch_node->gap += cur_gap;

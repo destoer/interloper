@@ -106,7 +106,7 @@ Option<itl_error> check_redeclaration(Interloper& itl, NameSpace* root, const St
 
     if(existing_def)
     {
-        return compile_error(itl,itl_error::redeclaration,"%S (%s) has been redeclared as a %S!",
+        return compile_error2(itl,itl_error::redeclaration,"{} ({}) has been redeclared as a {}!",
             name,definition_type_name(existing_def),checked_def_type);
     }
 
@@ -270,7 +270,7 @@ Option<parse_error> enum_decl(Interloper& itl,Parser& parser, const ParsedAttr &
 
     if(name_tok.type != token_type::symbol)
     {
-        (void)compile_error(itl,itl_error::missing_name,"Expected symbol for enum name got %s",tok_name(name_tok.type));
+        (void)compile_error2(itl,itl_error::missing_name,"Expected symbol for enum name got {}",tok_name(name_tok.type));
         return parse_error::itl_error;
     }
 

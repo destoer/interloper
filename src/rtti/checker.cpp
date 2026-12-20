@@ -4,7 +4,7 @@ Result<u32,itl_error> cache_struct_index(Interloper& itl, NameSpace* name_space,
     auto type_res = lookup_type(itl,info);
     if(!type_res)
     {
-        return compile_error(itl,itl_error::struct_error,"could not find struct %s for rtti",name.buf);
+        return compile_error2(itl,itl_error::struct_error,"could not find struct {} for rtti",name.buf);
     }
 
     TypeDecl* type_decl = *type_res; 
@@ -18,7 +18,7 @@ Result<u32,itl_error> cache_offset(Interloper& itl,Struct& structure, const Stri
 
     if(!member_opt)
     {
-        return compile_error(itl,itl_error::rtti_error,"could not find offset for %S.%S",structure.name,member_name);
+        return compile_error2(itl,itl_error::rtti_error,"could not find offset for {}.{}",structure.name,member_name);
     }
 
     const auto member = *member_opt;

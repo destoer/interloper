@@ -39,7 +39,7 @@ TypeResult type_check_shift(Interloper& itl, AstNode* expr) {
 
     if(!(is_integer(bin.ltype) && is_integer(bin.rtype)))
     {
-        return compile_error(itl,itl_error::int_type_error,"shifts only defined for integers, got %t and %t",bin.ltype,bin.rtype);
+        return compile_error2(itl,itl_error::int_type_error,"shifts only defined for integers, got {} and {}",bin.ltype,bin.rtype);
     }
 
     return bin.ltype;
@@ -58,7 +58,7 @@ TypeResult type_check_boolean_logic(Interloper& itl, AstNode* expr) {
 
     if(!is_bool(bin.ltype) || !is_bool(bin.rtype))
     {
-        return compile_error(itl,itl_error::bool_type_error,"Boolean logic is only defined on bools %t %s %t",
+        return compile_error2(itl,itl_error::bool_type_error,"Boolean logic is only defined on bools {} {} {}",
             bin.ltype,BOOLEAN_LOGIC_NAMES[static_cast<u32>(logic->oper)],bin.rtype);
     }
 
@@ -102,7 +102,7 @@ Result<b32,itl_error> check_static_cmp(Interloper& itl, const Type* value, const
             return true;
         }
 
-        return compile_error(itl,itl_error::out_of_bounds,"value: %X exceeds type %t",v,oper);
+        return compile_error2(itl,itl_error::out_of_bounds,"value: {} exceeds type {}",v,oper);
     }
 
     
@@ -122,7 +122,7 @@ Result<b32,itl_error> check_static_cmp(Interloper& itl, const Type* value, const
 
         if(signed_value < min || signed_value > max)
         {
-            return compile_error(itl,itl_error::out_of_bounds,"value: exceeds type bounds %t: %l < %l < %l",oper,min,signed_value,max);
+            return compile_error2(itl,itl_error::out_of_bounds,"value: exceeds type bounds {}: {} < {} < {}",oper,min,signed_value,max);
         }
 
         return true;
@@ -135,7 +135,7 @@ Result<b32,itl_error> check_static_cmp(Interloper& itl, const Type* value, const
             return true;
         }
 
-        return compile_error(itl,itl_error::out_of_bounds,"value: %X exceeds type %t",v,oper);
+        return compile_error2(itl,itl_error::out_of_bounds,"value: {} exceeds type {}",v,oper);
     }
 
     return false;
@@ -331,7 +331,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
         {
             if(right.v == 0)
             {
-                return compile_error(itl,itl_error::int_type_error,"Modulus by zero");
+                return compile_error2(itl,itl_error::int_type_error,"Modulus by zero");
             }
 
             if(final_sign)
@@ -346,7 +346,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
         {
             if(right.v == 0)
             {
-                return compile_error(itl,itl_error::int_type_error,"Division by zero");
+                return compile_error2(itl,itl_error::int_type_error,"Division by zero");
             }
 
             if(final_sign)
@@ -422,7 +422,7 @@ TypeResult compute_known_float_arith(Interloper& itl, ArithBinNode* bin)
 
         default: 
         {
-            return compile_error(itl,itl_error::invalid_expr,"operation is not defined for floats");
+            return compile_error2(itl,itl_error::invalid_expr,"operation is not defined for floats");
         }
     }
 }
@@ -450,7 +450,7 @@ TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
     {
         if(type != arith_bin_type::add_t && type != arith_bin_type::sub_t)
         {
-            return compile_error(itl,itl_error::invalid_expr,"operation is not defined for pointers");
+            return compile_error2(itl,itl_error::invalid_expr,"operation is not defined for pointers");
 
         }
 
@@ -462,7 +462,7 @@ TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
     {
         if(type != arith_bin_type::sub_t)
         {
-            return compile_error(itl,itl_error::invalid_expr,"operation is not defined for pointers");
+            return compile_error2(itl,itl_error::invalid_expr,"operation is not defined for pointers");
         }
 
         return make_builtin(itl,builtin_type::u64_t);
@@ -481,7 +481,7 @@ TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
             return make_builtin(itl,builtin_type::f64_t);
         }
 
-        return compile_error(itl,itl_error::invalid_expr,"operation is not defined for floats");
+        return compile_error2(itl,itl_error::invalid_expr,"operation is not defined for floats");
     }
 
     else if(is_bool(bin.ltype) && is_bool(bin.rtype))
@@ -498,7 +498,7 @@ TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
 
         else
         {
-            return compile_error(itl,itl_error::invalid_expr,"operation is not defined for bool");
+            return compile_error2(itl,itl_error::invalid_expr,"operation is not defined for bool");
         }
     }
 
@@ -514,7 +514,7 @@ TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
     }
 
     // No idea!
-    return compile_error(itl,itl_error::int_type_error,"Cannot perform arithmetic operations on %t and %t",bin.ltype,bin.rtype);
+    return compile_error2(itl,itl_error::int_type_error,"Cannot perform arithmetic operations on {} and {}",bin.ltype,bin.rtype);
 }
 
 u64 compute_known_unary_arith(ArithUnaryNode* unary)
@@ -570,7 +570,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
         {
             if(!is_integer(rtype) && !is_float(rtype))
             {
-                return compile_error(itl,itl_error::int_type_error,"Unary arith %s only defined on ints and floats got: %t",
+                return compile_error2(itl,itl_error::int_type_error,"Unary arith {} only defined on ints and floats got: {}",
                     ARITH_UNARY_NAMES[static_cast<u32>(unary->oper)],rtype);
             }
 
@@ -581,7 +581,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
         {
             if(!is_integer(rtype))
             {
-                return compile_error(itl,itl_error::int_type_error,"Bitwise not is only defined on ints got: %t",rtype);
+                return compile_error2(itl,itl_error::int_type_error,"Bitwise not is only defined on ints got: {}",rtype);
             }
 
             return rtype;
@@ -595,7 +595,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
                 return make_builtin(itl,builtin_type::bool_t);
             }
 
-            return compile_error(itl,itl_error::bool_type_error,"compile: logical_not expected any of(integer, array, pointer, bool)  got: %t",rtype);
+            return compile_error2(itl,itl_error::bool_type_error,"compile: logical_not expected any of(integer, array, pointer, bool)  got: {}",rtype);
         }
     }
 
@@ -622,7 +622,7 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
     auto type = *res;
     if(type->flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot take pointer on struct value arg %t",type);
+        return compile_error2(itl,itl_error::pointer_type_error,"Cannot take pointer on struct value arg {}",type);
     }
 
     if(is_func_pointer(type))
@@ -643,7 +643,7 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
 
     if(is_fixed_array(type))
     {
-        return compile_error(itl,itl_error::array_type_error,"Cannot take pointer to fixed sized array");
+        return compile_error2(itl,itl_error::array_type_error,"Cannot take pointer to fixed sized array");
     }
 
     return make_reference(itl,type);
@@ -664,20 +664,20 @@ TypeResult type_check_deref(Interloper& itl, AstNode* expr)
 
     if(type->flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot dereference struct value reference %t",type);
+        return compile_error2(itl,itl_error::pointer_type_error,"Cannot dereference struct value reference {}",type);
     }
 
     // make sure we actually have a pointer
     if(!is_pointer(type))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Expected pointer got: %t",type);
+        return compile_error2(itl,itl_error::pointer_type_error,"Expected pointer got: {}",type);
     }
 
     auto* pointer = reinterpret_cast<PointerType*>(type);
 
     if(pointer->pointer_kind == pointer_type::nullable)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot dereference a nullable pointer %t",type);
+        return compile_error2(itl,itl_error::pointer_type_error,"Cannot dereference a nullable pointer {}",type);
     }
 
     return pointer->contained_type;
@@ -729,7 +729,7 @@ TypeResult access_builtin_type_info(Interloper& itl, AstNode* node, builtin_type
 
     else
     {
-        return compile_error(itl,itl_error::generic_type_error,"unknown type info for builtin type %s.%S",TYPE_NAMES[static_cast<u32>(type)],member_name);
+        return compile_error2(itl,itl_error::generic_type_error,"unknown type info for builtin type {}.{}",TYPE_NAMES[static_cast<u32>(type)],member_name);
     }
 
     return info.is_signed? itl.ssize_type : itl.usize_type;
@@ -772,7 +772,7 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
                 return itl.usize_type;
             }
 
-            return compile_error(itl,itl_error::struct_error,"Unknown type info for struct %S",type_decl->name);
+            return compile_error2(itl,itl_error::struct_error,"Unknown type info for struct {}",type_decl->name);
         }
 
         case type_kind::enum_t:
@@ -786,12 +786,12 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
                 return itl.usize_type;
             }
 
-            return compile_error(itl,itl_error::enum_type_error,"Unknown type info for enum %S",type_decl->name);
+            return compile_error2(itl,itl_error::enum_type_error,"Unknown type info for enum {}",type_decl->name);
         }
 
         case type_kind::alias_t:
         {
-            return compile_error(itl,itl_error::generic_type_error,"Cannot access type properties on alias %S",type_decl->name);
+            return compile_error2(itl,itl_error::generic_type_error,"Cannot access type properties on alias {}",type_decl->name);
         }
     }
 

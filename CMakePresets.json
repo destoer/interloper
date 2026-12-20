@@ -6,7 +6,7 @@
       "hidden": true,
       "binaryDir": "build/${presetName}",
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-fno-exceptions -pedantic -fno-rtti -fno-omit-frame-pointer -Wall -Wextra -Werror"
+        "CMAKE_CXX_FLAGS": "-fno-exceptions -pedantic -fno-rtti -fno-omit-frame-pointer -Wall -Wextra -Werror -fmax-errors=15"
       }
     },
     {

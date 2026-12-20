@@ -107,7 +107,7 @@ Result<StructType*,itl_error> lookup_struct(Interloper& itl, const TypeLookupInf
 
     if(!is_struct(type))
     {
-        return compile_error(itl,itl_error::struct_error,"Type %t is not a struct",type);
+        return compile_error2(itl,itl_error::struct_error,"Type {} is not a struct",type);
     }
 
     return reinterpret_cast<StructType*>(type);
@@ -144,7 +144,7 @@ Option<itl_error> handle_recursive_type(Interloper& itl,const String& struct_nam
         else
         {
             // panic to prevent having our struct collapse into a black hole
-            return compile_error(itl,itl_error::black_hole,"%S : is recursively defined via %S",struct_name,type_decl->name);
+            return compile_error2(itl,itl_error::black_hole,"{} : is recursively defined via {}",struct_name,type_decl->name);
         }
     }
 
@@ -239,7 +239,7 @@ Result<u32,itl_error> add_member(Interloper& itl,Struct& structure,DeclNode* mem
 
     if(contains(structure.member_map,member.name))
     {
-        const auto res = compile_error(itl,itl_error::redeclaration,"%S : member %S redeclared",structure.name,member.name);
+        const auto res = compile_error2(itl,itl_error::redeclaration,"{} : member {} redeclared",structure.name,member.name);
         destroy_struct(structure);
         return res;
     }

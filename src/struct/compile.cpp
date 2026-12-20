@@ -324,7 +324,7 @@ TypedAddr compute_member_addr(Interloper& itl, Function& func, StructAccessNode*
 
         default: 
         {
-            (void)compile_panic(itl,itl_error::struct_error,"Unknown struct access %s",AST_INFO[static_cast<u32>(struct_access->expr->type)].name);
+            compile_panic2(itl,itl_error::struct_error,"Unknown struct access {}",AST_INFO[static_cast<u32>(struct_access->expr->type)].name);
             break;
         }
     }

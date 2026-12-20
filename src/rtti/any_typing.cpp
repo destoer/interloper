@@ -292,7 +292,7 @@ TypeTrieNode& make_rtti_internal(Interloper& itl, const Type* type)
 
         default:
         {
-            compile_panic(itl,itl_error::invalid_expr, "Any type info not handled for %t",type);
+            compile_panic2(itl,itl_error::invalid_expr, "Any type info not handled for {}",type);
         }
     }
 }
