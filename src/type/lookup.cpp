@@ -363,7 +363,7 @@ TypeResult get_type(Interloper& itl, TypeNode* type_decl,u32 struct_idx_override
     }
 
     s32 last_deduction = 0;
-    s32 lowest_indirection = count(type_decl->compound) + 1;
+    s32 lowest_indirection = count_s32(type_decl->compound) + 1;
 
     // arrays, pointers
     // NOTE: parse backwards so the plain type

@@ -468,7 +468,6 @@ Option<itl_error> type_check_pointer(Interloper& itl,const Type* ltype, const Ty
         // types are mismatched we are done
         if(ltype->kind != rtype->kind)
         {
-            indirection = false;
             break;
         }
 
