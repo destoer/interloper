@@ -6,7 +6,7 @@ void print_generic_overload(Interloper& itl, const ConstSpan<Generic>& generic_o
     {   
         if(generic.constraint != constraint_type::type)
         {
-            print_itl(itl,"%S = %t",generic.name,generic.type);
+            println_itl2(itl,"{} = {}",generic.name,generic.type);
         }
 
         else
@@ -15,12 +15,12 @@ void print_generic_overload(Interloper& itl, const ConstSpan<Generic>& generic_o
 
             if(value.type == known_value_type::gpr_t)
             {
-                print_itl(itl,"%S = %d",generic.name,value.gpr);
+                println_itl2(itl,"{} = {}",generic.name,value.gpr);
             }
 
             else
             {
-                print_itl(itl,"%S = %f",generic.name,value.fpr);
+                println_itl2(itl,"{} = {}",generic.name,value.fpr);
             }
         }
     }

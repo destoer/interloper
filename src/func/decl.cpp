@@ -89,7 +89,7 @@ Option<itl_error> type_check_function(Interloper& itl, Function& func)
 
     if(itl.error_count != error_count && func.from_generic)
     {
-        print_itl(itl,"Error in generic function %S with substitution from:",func.root->name);
+        println_itl2(itl,"Error in generic function {} with substitution from:",func.root->name);
 
         const auto caller_filename = func.root->generic_call_filename;
 

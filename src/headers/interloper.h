@@ -229,7 +229,7 @@ struct Depth
 
 
 // Base case just print the string
-void print_itl([[maybe_unused]] Interloper& itl, const String& fmt)
+void print_itl2([[maybe_unused]] Interloper& itl, const String& fmt)
 {
     printf("%s",fmt.buf);
 }
@@ -303,7 +303,7 @@ void print_specifier_itl([[maybe_unused]] Interloper& itl, const Param& paramete
 // NOTE: We are using this because we cannot pass non POD types as va_args (cannot default initialize fields).
 // We also cannot use std::format as we need to pass through a context for accessing compiler state.
 template <typename Param, typename ...Params>
-void print_itl(Interloper& itl, const String& fmt, const Param& parameter, Params... parameters)
+void print_itl2(Interloper& itl, const String& fmt, const Param& parameter, Params... parameters)
 {
     size_t i = 0;
     for(i = 0; i < fmt.size; i++)
@@ -326,15 +326,15 @@ void print_itl(Interloper& itl, const String& fmt, const Param& parameter, Param
     if(i != fmt.size)
     {
         String copy = string_offset(fmt,i);
-        print_itl(itl, copy, parameters...);
+        print_itl2(itl, copy, parameters...);
     }
 }
 
 
 template <typename ...Params>
-void println_itl(Interloper& itl, const String& fmt, Params... parameters)
+void println_itl2(Interloper& itl, const String& fmt, Params... parameters)
 {
-    print_itl(itl,fmt,std::forward<Params>(parameters)...);
+    print_itl2(itl,fmt,std::forward<Params>(parameters)...);
     putchar('\n');
 }
 
@@ -361,7 +361,7 @@ inline itl_error compile_error2(Interloper &itl,itl_error error,const String& fm
         printf("error: %s %d:%d: ",itl.ctx.filename.buf,line,col);
 
 
-        println_itl(itl,fmt,std::forward<Params>(parameters)...);
+        println_itl2(itl,fmt,std::forward<Params>(parameters)...);
 
         print_line(itl.ctx.filename,line);
     }
@@ -370,7 +370,7 @@ inline itl_error compile_error2(Interloper &itl,itl_error error,const String& fm
     {
         printf("error: ");
 
-        println_itl(itl,fmt,std::forward<Params>(parameters)...);
+        println_itl2(itl,fmt,std::forward<Params>(parameters)...);
     }
 
     return error;
