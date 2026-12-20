@@ -257,7 +257,7 @@ void push_args(Interloper& itl, Function& func, ArgPass& pass, FuncCallNode* cal
     const auto user_args = sig_user_span(sig);
 
     // push args in reverse order
-    for(s32 arg_idx = user_args.size - 1; arg_idx >= 0; arg_idx--)
+    for(s32 arg_idx = static_cast<s32>(user_args.size) - 1; arg_idx >= 0; arg_idx--)
     {
         auto& sym = sym_from_slot(itl.symbol_table,user_args[arg_idx]);
         push_arg(itl,func,pass,sym.type,call_node->args[arg_idx],arg_idx + sig.hidden_args);

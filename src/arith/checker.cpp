@@ -697,11 +697,9 @@ TypeResult type_check_sizeof(Interloper& itl, AstNode* expr)
         return res;
     }
 
-    Type* type = *res;
+    Type* type = strip_const_struct_arg(*res);
 
-    type = strip_const_struct_arg(type);
-
-    auto value = make_value(type_memory_size(itl,*res),false);
+    auto value = make_value(type_memory_size(itl,type),false);
 
     size_node->node.known_value = KnownValue(value.v); 
 

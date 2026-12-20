@@ -41,7 +41,7 @@ struct Label
 
     // NOTE: holds final label after asm pass
     // before this it holds a block slot associated with it
-    u64 offset{};  
+    u32 offset{};  
 };
 
 

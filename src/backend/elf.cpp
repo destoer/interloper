@@ -634,15 +634,15 @@ void write_elf(Elf& elf)
 void rewrite_rel_label(Interloper& itl,Elf& elf,const LinkOpcode& link, LabelSlot slot)
 {
     auto& asm_emitter = itl.asm_emitter;
-    const s32 text_offset = itl.asm_emitter.base_offset;
+    const s64 text_offset = itl.asm_emitter.base_offset;
 
-    // get the lable and write in the relative addr
+    // get the label and write in the relative addr
     const auto label = label_from_slot(itl.symbol_table.label_lookup,slot);
 
-    const s32 label_addr = label.offset;
-    const s32 instr_addr = (link.offset + asm_emitter.base_vaddr);
+    const s64 label_addr = label.offset;
+    const s64 instr_addr = (link.offset + asm_emitter.base_vaddr);
 
-    const s32 rel_addr = (label_addr  - instr_addr) - 4;
+    const s64 rel_addr = (label_addr  - instr_addr) - 4;
 
     write_mem(elf.buffer,text_offset + link.offset,rel_addr);
 }
@@ -651,15 +651,15 @@ void rewrite_rel_const_pool(Interloper& itl,Elf& elf,const LinkOpcode& link, Poo
 {
     auto& asm_emitter = itl.asm_emitter;
     auto& const_pool = itl.const_pool;
-    const s32 text_offset = itl.asm_emitter.base_offset;
+    const s64 text_offset = itl.asm_emitter.base_offset;
 
     // get pool section and write in relative addr
     auto& section = pool_section_from_slot(itl.const_pool,slot);
 
-    const s32 const_addr = (const_pool.base_vaddr + section.offset);
-    const s32 instr_addr = (asm_emitter.base_vaddr + link.offset);
+    const s64 const_addr = (const_pool.base_vaddr + section.offset);
+    const s64 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
-    const s32 rel_addr = (const_addr - instr_addr) - 4;
+    const s64 rel_addr = (const_addr - instr_addr) - 4;
 
     write_mem(elf.buffer,text_offset + link.offset,rel_addr);
 }
@@ -676,16 +676,16 @@ void rewrite_rel_load_store_addr(Interloper& itl,Elf& elf,const LinkOpcode& link
     const s64 section_offset = addr_op.addr.offset;
     const auto spec = spec_reg(addr_op.addr.base);
 
-    const s32 text_offset = itl.asm_emitter.base_offset;
+    const s64 text_offset = itl.asm_emitter.base_offset;
 
     switch(spec)
     {
         case spec_reg::const_seg:
         {
-            const s32 const_addr = (const_pool.base_vaddr + section_offset);
-            const s32 instr_addr = (asm_emitter.base_vaddr + link.offset);
+            const s64 const_addr = (const_pool.base_vaddr + section_offset);
+            const s64 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
-            const s32 rel_addr = (const_addr - instr_addr) - 4;
+            const s64 rel_addr = (const_addr - instr_addr) - 4;
 
             write_mem(elf.buffer,text_offset + link.offset,rel_addr);
             break;
@@ -693,10 +693,10 @@ void rewrite_rel_load_store_addr(Interloper& itl,Elf& elf,const LinkOpcode& link
 
         case spec_reg::global_seg:
         {
-            const s32 global_addr = (global.base_vaddr + section_offset);
-            const s32 instr_addr = (asm_emitter.base_vaddr + link.offset);
+            const s64 global_addr = (global.base_vaddr + section_offset);
+            const s64 instr_addr = (asm_emitter.base_vaddr + link.offset);
 
-            const s32 rel_addr = (global_addr - instr_addr) - 4;
+            const s64 rel_addr = (global_addr - instr_addr) - 4;
 
             write_mem(elf.buffer,text_offset + link.offset,rel_addr);
             break;

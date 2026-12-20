@@ -343,8 +343,8 @@ struct AsmEmitter
     Array<AsmFunc> func;
 
     Array<LinkOpcode> link;
-    u64 base_vaddr = 0;
-    u64 base_offset = 0;
+    u32 base_vaddr = 0;
+    u32 base_offset = 0;
 };
 
 namespace x86

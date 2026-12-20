@@ -117,9 +117,7 @@ std::pair<Value,b32> parse_value(const char** src_ptr)
         }
     }
 
-    b32 done = false;
-
-    while(!done)
+    while(true)
     {
         const auto c = static_cast<char>(toupper(*src));
  
@@ -157,7 +155,6 @@ std::pair<Value,b32> parse_value(const char** src_ptr)
 
         else
         {
-            done = true;
             break;                
         }
 
