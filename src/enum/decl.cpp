@@ -65,7 +65,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
 
     if((node->attr_flags & ATTR_FLAG) && (!enumeration.underlying_type || !is_integer(enumeration.underlying_type)))
     {
-        return compile_error2(itl,itl_error::enum_type_error,"Flag enum must specify underlying integer type");
+        return compile_error(itl,itl_error::enum_type_error,"Flag enum must specify underlying integer type");
     }
 
     if(node->attr_flags & ATTR_USE_RESULT)
@@ -96,7 +96,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
         // check for duplicate members
         if(contains(enumeration.member_map,member.name))
         {
-            const auto res = compile_error2(itl,itl_error::redeclaration,"Enum {} member {} redefined!",enumeration.name,member.name);
+            const auto res = compile_error(itl,itl_error::redeclaration,"Enum {} member {} redefined!",enumeration.name,member.name);
             destroy_enum(enumeration);
             return res;
         }
@@ -107,7 +107,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
 
             if(member_decl.initializer)
             {
-                return compile_error2(itl,itl_error::enum_type_error,"Plain enum's cannot have initializers");
+                return compile_error(itl,itl_error::enum_type_error,"Plain enum's cannot have initializers");
             }
         }
 
@@ -145,7 +145,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
 
                 default:
                 {
-                    return compile_error2(itl,itl_error::invalid_statement,"Unknown enum struct initializer: {}",AST_INFO[static_cast<u32>(init_expr->type)].name);
+                    return compile_error(itl,itl_error::invalid_statement,"Unknown enum struct initializer: {}",AST_INFO[static_cast<u32>(init_expr->type)].name);
                 }
             }
         }
@@ -169,7 +169,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
 
                 if(contains(set,const_int.value))
                 {
-                    return compile_error2(itl,itl_error::enum_type_error,"Duplicate enum value: {}",member.name);
+                    return compile_error(itl,itl_error::enum_type_error,"Duplicate enum value: {}",member.name);
                 }
 
                 else
@@ -183,7 +183,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
                 // TODO: maybe we should relax this to pick a valid int
                 if(value_used)
                 {
-                    return compile_error2(itl,itl_error::enum_type_error,"Integer enums must assign all values manually when used");
+                    return compile_error(itl,itl_error::enum_type_error,"Integer enums must assign all values manually when used");
                 }
 
                 // we have flags automatically assign the next value

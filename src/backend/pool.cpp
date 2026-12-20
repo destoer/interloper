@@ -247,7 +247,7 @@ Option<itl_error> write_const_pool_mem(Interloper& itl, PoolSlot slot, u32 offse
 
     if((offset + size) > section.size)
     {
-        return compile_error2(itl,itl_error::out_of_bounds,"out of bounds write in const pool ([{}] = {} of section size {})",
+        return compile_error(itl,itl_error::out_of_bounds,"out of bounds write in const pool ([{}] = {} of section size {})",
             offset,size,section.size);
     } 
 
@@ -297,7 +297,7 @@ ConstValueResult read_const_pool_mem(Interloper& itl, PoolSlot slot, u32 offset,
 
     if((offset + size) > section.size)
     {
-        return compile_error2(itl,itl_error::out_of_bounds,"out of bounds read in const pool");
+        return compile_error(itl,itl_error::out_of_bounds,"out of bounds read in const pool");
     } 
 
     // calc the read reqs

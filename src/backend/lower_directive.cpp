@@ -48,7 +48,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc, [[may
 
             allocation.offset = finalise_offset(alloc.stack_alloc,allocation.offset,allocation.size);
 
-            logln_reg2(alloc,"final array offset {} = [{},{}] -> ({})",allocation.slot,allocation.size,allocation.count,allocation.offset);
+            logln_reg(alloc,"final array offset {} = [{},{}] -> ({})",allocation.slot,allocation.size,allocation.count,allocation.offset);
 
             // NOTE: this is allways on the stack, globals handle their own allocation...
             node->value = make_lowered_lea_instr(dst,arch_sp(itl.arch),static_cast<u32>(spec_reg::null),1,allocation.offset + allocation.stack_offset);
@@ -293,7 +293,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, LinearAlloc& alloc,Block& 
 
             const b32 force_lower = directive.operand[1].imm;
 
-            logln_reg2(alloc,"alloc slot: {} : {}",slot,force_lower? "forced" : "unforced");
+            logln_reg(alloc,"alloc slot: {} : {}",slot,force_lower? "forced" : "unforced");
 
             // explicitly force a stack alloc now
             if(force_lower && reg.segment == reg_segment::local)

@@ -251,7 +251,7 @@ void lower_opcode(LinearAlloc& alloc, Opcode& opcode, const ConstLoweredRegSpan&
             const auto base = opcode.addrof.addr_ir.base;
             const auto dst = opcode.addrof.v1;
 
-            logln_reg2(alloc,"addrof {} <- {}",dst.ir,base);
+            logln_reg(alloc,"addrof {} <- {}",dst.ir,base);
             lower_addr_reg_pass(alloc,opcode.addrof,regs);
             break;
         }

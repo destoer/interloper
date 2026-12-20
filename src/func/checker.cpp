@@ -51,7 +51,7 @@ Result<FuncCall,itl_error> get_symbol_sig(Interloper& itl, FuncCallNode* func_ca
 
     if(!sym_ptr)
     {
-        return compile_error2(itl,itl_error::undeclared,"Function {}{} is not declared",name_space,name);
+        return compile_error(itl,itl_error::undeclared,"Function {}{} is not declared",name_space,name);
     }
 
     auto& sym = *sym_ptr;
@@ -59,7 +59,7 @@ Result<FuncCall,itl_error> get_symbol_sig(Interloper& itl, FuncCallNode* func_ca
     // we have a symbol that is a function pointer we are good to go
     if(!is_func_pointer(sym.type))
     {
-        return compile_error2(itl,itl_error::undeclared,"Symbol {} is not a function pointer or function",name);       
+        return compile_error(itl,itl_error::undeclared,"Symbol {} is not a function pointer or function",name);       
     }
 
     return call_info_from_func_pointer(sym);
@@ -84,7 +84,7 @@ Result<FuncCall,itl_error> get_calling_sig(Interloper& itl,FuncCallNode* func_ca
     const auto type = *res;
     if(!is_func_pointer(type))
     {
-        return compile_error2(itl,itl_error::invalid_expr,"{} is not a function pointer",type);
+        return compile_error(itl,itl_error::invalid_expr,"{} is not a function pointer",type);
     }
     
     return call_info_from_type(reinterpret_cast<FuncPointerType*>(type),FUNC_CALL_FUNC_POINTER_EXPR_FLAG);
@@ -95,7 +95,7 @@ Option<itl_error> check_unbound_return(Interloper& itl, const FuncCall& call_inf
 {
     if(call_info.sig.attribute.flags & ATTR_USE_RESULT)
     {
-        return compile_error2(itl,itl_error::unused_result,"Result of function {} declared with attr use_result must be used",call_info.name);
+        return compile_error(itl,itl_error::unused_result,"Result of function {} declared with attr use_result must be used",call_info.name);
     }
 
     else if(is_enum(call_info.sig.return_type[0]))
@@ -104,7 +104,7 @@ Option<itl_error> check_unbound_return(Interloper& itl, const FuncCall& call_inf
 
         if(enumeration.use_result)
         {
-            return compile_error2(itl,itl_error::unused_result,"Enum {} declared with attr use_result must be used from func {}",
+            return compile_error(itl,itl_error::unused_result,"Enum {} declared with attr use_result must be used from func {}",
                 enumeration.name,call_info.name);
         }
     }
@@ -142,7 +142,7 @@ Option<itl_error> check_format_arg(Interloper& itl, FuncCallNode* func_call, con
     const auto any_args = sig_any_span(sig, func_call->args);
     if(any_args.size != args)
     {
-        return compile_error2(itl,itl_error::invalid_statement,"Format string expects {} args got {}",args,any_args.size);
+        return compile_error(itl,itl_error::invalid_statement,"Format string expects {} args got {}",args,any_args.size);
     }
     
     return option::none;
@@ -206,7 +206,7 @@ TypeResult type_check_function_call(Interloper& itl, FuncCallNode* func_call, fu
 
     if(count(call_info.sig.return_type) > 1 && bound != func_assign_type::tuple)
     {
-        return compile_error2(itl,itl_error::missing_return,"Tuple result is not bound");
+        return compile_error(itl,itl_error::missing_return,"Tuple result is not bound");
     }
 
     u32 passed_args = count(func_call->args);
@@ -216,13 +216,13 @@ TypeResult type_check_function_call(Interloper& itl, FuncCallNode* func_call, fu
     {
         if(!itl.rtti_enable)
         {
-            return compile_error2(itl,itl_error::missing_args,"Attempted to use va_args without rtti: {}",call_info.name);
+            return compile_error(itl,itl_error::missing_args,"Attempted to use va_args without rtti: {}",call_info.name);
         }
 
         // va_arg is optional
         if(passed_args < user_args.size)
         {
-            return compile_error2(itl,itl_error::missing_args,"Function call va_args expected at least {} args got {}",
+            return compile_error(itl,itl_error::missing_args,"Function call va_args expected at least {} args got {}",
                 user_args.size, passed_args);   
         }
 
@@ -243,7 +243,7 @@ TypeResult type_check_function_call(Interloper& itl, FuncCallNode* func_call, fu
     // check we have the right number of params
     if(user_args.size != passed_args)
     {
-        return compile_error2(itl,itl_error::missing_args,"Function call expected {} args got {}",user_args.size,passed_args);
+        return compile_error(itl,itl_error::missing_args,"Function call expected {} args got {}",user_args.size,passed_args);
     }  
 
     for(const auto& attr : call_info.sig.attribute.attr)
@@ -316,13 +316,13 @@ Option<itl_error> type_check_return(Interloper& itl, Function& func, AstNode* st
 
     if(return_count != count(func.sig.return_type) && !void_return)
     {
-        return compile_error2(itl,itl_error::mismatched_args,"Invalid number of return parameters for function {} : {} != {}",
+        return compile_error(itl,itl_error::mismatched_args,"Invalid number of return parameters for function {} : {} != {}",
             func.name,return_count,count(func.sig.return_type));
     }
 
     if(return_count == 1 && ret_node->expr[0]->type == ast_type::no_init) 
     {
-        return compile_error2(itl,itl_error::invalid_expr,"Single returns must be initialized");   
+        return compile_error(itl,itl_error::invalid_expr,"Single returns must be initialized");   
     }
 
     for(u32 r = 0; r < return_count; r++)
@@ -349,7 +349,7 @@ Option<itl_error> type_check_tuple_assign(Interloper& itl, Function& func, AstNo
 
     if(tuple_assign->func_call->type != func_call_type::call)
     {
-        return compile_error2(itl,itl_error::invalid_statement,"Expected function call not intrinsic for tuple");
+        return compile_error(itl,itl_error::invalid_statement,"Expected function call not intrinsic for tuple");
     }
 
     auto& sig = tuple_assign->func_call->call.sig;
@@ -359,7 +359,7 @@ Option<itl_error> type_check_tuple_assign(Interloper& itl, Function& func, AstNo
 
     if(symbol_size != return_size)
     {
-        return compile_error2(itl,itl_error::out_of_bounds,"Expected {} symbols got {}",return_size, symbol_size);
+        return compile_error(itl,itl_error::out_of_bounds,"Expected {} symbols got {}",return_size, symbol_size);
     }
 
     for(u32 i = 0; i < return_size; i++)

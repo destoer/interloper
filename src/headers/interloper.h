@@ -339,7 +339,7 @@ void println_itl2(Interloper& itl, const String& fmt, Params... parameters)
 }
 
 template <typename ...Params>
-inline itl_error compile_error2(Interloper &itl,itl_error error,const String& fmt, Params... parameters)
+inline itl_error compile_error(Interloper &itl,itl_error error,const String& fmt, Params... parameters)
 {
     itl.error_count += 1;
 
@@ -378,8 +378,8 @@ inline itl_error compile_error2(Interloper &itl,itl_error error,const String& fm
 
 template <typename ...Params>
 [[noreturn]]
-inline void compile_panic2(Interloper &itl,itl_error error,const String& fmt, Params... parameters)
+inline void compile_panic(Interloper &itl,itl_error error,const String& fmt, Params... parameters)
 {
-    (void)compile_error2(itl,error,fmt,std::forward<Params>(parameters)...);
+    (void)compile_error(itl,error,fmt,std::forward<Params>(parameters)...);
     exit(1);
 }

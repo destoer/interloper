@@ -4,7 +4,7 @@ Option<itl_error> access_struct_member(Interloper& itl, Type* ltype, AccessMembe
 
     if(!member_opt)
     {
-        return compile_error2(itl,itl_error::undeclared,"No such member {} for type %t",name,ltype);
+        return compile_error(itl,itl_error::undeclared,"No such member {} for type %t",name,ltype);
     }
 
     const auto member = member_opt.value();
@@ -43,7 +43,7 @@ TypeResult type_check_access_struct_member(Interloper& itl, StructAccessNode* ac
 
             if(is_fixed && access->flags & STRUCT_TAKE_ADDR_FLAG)
             {
-                return compile_error2(itl,itl_error::array_type_error,"Cannot take pointers on fixed array members");
+                return compile_error(itl,itl_error::array_type_error,"Cannot take pointers on fixed array members");
             }
 
             if(member_access.name == "len")
@@ -61,7 +61,7 @@ TypeResult type_check_access_struct_member(Interloper& itl, StructAccessNode* ac
             {
                 if(old >= member_access_type::slice_t)
                 {
-                    return compile_error2(itl,itl_error::out_of_bounds,"Array data field is not indexable",member_access.name);
+                    return compile_error(itl,itl_error::out_of_bounds,"Array data field is not indexable",member_access.name);
                 }
 
                 // Note a flag to prevent an illegal load in read_struct
@@ -78,7 +78,7 @@ TypeResult type_check_access_struct_member(Interloper& itl, StructAccessNode* ac
                 return member_access.expr_type = make_reference(itl,array_type->contained_type,flags);
             }
 
-            return compile_error2(itl,itl_error::undeclared,"unknown array member {}",member_access.name);
+            return compile_error(itl,itl_error::undeclared,"unknown array member {}",member_access.name);
         }
 
         case type_class::enum_t:
@@ -88,7 +88,7 @@ TypeResult type_check_access_struct_member(Interloper& itl, StructAccessNode* ac
             auto enumeration = enum_from_type(itl.enum_table,reinterpret_cast<EnumType*>(ltype));
             if(!is_struct(enumeration.underlying_type))
             {
-                return compile_error2(itl,itl_error::undeclared,"Enum {} is not an enum struct {}",ltype,enumeration.underlying_type);
+                return compile_error(itl,itl_error::undeclared,"Enum {} is not an enum struct {}",ltype,enumeration.underlying_type);
             }
 
             const auto access_err = access_struct_member(itl,enumeration.underlying_type,member_access,member_access.name);
@@ -103,7 +103,7 @@ TypeResult type_check_access_struct_member(Interloper& itl, StructAccessNode* ac
 
         default:
         {
-            return compile_error2(itl,itl_error::struct_error,"{} is not a struct, enum or array",ltype);
+            return compile_error(itl,itl_error::struct_error,"{} is not a struct, enum or array",ltype);
         }
     }
 }
@@ -146,7 +146,7 @@ TypeResult type_check_struct_initializer(Interloper& itl, StructInitializerNode*
 
         default:
         {
-            compile_panic2(itl,itl_error::invalid_expr,"{} is not a valid expr for struct init",AST_INFO[static_cast<u32>(init->initializer->type)].name);
+            compile_panic(itl,itl_error::invalid_expr,"{} is not a valid expr for struct init",AST_INFO[static_cast<u32>(init->initializer->type)].name);
             break;
         }
     }
@@ -167,12 +167,12 @@ Option<itl_error> type_check_struct_initializer_stmt(Interloper& itl,Function& f
 
     if(!struct_init->is_return)
     {
-        return compile_error2(itl,itl_error::invalid_statement,"Struct initializer stmt must be for a return");
+        return compile_error(itl,itl_error::invalid_statement,"Struct initializer stmt must be for a return");
     }
 
     if(count(func.sig.return_type) != 1)
     {
-        return compile_error2(itl,itl_error::invalid_statement,"Struct initializer stmt must be for a single return");
+        return compile_error(itl,itl_error::invalid_statement,"Struct initializer stmt must be for a single return");
     }
 
     auto res = type_check_struct_initializer(itl,struct_init);
@@ -223,7 +223,7 @@ TypeResult type_check_access_slice_member(Interloper& itl, Type* ltype, AccessMe
     
     if(!is_array(member_access.expr_type))
     {
-        return compile_error2(itl,itl_error::array_type_error,"Cannot take slice on non array member {} {}",
+        return compile_error(itl,itl_error::array_type_error,"Cannot take slice on non array member {} {}",
             name,member_access.expr_type);
     }
 
@@ -262,7 +262,7 @@ TypeResult type_check_struct_access(Interloper& itl, AstNode* expr)
         {
             if(!is_reference(ltype))
             {
-                return compile_error2(itl,itl_error::pointer_type_error,"Cannot dereference a nullable pointer for struct access {}",ltype);
+                return compile_error(itl,itl_error::pointer_type_error,"Cannot dereference a nullable pointer for struct access {}",ltype);
             }
 
             ltype = deref_pointer(ltype);
@@ -361,7 +361,7 @@ Option<itl_error> type_check_struct_designated_initializer_list(Interloper& itl,
 {
     if(!is_struct(ltype))
     {
-        return compile_error2(itl,itl_error::struct_error,"Expected struct for designated list node got {}",ltype);
+        return compile_error(itl,itl_error::struct_error,"Expected struct for designated list node got {}",ltype);
     }
 
     auto& structure = struct_from_type(itl.struct_table,reinterpret_cast<StructType*>(ltype));
@@ -375,7 +375,7 @@ Option<itl_error> type_check_struct_designated_initializer_list(Interloper& itl,
         if(!member_idx)
         {
             destroy_bit_set(set);
-            return compile_error2(itl,itl_error::struct_error,"No such member {} in structure {}",initializer.name,structure.name);
+            return compile_error(itl,itl_error::struct_error,"No such member {} in structure {}",initializer.name,structure.name);
         }
 
         initializer.member = *member_idx;
@@ -395,7 +395,7 @@ Option<itl_error> type_check_struct_designated_initializer_list(Interloper& itl,
     if(set.count != member_size)
     {
         destroy_bit_set(set);
-        return compile_error2(itl,itl_error::struct_error,"struct designated initializer missing initializer expected {} got {}",member_size,set.count);
+        return compile_error(itl,itl_error::struct_error,"struct designated initializer missing initializer expected {} got {}",member_size,set.count);
     }
 
     destroy_bit_set(set);
@@ -410,7 +410,7 @@ Option<itl_error> type_check_struct_initializer_list(Interloper& itl, Initialize
 
     if(node_len != member_size)
     {
-        return compile_error2(itl,itl_error::undeclared,"Struct initializer missing initializer expected {} got {}",member_size,node_len);
+        return compile_error(itl,itl_error::undeclared,"Struct initializer missing initializer expected {} got {}",member_size,node_len);
     }
 
     for(u32 i = 0; i < node_len; i++)
@@ -440,7 +440,7 @@ Option<itl_error> check_struct_init_ref(Interloper& itl, Type* type)
     if(structure.holds_refs)
     {
         // TODO: This should list members
-        return compile_error2(itl,itl_error::pointer_type_error,"Struct {} holds refences and cannot be default initialized",type);
+        return compile_error(itl,itl_error::pointer_type_error,"Struct {} holds refences and cannot be default initialized",type);
     }
 
     return option::none;

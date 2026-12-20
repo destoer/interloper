@@ -63,7 +63,7 @@ TypeResult promote_signed_unsigned(Interloper& itl,Type* signed_type, Type* unsi
     // if unsigned is not u64 we can promote its capacity
     if(builtin_unsigned == builtin_type::u64_t)
     {
-        return compile_error2(itl,itl_error::int_type_error,"Cannot promote signed type to accommodate u64");
+        return compile_error(itl,itl_error::int_type_error,"Cannot promote signed type to accommodate u64");
     }
 
     switch(builtin_signed)
@@ -120,7 +120,7 @@ TypeResult effective_arith_type(Interloper& itl,Type *ltype, Type *rtype, arith_
         }
 
         // something else
-        return compile_error2(itl,itl_error::undefined_type_oper,"arithmetic operation undefined for {} and {}",ltype,rtype);
+        return compile_error(itl,itl_error::undefined_type_oper,"arithmetic operation undefined for {} and {}",ltype,rtype);
     }
 
     // pointer arithmetic is fine
@@ -128,7 +128,7 @@ TypeResult effective_arith_type(Interloper& itl,Type *ltype, Type *rtype, arith_
     {
         if(arith != arith_bin_type::sub_t && arith != arith_bin_type::add_t)
         {
-            return compile_error2(itl,itl_error::undefined_type_oper,"Pointer arithmetic is only defined for addition and subtraction");     
+            return compile_error(itl,itl_error::undefined_type_oper,"Pointer arithmetic is only defined for addition and subtraction");     
         }
 
         return ltype;
@@ -140,7 +140,7 @@ TypeResult effective_arith_type(Interloper& itl,Type *ltype, Type *rtype, arith_
     }
 
     // one or more user defined
-    return compile_error2(itl,itl_error::undefined_type_oper,"arithmetic operation undefined for {} and {}",ltype,rtype);   
+    return compile_error(itl,itl_error::undefined_type_oper,"arithmetic operation undefined for {} and {}",ltype,rtype);   
 }
 
 TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const Type *rtype, comparison_op type)
@@ -156,13 +156,13 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
         {
             if(is_signed(rtype) != is_signed(ltype))
             {
-                return compile_error2(itl,itl_error::int_type_error,"logical comparision on different signs {} and {}",ltype,rtype);
+                return compile_error(itl,itl_error::int_type_error,"logical comparision on different signs {} and {}",ltype,rtype);
             }
         }
 
         else if(!(both_float || both_bool))
         {
-            return compile_error2(itl,itl_error::undefined_type_oper,"logical operation undefined for {} and {}",ltype,rtype);
+            return compile_error(itl,itl_error::undefined_type_oper,"logical operation undefined for {} and {}",ltype,rtype);
         }
     }
 
@@ -179,7 +179,7 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
     {
         if(type != comparison_op::eq && type != comparison_op::ne)
         {
-            return compile_error2(itl,itl_error::enum_type_error,"comparision on enums is only defined for '==' and '!='");
+            return compile_error(itl,itl_error::enum_type_error,"comparision on enums is only defined for '==' and '!='");
         }
 
         const auto* enum_ltype = reinterpret_cast<const EnumType*>(ltype);
@@ -187,7 +187,7 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
 
         if(enum_ltype->enum_idx != enum_rtype->enum_idx)
         {
-            return compile_error2(itl,itl_error::enum_type_error,"expected enum of the same type for comparisons {} : {}",ltype,rtype);
+            return compile_error(itl,itl_error::enum_type_error,"expected enum of the same type for comparisons {} : {}",ltype,rtype);
         }
     }
 
@@ -195,7 +195,7 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
     {
         if(type != comparison_op::eq && type != comparison_op::ne)
         {
-            return compile_error2(itl,itl_error::struct_error,"comparision on structs is only defined for '==' and '!='");
+            return compile_error(itl,itl_error::struct_error,"comparision on structs is only defined for '==' and '!='");
         }
 
         const auto* struct_ltype = reinterpret_cast<const StructType*>(ltype);
@@ -203,7 +203,7 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
         
         if(struct_ltype->struct_idx != struct_rtype->struct_idx)
         {
-            return compile_error2(itl,itl_error::struct_error,"expected Struct of the same type for comparisons {} : {}",ltype,rtype);
+            return compile_error(itl,itl_error::struct_error,"expected Struct of the same type for comparisons {} : {}",ltype,rtype);
         }
     }
 
@@ -211,7 +211,7 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
     {
         if(type != comparison_op::eq && type != comparison_op::ne)
         {
-            return compile_error2(itl,itl_error::array_type_error,"comparision on array is only defined for '==' and '!='");
+            return compile_error(itl,itl_error::array_type_error,"comparision on array is only defined for '==' and '!='");
         }
 
         const auto* array_ltype = reinterpret_cast<const ArrayType*>(ltype);
@@ -219,12 +219,12 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
         
         if(is_array(array_ltype->contained_type) || is_array(array_ltype->contained_type))
         {
-            return compile_error2(itl,itl_error::array_type_error,"Array comparison must be 1d {} == {}",ltype,rtype);
+            return compile_error(itl,itl_error::array_type_error,"Array comparison must be 1d {} == {}",ltype,rtype);
         }
 
         if(is_fixed_array(array_ltype) && is_fixed_array(array_rtype) && array_ltype->size != array_rtype->size)
         {
-            return compile_error2(itl,itl_error::array_type_error,"Array comparison on fixed array of differing sizes {} == {}",ltype,rtype);
+            return compile_error(itl,itl_error::array_type_error,"Array comparison on fixed array of differing sizes {} == {}",ltype,rtype);
         }
         
         const auto err = check_assign_no_const(itl,array_ltype->contained_type,array_rtype->contained_type);
@@ -237,7 +237,7 @@ TypeResult check_comparison_operation(Interloper& itl,const Type *ltype, const T
     else
     {
         // no matching operator
-        return compile_error2(itl,itl_error::undefined_type_oper,"logical operation on user defined type: {} : {}",ltype,rtype);
+        return compile_error(itl,itl_error::undefined_type_oper,"logical operation on user defined type: {} : {}",ltype,rtype);
     }
 
     return make_builtin(itl,builtin_type::bool_t);
@@ -252,14 +252,14 @@ Option<itl_error> check_const_internal(Interloper&itl, const Type* ltype, const 
     // but we only really care for assigns on the "top level" if its a pointer
     if(is_const(ltype) && type == assign_type::assign && !was_reference)
     {
-        return compile_error2(itl,itl_error::const_type_error,"cannot assign rtype to const ltype: {} = {}",ltype,rtype);
+        return compile_error(itl,itl_error::const_type_error,"cannot assign rtype to const ltype: {} = {}",ltype,rtype);
     }
 
     // for an rtype a copy is fine, unless it was a reference in which case
     // the ltype must also be const
     if(is_const(rtype) && !is_const(ltype) && was_reference)
     {
-        return compile_error2(itl,itl_error::const_type_error,"cannot assign const ref rtype to ltype: {} = {}",ltype,rtype);
+        return compile_error(itl,itl_error::const_type_error,"cannot assign const ref rtype to ltype: {} = {}",ltype,rtype);
     }
 
     // neither is const is fine in any context
@@ -427,7 +427,7 @@ Option<itl_error> type_check_pointer_nullable(Interloper& itl, const PointerType
 
     if(ltype->pointer_kind == pointer_type::reference && rtype->pointer_kind == pointer_type::nullable)
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"Cannot assign a nullable pointer to a reference {} = {}",ltype,rtype);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot assign a nullable pointer to a reference {} = {}",ltype,rtype);
     }
 
     return option::none;
@@ -492,7 +492,7 @@ Option<itl_error> type_check_pointer(Interloper& itl,const Type* ltype, const Ty
             {
                 if(!is_runtime_size(ltype) || !is_runtime_size(rtype))
                 {
-                    return compile_error2(itl,itl_error::array_type_error,"Pointer to fixed array");
+                    return compile_error(itl,itl_error::array_type_error,"Pointer to fixed array");
                 }
 
                 ltype = index_arr(ltype);
@@ -512,13 +512,13 @@ Option<itl_error> type_check_pointer(Interloper& itl,const Type* ltype, const Ty
 
     if(!is_plain(ltype) || !is_plain(rtype))
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"expected pointer of type {} got {}",base_ltype,base_rtype);
+        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type {} got {}",base_ltype,base_rtype);
     }
 
     // if base types still aren't equal we have a problem!
     else if(!plain_type_equal(ltype,rtype))
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"expected pointer of type {} got {}",base_ltype,base_rtype);
+        return compile_error(itl,itl_error::pointer_type_error,"expected pointer of type {} got {}",base_ltype,base_rtype);
     }
 
     return option::none;
@@ -555,14 +555,14 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
             // would narrow (assign is illegal)
             if(builtin_size(builtin_l) < builtin_size(builtin_r))
             {
-                return compile_error2(itl,itl_error::int_type_error,"narrowing conversion {} = {}",ltype,rtype);
+                return compile_error(itl,itl_error::int_type_error,"narrowing conversion {} = {}",ltype,rtype);
             }
 
             // unsigned cannot assign to signed
             // TODO: do we want to be this pedantic with integer conversions?
             if(!is_signed(ltype) && is_signed(rtype))
             {
-                return compile_error2(itl,itl_error::int_type_error,"unsigned = signed ({} = {})",ltype,rtype);
+                return compile_error(itl,itl_error::int_type_error,"unsigned = signed ({} = {})",ltype,rtype);
             }
         }
 
@@ -572,13 +572,13 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
         // void is not assignable!
         else if(builtin_r == builtin_type::void_t || builtin_l == builtin_type::void_t)
         {
-            return compile_error2(itl,itl_error::undefined_type_oper,"void assign {} = {}",ltype,rtype);
+            return compile_error(itl,itl_error::undefined_type_oper,"void assign {} = {}",ltype,rtype);
         }
 
         // must be same type
         else if(builtin_r != builtin_l)
         {
-            return compile_error2(itl,itl_error::undefined_type_oper,"invalid assign {} = {}",ltype,rtype);     
+            return compile_error(itl,itl_error::undefined_type_oper,"invalid assign {} = {}",ltype,rtype);     
         }
     }
 
@@ -589,7 +589,7 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
         if(struct_ltype->struct_idx != struct_rtype->struct_idx)
         {
-            return compile_error2(itl,itl_error::struct_error,"struct assign of different types {} = {}",ltype,rtype);
+            return compile_error(itl,itl_error::struct_error,"struct assign of different types {} = {}",ltype,rtype);
         }
     }
 
@@ -600,7 +600,7 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
         if(enum_ltype->enum_idx != enum_rtype->enum_idx)
         {
-            return compile_error2(itl,itl_error::struct_error,"enum assign of different types {} = {}",ltype,rtype);
+            return compile_error(itl,itl_error::struct_error,"enum assign of different types {} = {}",ltype,rtype);
         }        
     }
 
@@ -611,12 +611,12 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
         if(count(func_ltype->sig.args_sym) != count(func_rtype->sig.args_sym))
         {
-            return compile_error2(itl,itl_error::mismatched_args,"func pointers have mismatched arg sizes {} = {}",ltype,rtype);
+            return compile_error(itl,itl_error::mismatched_args,"func pointers have mismatched arg sizes {} = {}",ltype,rtype);
         }
 
         if(count(func_ltype->sig.return_type) != count(func_rtype->sig.return_type))
         {
-            return compile_error2(itl,itl_error::mismatched_args,"func pointers have mismatched return type sizes {} = {}",ltype,rtype);
+            return compile_error(itl,itl_error::mismatched_args,"func pointers have mismatched return type sizes {} = {}",ltype,rtype);
         }
 
         // check every type in function pointer is equal
@@ -630,7 +630,7 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
             if(!type_equal(lsym.type,rsym.type))
             {
-                return compile_error2(itl,itl_error::mismatched_args,"func pointer arg type {} does not match:\n{} = {}",a,ltype,rtype);
+                return compile_error(itl,itl_error::mismatched_args,"func pointer arg type {} does not match:\n{} = {}",a,ltype,rtype);
             }
         }
 
@@ -639,7 +639,7 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
         {
             if(!type_equal(func_ltype->sig.return_type[r],func_rtype->sig.return_type[r]))
             {
-                return compile_error2(itl,itl_error::mismatched_args,"func pointer return type {} does not match:\n{} = {}",r,ltype,rtype);
+                return compile_error(itl,itl_error::mismatched_args,"func pointer return type {} does not match:\n{} = {}",r,ltype,rtype);
             }
         }
 
@@ -647,7 +647,7 @@ Option<itl_error> check_assign_plain(Interloper& itl, const Type* ltype, const T
 
     else
     {
-        return compile_error2(itl,itl_error::undefined_type_oper,"cannot assign {} = {}",ltype,rtype);
+        return compile_error(itl,itl_error::undefined_type_oper,"cannot assign {} = {}",ltype,rtype);
     }
 
     return option::none;
@@ -659,7 +659,7 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
     // must be the same
     if(!is_array(rtype))
     {
-        return compile_error2(itl,itl_error::array_type_error,"expected array of {} got {}",ltype,rtype);
+        return compile_error(itl,itl_error::array_type_error,"expected array of {} got {}",ltype,rtype);
     }
 
     // single dimension can trivially convert to a vla
@@ -673,7 +673,7 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
         {
             if(!is_runtime_size(ltype))
             {
-                return compile_error2(itl,itl_error::array_type_error,"{} = {}, cannot assign to fixed size array",ltype,rtype);
+                return compile_error(itl,itl_error::array_type_error,"{} = {}, cannot assign to fixed size array",ltype,rtype);
             }
         } 
 
@@ -683,7 +683,7 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
             // must be same size
             if(array_ltype->size != array_rtype->size)
             {
-                return compile_error2(itl,itl_error::array_type_error,"expected array of size {} got {}",array_ltype->size,array_rtype->size);
+                return compile_error(itl,itl_error::array_type_error,"expected array of size {} got {}",array_ltype->size,array_rtype->size);
             }
         }
 
@@ -698,7 +698,7 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
     {
         if(ltype->kind != rtype->kind)
         {
-            return compile_error2(itl,itl_error::array_type_error,"expected array of underlying type {} got {}",ltype,rtype);
+            return compile_error(itl,itl_error::array_type_error,"expected array of underlying type {} got {}",ltype,rtype);
         }
 
         switch(ltype->kind)
@@ -716,7 +716,7 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
                 {
                     if(!is_runtime_size(ltype))
                     {
-                        return compile_error2(itl,itl_error::array_type_error,"{} = {}, cannot assign to fixed size array",ltype,rtype);
+                        return compile_error(itl,itl_error::array_type_error,"{} = {}, cannot assign to fixed size array",ltype,rtype);
                     }
                 }
 
@@ -726,10 +726,10 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
                     // provide better error messagee for vlas
                     if(is_runtime_size(ltype) != is_runtime_size(rtype))
                     {
-                        return compile_error2(itl,itl_error::array_type_error,"{} = {}, cannot assign different array types beyond 1d",ltype,rtype);                            
+                        return compile_error(itl,itl_error::array_type_error,"{} = {}, cannot assign different array types beyond 1d",ltype,rtype);                            
                     }
 
-                    return compile_error2(itl,itl_error::array_type_error,"expected array of size {} got {}",array_ltype->size,array_rtype->size);
+                    return compile_error(itl,itl_error::array_type_error,"expected array of size {} got {}",array_ltype->size,array_rtype->size);
                 }
                     
 
@@ -748,7 +748,7 @@ Option<itl_error> type_check_array(Interloper& itl, const Type* ltype, const Typ
             {
                 if(cast_builtin(ltype) != cast_builtin(rtype))
                 {
-                    return compile_error2(itl,itl_error::array_type_error,"Cannot assign array with different underlying type {} != {}",ltype,rtype);
+                    return compile_error(itl,itl_error::array_type_error,"Cannot assign array with different underlying type {} != {}",ltype,rtype);
                 }
                 done = true;
                 break;
@@ -834,7 +834,7 @@ Option<itl_error> check_assign_internal(Interloper& itl,const Type *ltype, const
 
     else
     {            
-        return compile_error2(itl,itl_error::mismatched_args,"cannot assign {} = {}",ltype,rtype);
+        return compile_error(itl,itl_error::mismatched_args,"cannot assign {} = {}",ltype,rtype);
     }
 
     if(type == assign_type::no_const)

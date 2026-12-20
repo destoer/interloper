@@ -4,19 +4,19 @@ TypeResult type_check_pointer_index(Interloper& itl, IndexNode* index, PointerTy
 {
     if(ptr_type->type.flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"Cannot index struct value reference {}",ptr_type);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot index struct value reference {}",ptr_type);
     }
 
     if(ptr_type->pointer_kind == pointer_type::nullable)
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"Cannot index a nullable pointer");
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot index a nullable pointer");
     }
 
     const u32 indexes = count(index->indexes);
 
     if(indexes != 1)
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"Expected single index for pointer");
+        return compile_error(itl,itl_error::pointer_type_error,"Expected single index for pointer");
     }
 
     const auto index_res = type_check_expr(itl,index->indexes[0]);
@@ -29,7 +29,7 @@ TypeResult type_check_pointer_index(Interloper& itl, IndexNode* index, PointerTy
 
     if(!is_integer(subscript_type))
     {
-        return compile_error2(itl,itl_error::int_type_error,"Expected integral expr for pointer subscript got {}",subscript_type);
+        return compile_error(itl,itl_error::int_type_error,"Expected integral expr for pointer subscript got {}",subscript_type);
     }
 
     return ptr_type->contained_type;
@@ -54,7 +54,7 @@ TypeResult type_check_array_index_internal(Interloper& itl, IndexNode* index,Arr
         const auto subscript_type = *subscript_res;
         if(!is_integer(subscript_type))
         {
-            return compile_error2(itl,itl_error::int_type_error,"Expected integral expr for array subscript got {}",subscript_type);
+            return compile_error(itl,itl_error::int_type_error,"Expected integral expr for array subscript got {}",subscript_type);
         }
 
         const bool last_index = i == indexes - 1;
@@ -68,7 +68,7 @@ TypeResult type_check_array_index_internal(Interloper& itl, IndexNode* index,Arr
             {
                 if(subscript_value >= array_type->size)
                 {
-                    return compile_error2(itl,itl_error::out_of_bounds,"Array subscript({}) [{}] is out of bounds for array of size {}",
+                    return compile_error(itl,itl_error::out_of_bounds,"Array subscript({}) [{}] is out of bounds for array of size {}",
                         i,subscript_value,array_type->size);
                 }
             }
@@ -83,7 +83,7 @@ TypeResult type_check_array_index_internal(Interloper& itl, IndexNode* index,Arr
         // goto next subscript
         else if(!is_array(array_type->contained_type))
         {
-            return compile_error2(itl,itl_error::out_of_bounds,"Out of bounds indexing for array {} ({}:{})",index->name,i,indexes);  
+            return compile_error(itl,itl_error::out_of_bounds,"Out of bounds indexing for array {} ({}:{})",index->name,i,indexes);  
         }
 
         else
@@ -113,7 +113,7 @@ TypeResult type_check_index_internal(Interloper& itl, IndexNode* index, Type* ty
 
         default:
         {
-            return compile_error2(itl,itl_error::array_type_error,"Expected array or pointer for index got {}",type);        
+            return compile_error(itl,itl_error::array_type_error,"Expected array or pointer for index got {}",type);        
         }
     }
 }
@@ -126,7 +126,7 @@ TypeResult type_check_array_index(Interloper& itl, AstNode* expr)
 
     if(!arr_ptr)
     {
-        return compile_error2(itl,itl_error::undeclared,"Array '{}' used before declaration",index->name);     
+        return compile_error(itl,itl_error::undeclared,"Array '{}' used before declaration",index->name);     
     }
 
     const auto arr = *arr_ptr;
@@ -147,7 +147,7 @@ Option<itl_error> type_check_nested_array_initializer(Interloper& itl, Initializ
 
     if(size != node_len)
     {
-        return compile_error2(itl,itl_error::missing_initializer,"array %t expects {} initializers got {}",type,size,node_len);
+        return compile_error(itl,itl_error::missing_initializer,"array %t expects {} initializers got {}",type,size,node_len);
     }        
 
     for(AstNode* node: init_list->list)
@@ -198,7 +198,7 @@ Option<itl_error> type_check_array_initializer(Interloper& itl, InitializerListN
     {
         if(count(init_list->list) != 2)
         {
-            return compile_error2(itl, itl_error::invalid_expr, "Expected 2 initializers for vla in init list");
+            return compile_error(itl, itl_error::invalid_expr, "Expected 2 initializers for vla in init list");
         }
 
         const auto data_type = make_reference(itl, type->contained_type);
@@ -255,7 +255,7 @@ Option<itl_error> type_check_slice_bound(Interloper& itl, AstNode* bound)
 
     if(!is_integer(index))
     {
-        return compile_error2(itl,itl_error::array_type_error,"Expected integer for slice bound got {}",index);   
+        return compile_error(itl,itl_error::array_type_error,"Expected integer for slice bound got {}",index);   
     }
 
     return option::none;
@@ -304,7 +304,7 @@ TypeResult type_check_array_slice_expr(Interloper& itl, AstNode* expr)
 
     if(!arr_ptr)
     {
-        return compile_error2(itl,itl_error::undeclared,"Array '{}' used before declaration",arr_name);      
+        return compile_error(itl,itl_error::undeclared,"Array '{}' used before declaration",arr_name);      
     }
 
     const auto sym = *arr_ptr;
@@ -313,7 +313,7 @@ TypeResult type_check_array_slice_expr(Interloper& itl, AstNode* expr)
 
     if(!is_array(sym.type))
     {
-        return compile_error2(itl,itl_error::array_type_error,"Expected array or pointer for slice got {}",sym.type);       
+        return compile_error(itl,itl_error::array_type_error,"Expected array or pointer for slice got {}",sym.type);       
     }
 
     return type_check_array_slice(itl,reinterpret_cast<ArrayType*>(sym.type),slice);
@@ -338,14 +338,14 @@ Option<itl_error> type_check_const_assert(Interloper& itl, [[maybe_unused]] Func
     const auto type = *res;
     if(!is_bool(type) || !known_gpr_node(assert_node->expr))
     {
-        return compile_error2(itl,itl_error::bool_type_error,"Const assert expression is not a compile time bool {}",type);
+        return compile_error(itl,itl_error::bool_type_error,"Const assert expression is not a compile time bool {}",type);
     }
 
     const bool pass = assert_node->expr->known_value.gpr;
 
     if(!pass)
     {
-        return compile_error2(itl,itl_error::const_assert,"Compile time assertion failed");
+        return compile_error(itl,itl_error::const_assert,"Compile time assertion failed");
     }
 
     return option::none;

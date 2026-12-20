@@ -29,7 +29,7 @@ Option<itl_error> check_startup_defs(Interloper& itl)
 
     if(!itl.std_name_space)
     {
-        return compile_error2(itl,itl_error::undeclared,"std namespace is not declared");
+        return compile_error(itl,itl_error::undeclared,"std namespace is not declared");
     }
 
     const auto startup_req = std::to_array<StartupFuncReq>({
@@ -74,7 +74,7 @@ Option<itl_error> type_check_initializer_list(Interloper& itl,Type* ltype, Initi
 
         default:
         {
-            return compile_error2(itl,itl_error::invalid_expr,"Initializer lists are only valid on arrays and structs");
+            return compile_error(itl,itl_error::invalid_expr,"Initializer lists are only valid on arrays and structs");
         }
     }
 }
@@ -184,13 +184,13 @@ Option<itl_error> type_check_decl(Interloper &itl,Function* func, DeclNode* decl
         // this has not been initialized by traverse_arr_initializer
         if(array_type->size == DEDUCE_SIZE)
         {
-            return compile_error2(itl,itl_error::missing_initializer,"auto sized array does not have an initializer");
+            return compile_error(itl,itl_error::missing_initializer,"auto sized array does not have an initializer");
         }
     }
 
     if(!decl->expr && is_reference(ltype))
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"References must have an explicit initializer: {}",ltype);
+        return compile_error(itl,itl_error::pointer_type_error,"References must have an explicit initializer: {}",ltype);
     }
 
     return option::none;
@@ -217,7 +217,7 @@ Option<itl_error> type_check_auto_decl(Interloper &itl,Function& func, AstNode* 
     // TODO: relax this
     if(rtype->flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"Cannot auto assign struct value reference {}",rtype);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot auto assign struct value reference {}",rtype);
     }
 
     const auto sym_res = add_local_symbol(itl,func, decl->sym.name,rtype);
@@ -264,7 +264,7 @@ TypeResult type_check_sym(Interloper& itl, AstNode* expr)
         FunctionDef* func = lookup_func_def(itl,sym_node->name_space,sym_node->name);
         if(!func)
         {
-            return compile_error2(itl,itl_error::undeclared,"Symbol '{}{}' used before declaration",sym_node->name_space,sym_node->name);
+            return compile_error(itl,itl_error::undeclared,"Symbol '{}{}' used before declaration",sym_node->name_space,sym_node->name);
         }
 
 
@@ -322,7 +322,7 @@ Option<itl_error> type_check_assign(Interloper& itl,[[maybe_unused]] Function& f
     // TODO: Relax this
     if(left->flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error2(itl,itl_error::pointer_type_error,"Cannot assign struct value reference {}",left);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot assign struct value reference {}",left);
     }
 
     const auto assign_err = check_assign(itl,left,right);
@@ -336,7 +336,7 @@ Option<itl_error> type_check_assign(Interloper& itl,[[maybe_unused]] Function& f
 
 TypeResult type_check_expr_unk(Interloper& itl, AstNode* expr)
 {
-    compile_panic2(itl,itl_error::invalid_expr,"Type checker(expr) unknown node {}",AST_INFO[static_cast<u32>(expr->type)].name);
+    compile_panic(itl,itl_error::invalid_expr,"Type checker(expr) unknown node {}",AST_INFO[static_cast<u32>(expr->type)].name);
 }
 
 TypeResult type_check_value(Interloper& itl, AstNode* expr)
@@ -368,7 +368,7 @@ TypeResult type_check_expr(Interloper& itl, AstNode* expr)
 
 Option<itl_error> type_check_stmt_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode* stmt)
 {
-    compile_panic2(itl,itl_error::invalid_expr,"Type checker(stmt) unknown node {}",AST_INFO[static_cast<u32>(stmt->type)].name);
+    compile_panic(itl,itl_error::invalid_expr,"Type checker(stmt) unknown node {}",AST_INFO[static_cast<u32>(stmt->type)].name);
 }
 
 Option<itl_error> type_check_block(Interloper& itl,Function& func, AstBlock& block)
@@ -494,7 +494,7 @@ Option<itl_error> type_check_ast(Interloper& itl)
         if(sym.references == 0 && sym.reg_slot.kind == reg_kind::local && sym.name[0] != '_')
         {
             trash_context(itl,sym.ctx);
-            return compile_error2(itl,itl_error::unused_symbol,"Symbol {} is never used",sym.name);
+            return compile_error(itl,itl_error::unused_symbol,"Symbol {} is never used",sym.name);
         }
     }
 

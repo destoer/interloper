@@ -130,7 +130,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
 
         if(!func_call)
         {
-            return compile_error2(itl,itl_error::invalid_statement,"Generic function call {} has no calling context.",func_def.name);
+            return compile_error(itl,itl_error::invalid_statement,"Generic function call {} has no calling context.",func_def.name);
         }
 
         func.from_generic = true;
@@ -285,7 +285,7 @@ Result<Function*,itl_error> check_startup_func(Interloper& itl, const String& na
     // ensure the entry functions are defined
     if(!def_opt)
     {
-        return compile_error2(itl,itl_error::undeclared,"Startup function {} is not defined!",name);
+        return compile_error(itl,itl_error::undeclared,"Startup function {} is not defined!",name);
     }
 
     return finalise_func(itl,*def_opt);
@@ -513,7 +513,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
         if(contains(name_to_arg,name))
         {
             destroy_table(name_to_arg);
-            return compile_error2(itl,itl_error::redeclaration,"Arg {} has been declared twice",name);
+            return compile_error(itl,itl_error::redeclaration,"Arg {} has been declared twice",name);
         }
 
         add(name_to_arg,name,i);
@@ -539,7 +539,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
                 if(!arg_opt)
                 {
                     destroy_table(name_to_arg);
-                    return compile_error2(itl,itl_error::invalid_statement,"Could not find attr name in sig {}",attr.var_name);
+                    return compile_error(itl,itl_error::invalid_statement,"Could not find attr name in sig {}",attr.var_name);
                 }
 
                 attr.resolved_idx = *arg_opt;

@@ -13,7 +13,7 @@ TypeResult type_check_enum_member(Interloper& itl, EnumMemberNode* member_node, 
 
     if(!member)
     {
-        return compile_error2(itl,itl_error::enum_type_error,"No such member {} in enum {}",member_node->member, enumeration.name);
+        return compile_error(itl,itl_error::enum_type_error,"No such member {} in enum {}",member_node->member, enumeration.name);
     }
 
     member_node->node.known_value = KnownValue(member->value);

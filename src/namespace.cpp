@@ -257,14 +257,14 @@ Result<TypeDecl*,itl_error> lookup_base_decl(Interloper& itl, const TypeLookupIn
     // Check the type decl event exists?
     if(!decl)
     {
-        return compile_error2(itl,itl_error::undeclared,"Base Type {}{} is not declared",info.name_space,info.name);
+        return compile_error(itl,itl_error::undeclared,"Base Type {}{} is not declared",info.name_space,info.name);
     }
 
     // TODO: Handle generics other than structs
     assert(info.kind == type_lookup_kind::struct_t);
     if(decl->kind != type_kind::struct_t)
     {
-        return compile_error2(itl,itl_error::struct_error,"Base type {}{} is not a struct",info.name_space,info.name);
+        return compile_error(itl,itl_error::struct_error,"Base type {}{} is not a struct",info.name_space,info.name);
     }
 
     return decl;
@@ -277,18 +277,18 @@ Result<TypeDecl*,itl_error> lookup_incomplete_decl(Interloper& itl, const TypeLo
     // Check the type decl event exists?
     if(!decl)
     {
-        return compile_error2(itl,itl_error::undeclared,"Type {}{} is not declared",info.name_space,info.name);
+        return compile_error(itl,itl_error::undeclared,"Type {}{} is not declared",info.name_space,info.name);
     }
 
     // Check we got back the kind of type we requested
     if(info.kind == type_lookup_kind::struct_t && decl->kind != type_kind::struct_t)
     {
-        return compile_error2(itl,itl_error::struct_error,"Type {}{} is not a struct",info.name_space,info.name);
+        return compile_error(itl,itl_error::struct_error,"Type {}{} is not a struct",info.name_space,info.name);
     }
 
     else if(info.kind == type_lookup_kind::enum_t && decl->kind != type_kind::enum_t)
     {
-        return compile_error2(itl,itl_error::enum_type_error,"Type {}{} is not an enum",info.name_space,info.name);
+        return compile_error(itl,itl_error::enum_type_error,"Type {}{} is not an enum",info.name_space,info.name);
     }
 
     // Check any generics are used correctly
@@ -298,7 +298,7 @@ Result<TypeDecl*,itl_error> lookup_incomplete_decl(Interloper& itl, const TypeLo
         {
             if(info.generic_args)
             {
-                return compile_error2(itl,itl_error::generic,"Cannot use a generic on a builtin type {}{}",
+                return compile_error(itl,itl_error::generic,"Cannot use a generic on a builtin type {}{}",
                     info.name_space,info.name);          
             }
 
@@ -309,7 +309,7 @@ Result<TypeDecl*,itl_error> lookup_incomplete_decl(Interloper& itl, const TypeLo
         {
             if(info.generic_args)
             {
-                return compile_error2(itl,itl_error::generic,"Cannot use type alias as a generic {}{}",
+                return compile_error(itl,itl_error::generic,"Cannot use type alias as a generic {}{}",
                     info.name_space,info.name);          
             }
 
@@ -326,7 +326,7 @@ Result<TypeDecl*,itl_error> lookup_incomplete_decl(Interloper& itl, const TypeLo
             {
                 if(!info.generic_args)
                 {
-                    return compile_error2(itl,itl_error::generic,"Generic type {}{} instantiated without args",
+                    return compile_error(itl,itl_error::generic,"Generic type {}{} instantiated without args",
                         info.name_space,info.name);
                 }
 
@@ -335,7 +335,7 @@ Result<TypeDecl*,itl_error> lookup_incomplete_decl(Interloper& itl, const TypeLo
 
             else if(!def->decl.overload && info.generic_args)
             {
-                return compile_error2(itl,itl_error::generic,"Generic instantiation on plain type {}{}",
+                return compile_error(itl,itl_error::generic,"Generic instantiation on plain type {}{}",
                     info.name_space,info.name);
             }
 

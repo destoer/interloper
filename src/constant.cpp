@@ -12,12 +12,12 @@ ConstValueResult type_check_const_int_expression(Interloper& itl, AstNode* node)
     // not valid if this is not an int
     if(!is_integer(node->expr_type))
     {
-        return compile_error2(itl,itl_error::int_type_error,"expected integer for const int expr got {}",node->expr_type); 
+        return compile_error(itl,itl_error::int_type_error,"expected integer for const int expr got {}",node->expr_type); 
     }
 
     if(!known_gpr_node(node))
     {
-        return compile_error2(itl,itl_error::int_type_error,"Value for const integer expression is not known");
+        return compile_error(itl,itl_error::int_type_error,"Value for const integer expression is not known");
     }
 
     return ConstValue{.type=node->expr_type,.value=node->known_value.gpr};
@@ -110,7 +110,7 @@ Option<itl_error> compile_const_array_list_internal(Interloper& itl,InitializerL
 {
     if(is_runtime_size(type))
     {
-        return compile_error2(itl,itl_error::array_type_error,"Cannot use initializer list with const vla");
+        return compile_error(itl,itl_error::array_type_error,"Cannot use initializer list with const vla");
     }
 
     const u32 size = type_size(itl,type->contained_type);
@@ -171,7 +171,7 @@ Option<itl_error> compile_const_list_internal(Interloper& itl,InitializerListNod
 
         default:
         {
-            return compile_error2(itl,itl_error::invalid_expr,"Initializer list only valid for arrays and structs not {}",type);
+            return compile_error(itl,itl_error::invalid_expr,"Initializer list only valid for arrays and structs not {}",type);
         }
     }
 }
@@ -180,7 +180,7 @@ ConstDataResult compile_const_array_initializer_list(Interloper& itl, ArrayType*
 {
     if(is_runtime_size(type))
     {
-        return compile_error2(itl,itl_error::array_type_error,"Cannot use initializer list with vla");
+        return compile_error(itl,itl_error::array_type_error,"Cannot use initializer list with vla");
     }
 
     // preallocate the arr data
@@ -230,7 +230,7 @@ ConstDataResult compile_const_struct_expr(Interloper& itl, StructType* type, Ast
 
         default: 
         {
-            return compile_error2(itl,itl_error::invalid_expr,"Invalid expr for const struct init: {}",AST_INFO[static_cast<u32>(expr->type)].name);
+            return compile_error(itl,itl_error::invalid_expr,"Invalid expr for const struct init: {}",AST_INFO[static_cast<u32>(expr->type)].name);
         }
     }
 }
@@ -255,7 +255,7 @@ ConstDataResult compile_const_array_expr(Interloper& itl, ArrayType* type, AstNo
 
         default: 
         {
-            return compile_error2(itl,itl_error::invalid_expr,"Invalid expr for const array init: {}",AST_INFO[static_cast<u32>(expr->type)].name);
+            return compile_error(itl,itl_error::invalid_expr,"Invalid expr for const array init: {}",AST_INFO[static_cast<u32>(expr->type)].name);
         }
     }
 }
@@ -278,7 +278,7 @@ ConstDataResult compile_const_builtin_expr(Interloper& itl, AstNode* expr)
         case known_value_type::none_t: break;
     }
     
-    return compile_error2(itl,itl_error::const_type_error,"Builtin const expression({}) of {} is not statically known",
+    return compile_error(itl,itl_error::const_type_error,"Builtin const expression({}) of {} is not statically known",
         AST_INFO[static_cast<u32>(expr->type)].name,expr->expr_type);
 }
 
@@ -303,7 +303,7 @@ ConstDataResult compile_const_expr(Interloper& itl, Type* type, AstNode* expr)
 
         default:
         {
-            return compile_error2(itl,itl_error::invalid_expr,"Type {} is not allowed in a const expression",type);
+            return compile_error(itl,itl_error::invalid_expr,"Type {} is not allowed in a const expression",type);
         }
     }
 }
@@ -351,7 +351,7 @@ Option<itl_error> compile_constant_initializer(Interloper& itl,Symbol& symbol, A
 
         default:
         {
-            return compile_error2(itl,itl_error::const_type_error,"Cannot handle const data for type {}",symbol.type);
+            return compile_error(itl,itl_error::const_type_error,"Cannot handle const data for type {}",symbol.type);
         }
     }
 

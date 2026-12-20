@@ -39,7 +39,7 @@ Result<Generic,itl_error> find_generic_param(Interloper& itl, const String& name
         }
     }
 
-    return compile_error2(itl,itl_error::undeclared,"Generic {} is not defined",name);
+    return compile_error(itl,itl_error::undeclared,"Generic {} is not defined",name);
 }
 
 TypeResult find_generic_type(Interloper& itl, const String& name)
@@ -175,7 +175,7 @@ TypeResult cut_generic_compound(Interloper& itl, Type* type, TypeNode* decl)
             {
                 if(!is_pointer(type))
                 {
-                    return compile_error2(itl,itl_error::generic,"Generic type requires pointer got {}",type);
+                    return compile_error(itl,itl_error::generic,"Generic type requires pointer got {}",type);
                 }
 
                 type = deref_pointer(type);
@@ -186,7 +186,7 @@ TypeResult cut_generic_compound(Interloper& itl, Type* type, TypeNode* decl)
             {
                 if(!is_array(type))
                 {
-                    return compile_error2(itl,itl_error::generic,"Generic type requires variable sized array got {}",type);
+                    return compile_error(itl,itl_error::generic,"Generic type requires variable sized array got {}",type);
                 }
 
                 type = index_arr(type);
@@ -204,7 +204,7 @@ Option<itl_error> assign_generic_known_value(Interloper& itl, const KnownValue& 
 {
     if(arg.type == known_value_type::none_t)
     {
-        return compile_error2(itl,itl_error::generic,"Builtin generic arg expression is not known at compile time");
+        return compile_error(itl,itl_error::generic,"Builtin generic arg expression is not known at compile time");
     }
 
     auto& generic_value = generic->known.value;
@@ -215,7 +215,7 @@ Option<itl_error> assign_generic_known_value(Interloper& itl, const KnownValue& 
         {
             if(generic_value.gpr != arg.gpr)
             {
-                return compile_error2(itl,itl_error::generic,"Generic {} has inconsistent value {} != {}",
+                return compile_error(itl,itl_error::generic,"Generic {} has inconsistent value {} != {}",
                     generic->name,generic_value.gpr,arg.gpr);
             }
             break;
@@ -225,7 +225,7 @@ Option<itl_error> assign_generic_known_value(Interloper& itl, const KnownValue& 
         {
             if(generic_value.fpr != arg.fpr)
             {
-                return compile_error2(itl,itl_error::generic,"Generic {} has inconsistent value {} != {}",
+                return compile_error(itl,itl_error::generic,"Generic {} has inconsistent value {} != {}",
                     generic->name,generic_value.fpr,arg.fpr);
             }
             break;
@@ -253,7 +253,7 @@ Option<itl_error> type_check_generic_known(Interloper& itl, Generic* generic, As
 
     if(!is_builtin(expected_type))
     {
-        return compile_error2(itl,itl_error::generic,"Generic known values only support builtin types");
+        return compile_error(itl,itl_error::generic,"Generic known values only support builtin types");
     }
 
     const auto res = type_check_expr(itl,arg);
@@ -279,7 +279,7 @@ Option<itl_error> check_generic_constraints(Interloper& itl, const GenericOverlo
     {
         if(!generic.type)
         {
-            return compile_error2(itl,itl_error::generic,"Generic {} could not be deduced",generic.name);    
+            return compile_error(itl,itl_error::generic,"Generic {} could not be deduced",generic.name);    
         }
 
         switch(generic.constraint)
@@ -288,7 +288,7 @@ Option<itl_error> check_generic_constraints(Interloper& itl, const GenericOverlo
             {
                 if(!is_integer(generic.type))
                 {
-                    return compile_error2(itl,itl_error::generic,"Generic {} : {} does not meet constraint Integer",generic.name,generic.type);
+                    return compile_error(itl,itl_error::generic,"Generic {} : {} does not meet constraint Integer",generic.name,generic.type);
                 }
 
                 break;
@@ -298,7 +298,7 @@ Option<itl_error> check_generic_constraints(Interloper& itl, const GenericOverlo
             {
                 if(!is_integer(generic.type) && !is_float(generic.type))
                 {
-                    return compile_error2(itl,itl_error::generic,"Generic {} : {} does not meet constraint Real",generic.name,generic.type);
+                    return compile_error(itl,itl_error::generic,"Generic {} : {} does not meet constraint Real",generic.name,generic.type);
                 }
 
                 break;
@@ -308,7 +308,7 @@ Option<itl_error> check_generic_constraints(Interloper& itl, const GenericOverlo
             {
                 if(type_size(itl,generic.type) == 0)
                 {
-                    return compile_error2(itl,itl_error::generic,"Generic {} : {} is not sized",generic.name,generic.type);
+                    return compile_error(itl,itl_error::generic,"Generic {} : {} is not sized",generic.name,generic.type);
                 }
 
                 break;
@@ -327,7 +327,7 @@ Option<itl_error> deduce_generic_type(Interloper& itl, HashTable<String,Generic*
 
     if(!generic_opt)
     {
-        return compile_error2(itl,itl_error::undeclared,"Generic type {} does not exist",type_node->name);
+        return compile_error(itl,itl_error::undeclared,"Generic type {} does not exist",type_node->name);
     }
 
     auto& generic = *generic_opt;
@@ -354,7 +354,7 @@ Option<itl_error> deduce_generic_type(Interloper& itl, HashTable<String,Generic*
     // Types are not equal attempt to promote them if its not specifed in arg list
     if(generic->fixed || !is_integer(generic->type) || !is_integer(deduced_type))
     {
-        return compile_error2(itl,itl_error::generic,"Mismatched generic types {} and {}",generic->type,deduced_type);
+        return compile_error(itl,itl_error::generic,"Mismatched generic types {} and {}",generic->type,deduced_type);
     }
     
     const auto promotion_res = promote_integer_type(itl,generic->type,deduced_type);
@@ -392,7 +392,7 @@ Option<itl_error> check_generic_sub_expr_const(Interloper& itl, AstNode* sub_exp
                     return option::none;
                 }
 
-                return compile_error2(itl,itl_error::generic,"Generic {} has inconsistent value {} != {}",
+                return compile_error(itl,itl_error::generic,"Generic {} has inconsistent value {} != {}",
                     overload->name,known.gpr,sub_known.gpr);
             }
 
@@ -403,13 +403,13 @@ Option<itl_error> check_generic_sub_expr_const(Interloper& itl, AstNode* sub_exp
                     return option::none;
                 }
 
-                return compile_error2(itl,itl_error::generic,"Generic {} has inconsistent value {} != {}",
+                return compile_error(itl,itl_error::generic,"Generic {} has inconsistent value {} != {}",
                     overload->name,known.fpr,sub_known.gpr);  
             }
 
             case known_value_type::none_t:
             {
-                return compile_error2(itl,itl_error::generic,"Builtin generic arg expression is not known at compile time");
+                return compile_error(itl,itl_error::generic,"Builtin generic arg expression is not known at compile time");
             }
         }
     }
@@ -421,7 +421,7 @@ Option<itl_error> check_generic_sub_expr_const(Interloper& itl, AstNode* sub_exp
 
     if(!generic_opt)
     {
-        return compile_error2(itl,itl_error::undeclared,"Generic type {} does not exist",generic_var->name);
+        return compile_error(itl,itl_error::undeclared,"Generic type {} does not exist",generic_var->name);
     }
 
     auto& generic = *generic_opt;
@@ -460,7 +460,7 @@ Option<itl_error> check_generic_sub_expr(Interloper& itl, const GenericOverload&
 
             if(!type_equal(hard_type,overload_arg[g].type))
             {
-                return compile_error2(itl,itl_error::generic,"Generic {} is inconsistent {} != {}",
+                return compile_error(itl,itl_error::generic,"Generic {} is inconsistent {} != {}",
                     base_generic.name,hard_type,overload_arg[g].type);
             }
 
@@ -496,7 +496,7 @@ Option<itl_error> handle_nested_generic_type(Interloper& itl, TypeNode* type_nod
 
     if(!is_struct(cut_generic_type))
     {
-        return compile_error2(itl,itl_error::generic,"Type {} as arg to nested generic is not a struct",cut_generic_type);
+        return compile_error(itl,itl_error::generic,"Type {} as arg to nested generic is not a struct",cut_generic_type);
     }
 
     // Determine base types match
@@ -513,13 +513,13 @@ Option<itl_error> handle_nested_generic_type(Interloper& itl, TypeNode* type_nod
 
     if(base_decl != structure.base)
     {
-        return compile_error2(itl,itl_error::generic,"Expr type for generic does not match base type {}{} != {}{}",
+        return compile_error(itl,itl_error::generic,"Expr type for generic does not match base type {}{} != {}{}",
             base_decl->name_space,base_decl->name,structure.name_space,structure.name);
     }
 
     if(count(base_decl->overload) != count(type_node->generic_args))
     {
-        return compile_error2(itl,itl_error::generic,"Nested generic specifies invalid number of args {} != {}",
+        return compile_error(itl,itl_error::generic,"Nested generic specifies invalid number of args {} != {}",
             count(base_decl->overload),count(type_node->generic_args));
     }
 
@@ -567,7 +567,7 @@ Result<HashTable<String,Generic*>,itl_error> make_generic_lookup(Interloper& itl
     {
         if(contains(generic_lookup,generic.name))
         {
-            return compile_error2(itl,itl_error::redeclaration,"Generic {} is declared twice",generic.name);
+            return compile_error(itl,itl_error::redeclaration,"Generic {} is declared twice",generic.name);
         }
 
         add(generic_lookup,generic.name,&generic);
@@ -582,7 +582,7 @@ Option<itl_error> handle_generic_args(Interloper& itl, GenericOverload& generic_
 
     if(count(generic_args) > count(generic_overload))
     {
-        return compile_error2(itl,itl_error::generic,"Generic specifies too many args {} > {}",
+        return compile_error(itl,itl_error::generic,"Generic specifies too many args {} > {}",
             count(generic_args),count(generic_overload));
     }
 

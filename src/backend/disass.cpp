@@ -161,7 +161,7 @@ void vprint_disass(const Opcode& opcode, const Disass& disass, const String& fmt
 
 
 // Base case just print the string
-void print_disass2([[maybe_unused]] const Disass& disass, [[maybe_unused]] const Opcode& opcode, const String& fmt)
+void print_disass([[maybe_unused]] const Disass& disass, [[maybe_unused]] const Opcode& opcode, const String& fmt)
 {
     printf("%s",fmt.buf);
 }
@@ -230,7 +230,7 @@ void print_specifier_disass([[maybe_unused]] const Disass& disass, [[maybe_unuse
 }
 
 template <typename Param, typename ...Params>
-void print_disass2(const Disass& disass, const Opcode& opcode, const String& fmt, const Param& parameter, Params... parameters)
+void print_disass(const Disass& disass, const Opcode& opcode, const String& fmt, const Param& parameter, Params... parameters)
 {
     size_t i = 0;
     for(i = 0; i < fmt.size; i++)
@@ -253,14 +253,14 @@ void print_disass2(const Disass& disass, const Opcode& opcode, const String& fmt
     if(i != fmt.size)
     {
         String copy = string_offset(fmt,i);
-        print_disass2(disass,opcode, copy, parameters...);
+        print_disass(disass,opcode, copy, parameters...);
     }
 }
 
 template <typename ...Params>
-void println_disass2(const Disass& disass, const Opcode& opcode, const String& fmt, Params... parameters)
+void println_disass(const Disass& disass, const Opcode& opcode, const String& fmt, Params... parameters)
 {
-    print_disass2(disass,opcode,fmt,std::forward<Params>(parameters)...);
+    print_disass(disass,opcode,fmt,std::forward<Params>(parameters)...);
     putchar('\n');
 }
 
@@ -322,39 +322,39 @@ void disass_directive(const Opcode& opcode, const Disass& disass)
 void disass_mov_gpr_imm(const Opcode& opcode, const Disass& disass)
 {
     auto& mov = opcode.mov_gpr_imm;
-    println_disass2(disass,opcode,"mov {}, {}",mov.dst,mov.imm);
+    println_disass(disass,opcode,"mov {}, {}",mov.dst,mov.imm);
 }
 
 void disass_mov_fpr_imm(const Opcode& opcode, const Disass& disass)
 {
     auto& mov = opcode.mov_fpr_imm;
-    println_disass2(disass,opcode,"movf {}, {}",mov.dst,mov.imm);
+    println_disass(disass,opcode,"movf {}, {}",mov.dst,mov.imm);
 }
 
 
 void disass_branch_label(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_label;
-    println_disass2(disass,opcode,"{} {}",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.label);
+    println_disass(disass,opcode,"{} {}",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.label);
 }
 
 void disass_branch_reg(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_reg;
-    println_disass2(disass,opcode,"{} {}",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.src);
+    println_disass(disass,opcode,"{} {}",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.src);
 }
 
 
 template<typename type,op_group group>
 void disass_unary_reg2(const Opcode& opcode, const Disass& disass, const UnaryReg2<type,group>& unary, std::span<const char* const> names)
 {
-    println_disass2(disass,opcode,"{} {}, {}",names[u32(unary.type)],unary.dst,unary.src);
+    println_disass(disass,opcode,"{} {}, {}",names[u32(unary.type)],unary.dst,unary.src);
 }
 
 template<typename type,op_group group>
 void disass_unary_reg1(const Opcode& opcode, const Disass& disass, const UnaryReg1<type,group>& unary, std::span<const char* const> names)
 {
-    println_disass2(disass,opcode,"{} {}",names[u32(unary.type)],unary.dst);
+    println_disass(disass,opcode,"{} {}",names[u32(unary.type)],unary.dst);
 }
 
 template<typename type, const bool IS_LOAD, const bool IS_STRUCT,op_group group>
@@ -388,18 +388,18 @@ void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<ty
     }
 
 
-    print_disass2(disass,opcode,"{} {}, [{}",names[u32(addr_op.type)],addr_op.v1,base);
+    print_disass(disass,opcode,"{} {}, [{}",names[u32(addr_op.type)],addr_op.v1,base);
 
     if(!is_null)
     {
         if(scale == 1)
         {
-            print_disass2(disass,opcode," + {}",index);
+            print_disass(disass,opcode," + {}",index);
         }
 
         else
         {
-            print_disass2(disass,opcode," + ({} * {})",index,scale);
+            print_disass(disass,opcode," + ({} * {})",index,scale);
         }
     }
 
@@ -414,70 +414,70 @@ void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<ty
 void disass_branch_cond(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cond;
-    println_disass2(disass,opcode,"{} {}, {}",BRANCH_COND_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src);
+    println_disass(disass,opcode,"{} {}, {}",BRANCH_COND_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src);
 }
 
 
 void disass_branch_cmp(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp;
-    println_disass2(disass,opcode,"{} {}, {}, {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.v1,branch.v2);
+    println_disass(disass,opcode,"{} {}, {}, {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.v1,branch.v2);
 }
 
 void disass_branch_cmp_imm(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp_imm;
-    println_disass2(disass,opcode,"{} {}, {}, {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src,branch.imm);
+    println_disass(disass,opcode,"{} {}, {}, {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src,branch.imm);
 }
 
 void disass_branch_cmp_flag(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp_flag;
-    println_disass2(disass,opcode,"{} {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label);
+    println_disass(disass,opcode,"{} {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label);
 }
 
 template<typename type,op_group group>
 void disass_reg3(const Opcode& opcode, const Disass& disass,const RegThree<type,group>& reg, std::span<const char* const> names)
 {
-    println_disass2(disass,opcode,"{} {}, {}, {}",names[u32(reg.type)],reg.dst,reg.v1,reg.v2);
+    println_disass(disass,opcode,"{} {}, {}, {}",names[u32(reg.type)],reg.dst,reg.v1,reg.v2);
 }
 
 template<typename type,op_group group>
 void disass_reg2_dst(const Opcode& opcode, const Disass& disass,const RegTwoDst<type,group>& reg, std::span<const char* const> names)
 {
-    println_disass2(disass,opcode,"{} {}, {}",names[u32(reg.type)],reg.dst,reg.src);
+    println_disass(disass,opcode,"{} {}, {}",names[u32(reg.type)],reg.dst,reg.src);
 }
 
 void disass_reg2_src(const Opcode& opcode, const Disass& disass,const RegTwoSrc& reg)
 {
-    println_disass2(disass,opcode,"{} {}, {}",REG_TWO_SRC_NAMES[static_cast<u32>(reg.type)],reg.v1,reg.v2);
+    println_disass(disass,opcode,"{} {}, {}",REG_TWO_SRC_NAMES[static_cast<u32>(reg.type)],reg.v1,reg.v2);
 }
 
 void disass_reg1_src(const Opcode& opcode, const Disass& disass,const RegOneSrc& reg)
 {
-    println_disass2(disass,opcode,"{} {}",REG_ONE_SRC_NAMES[static_cast<u32>(reg.type)],reg.src);
+    println_disass(disass,opcode,"{} {}",REG_ONE_SRC_NAMES[static_cast<u32>(reg.type)],reg.src);
 }
 
 void disass_reg1_dst(const Opcode& opcode, const Disass& disass,const RegOneDst& reg)
 {
-    println_disass2(disass,opcode,"{} {}",REG_ONE_DST_NAMES[static_cast<u32>(reg.type)],reg.dst);
+    println_disass(disass,opcode,"{} {}",REG_ONE_DST_NAMES[static_cast<u32>(reg.type)],reg.dst);
 }
 
 template<typename type,op_group group>
 void disass_imm3(const Opcode& opcode, const Disass& disass,const ImmThree<type,group>& imm, std::span<const char* const> names)
 {
-    println_disass2(disass,opcode,"{} {}, {}, {}",names[u32(imm.type)],imm.dst,imm.src,imm.imm);
+    println_disass(disass,opcode,"{} {}, {}, {}",names[u32(imm.type)],imm.dst,imm.src,imm.imm);
 }
 
 template<typename type,op_group group>
 void disass_imm2_dst(const Opcode& opcode, const Disass& disass,const ImmTwoDst<type,group>& imm, std::span<const char* const> names)
 {
-    println_disass2(disass,opcode,"{} {}, {}",names[u32(imm.type)],imm.dst,imm.imm);
+    println_disass(disass,opcode,"{} {}, {}",names[u32(imm.type)],imm.dst,imm.imm);
 }
 
 void disass_imm2_src(const Opcode& opcode, const Disass& disass,const ImmTwoSrc& imm)
 {
-    println_disass2(disass,opcode,"{} {}, {}",IMM_TWO_SRC_NAMES[static_cast<u32>(imm.type)],imm.src,imm.imm);
+    println_disass(disass,opcode,"{} {}, {}",IMM_TWO_SRC_NAMES[static_cast<u32>(imm.type)],imm.src,imm.imm);
 }
 
 void disass_opcode(const Opcode& opcode, const Disass& disass)
