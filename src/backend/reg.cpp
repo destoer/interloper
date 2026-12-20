@@ -438,6 +438,11 @@ void log_reg2(LinearAlloc& alloc, const String& fmt, const Param& parameter, Par
 template <typename ...Params>
 void logln_reg(LinearAlloc& alloc, const String& fmt, Params... parameters)
 {
+    if(!alloc.print)
+    {
+        return;
+    }
+
     log_reg2(alloc,fmt,std::forward<Params>(parameters)...);
     putchar('\n');
 }
