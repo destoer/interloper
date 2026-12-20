@@ -166,8 +166,6 @@ void print_disass2([[maybe_unused]] const Disass& disass, [[maybe_unused]] const
     printf("%s",fmt.buf);
 }
 
-String type_name(Interloper& itl,const Type *type);
-
 template <typename Param>
 void print_specifier_disass([[maybe_unused]] const Disass& disass, [[maybe_unused]] const Opcode& opcode, const Param& parameter)
 {
@@ -231,9 +229,6 @@ void print_specifier_disass([[maybe_unused]] const Disass& disass, [[maybe_unuse
     }
 }
 
-// NOTE: We are using this because we cannot pass non POD types as va_args (cannot default initialize fields).
-// We also cannot use std::format as we need to pass through a context for accessing compiler state.
-// This does give us the benefit of type checking as we are using customer formatters otherwise
 template <typename Param, typename ...Params>
 void print_disass2(const Disass& disass, const Opcode& opcode, const String& fmt, const Param& parameter, Params... parameters)
 {

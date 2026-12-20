@@ -357,73 +357,90 @@ void print_reg_name(LinearAlloc& alloc, RegSlot slot)
     }
 }
 
-void log_reg(LinearAlloc& alloc, const String fmt_string, ...)
-{  
+// Base case just print the string
+void log_reg2([[maybe_unused]] LinearAlloc& alloc, const String& fmt)
+{
+    printf("%s",fmt.buf);
+}
+
+template <typename Param>
+void log_reg_specifier([[maybe_unused]] LinearAlloc& alloc, const Param& parameter)
+{
+    // TODO: Is there a way to avoid repeating this, with the ITL template
+    // i.e an internal function that we can continue the chain on
+    if constexpr(std::is_integral_v<Param>)
+    {
+        if constexpr(sizeof(Param) > sizeof(u32))
+        {
+            printf("0x%lx",parameter);
+        }
+
+        else
+        {
+            printf("0x%x",parameter);
+        }
+    }
+
+    else if constexpr(std::is_convertible_v<Param,const char*>)
+    {
+        printf("%s",parameter);
+    }
+
+    else if constexpr(std::is_same_v<Param,RegSlot>)
+    {
+        print_reg_name(alloc,parameter);
+    }
+
+    else if constexpr(std::is_same_v<Param,spec_reg>)
+    {
+        printf("%s",spec_reg_name(parameter));
+    }
+
+    else
+    {
+        static_assert(false);
+    }
+}
+
+template <typename Param, typename ...Params>
+void log_reg2(LinearAlloc& alloc, const String& fmt, const Param& parameter, Params... parameters)
+{
     if(!alloc.print)
     {
         return;
     }
 
-    va_list args;
-    va_start(args,fmt_string);
-
-    for(u32 i = 0; i < fmt_string.size; i++)
+    size_t i = 0;
+    for(i = 0; i < fmt.size; i++)
     {
-        if(fmt_string[i] == '%')
+        // NOTE: We rely on the null term here for peeking to be legal.
+        if(fmt[i] == '{' && fmt[i + 1] == '}')
         {
-            switch(fmt_string[i + 1])
-            {
-                // string
-                case 's':
-                {
-                    const auto str = va_arg(args, const char*);
-                    printf("%s",str);
-                    break;
-                }
-
-                // hex
-                case 'x':
-                {
-                    const auto v = va_arg(args, u32);
-
-                    printf("%x",v);
-                    break;
-                }
-
-                // int
-                case 'd':
-                {
-                    const auto v = va_arg(args, s32);
-
-                    printf("%d",v);
-                    break;
-                }
-
-                // reg
-                case 'r':
-                {
-                    const auto slot = va_arg(args,RegSlot);
-                    print_reg_name(alloc,slot);
-                    break;
-                }
-
-                default: assert(false);
-            }
-
-
-            // account for format
-            i += 1;
+            log_reg_specifier(alloc, parameter);
+            i += 2;
+            break;
         }
 
         else
         {
-            putchar(fmt_string[i]);
+            putchar(fmt[i]);
         }
     }
 
-    va_end(args);
+    // Recursive on the next arg
+    if(i != fmt.size)
+    {
+        String copy = string_offset(fmt,i);
+        log_reg2(alloc, copy, parameters...);
+    }
 }
 
+template <typename ...Params>
+void logln_reg2(LinearAlloc& alloc, const String& fmt, Params... parameters)
+{
+    log_reg2(alloc,fmt,std::forward<Params>(parameters)...);
+    putchar('\n');
+}
 
 struct AbiInfo
 {

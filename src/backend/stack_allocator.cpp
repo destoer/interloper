@@ -38,7 +38,7 @@ u32 allocate_stack_array(LinearAlloc& alloc, RegSlot slot, u32 size, u32 alloc_c
 
     const u32 idx = count(stack_alloc.array_allocation);
 
-    log_reg(alloc,"initial array stack offset: %r [%x,%x] -> %x\n",slot,size,alloc_count,allocation.offset);
+    logln_reg2(alloc,"initial array stack offset: {} [{},{}] -> {}",slot,size,alloc_count,allocation.offset);
 
     push_var(stack_alloc.array_allocation,allocation);
 
@@ -182,7 +182,7 @@ void alloc_args(Function &func, LinearAlloc& alloc, SymbolTable& table, u32 save
         // alloc above the stack frame
         reg.offset = sym.arg_offset + alloc.stack_alloc.stack_size + saved_regs_offset + FRAME_OFFSET;
 
-        log_reg(alloc,"Arg offset %r(0x%x) -> 0x%x\n",reg.reg_slot,sym.arg_offset,reg.offset);
+        logln_reg2(alloc,"Arg offset {}({}) -> {}",reg.reg_slot,sym.arg_offset,reg.offset);
     }           
 }
 

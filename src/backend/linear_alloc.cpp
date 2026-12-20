@@ -77,7 +77,7 @@ void print_reg_alloc(LinearAlloc& alloc)
             continue;
         }
 
-        log_reg(alloc,"reg %s -> %r\n",reg_name(alloc.arch,i),slot);
+        logln_reg2(alloc,"reg {} -> {}",reg_name(alloc.arch,i),slot);
     }
 
     putchar('\n');
@@ -395,7 +395,7 @@ bool alloc_ir_reg(RegisterFile& regs, Reg& ir_reg)
 
 void reserve_offset(LinearAlloc& alloc, Reg& ir_reg,u32 reg)
 {
-    log_reg(alloc,"reserve offset for %r in %s\n",ir_reg.reg_slot,reg_name(alloc.arch,reg));
+    logln_reg2(alloc,"reserve offset for {} in {}",ir_reg.reg_slot,reg_name(alloc.arch,reg));
     stack_reserve_reg(alloc.stack_alloc,ir_reg);
 }
 
@@ -414,7 +414,7 @@ void spill_reg(LinearAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u
 
     if(ir_reg.segment == reg_segment::constant)
     {
-        log_reg(alloc,"Constant %r deallocated from %s (size %d)\n",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+        logln_reg2(alloc,"Constant {} deallocated from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
         free_ir_reg(ir_reg,get_register_file(alloc,ir_reg));
         return;
     }
@@ -429,7 +429,7 @@ void spill_reg(LinearAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u
         reserve_offset(alloc,ir_reg,reg);
     }
 
-    log_reg(alloc,"spill %r from %s (size %d)\n",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+    logln_reg2(alloc,"spill {} from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
 
     auto& regs = get_register_file(alloc,ir_reg);
 
@@ -687,7 +687,7 @@ void alloc_range(LinearAlloc& alloc,Interloper& itl, Function& func, ActiveReg& 
         cur.global_reg = reg;
         ir_reg.global_reg = cur.global_reg;
 
-        log_reg(alloc,"%r globally allocated to %s\n",RegSlot(cur.slot),X86_NAMES[reg]);
+        logln_reg2(alloc,"{} globally allocated to {}",RegSlot(cur.slot),X86_NAMES[reg]);
 
         // add to active register set 
         add_active(active,cur);
@@ -739,7 +739,7 @@ void reload_reg(LinearAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, 
 {
     auto& ir_reg = reg_from_slot(slot,alloc);
     const auto opcode = make_load(reg,slot,alloc.stack_alloc.stack_offset);
-    log_reg(alloc,"reload %r to %s (size %d)\n",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+    logln_reg2(alloc,"reload {} to {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
 
     // Just loaded this register is clean
     auto& reg_file = get_register_file(alloc,ir_reg);
@@ -775,7 +775,7 @@ void save_reg(LinearAlloc& alloc, Block& block, OpcodeNode* node, RegisterFile& 
     // TODO: for now just spill back out to memory 
     if(!is_reg_free(file,reg) && !is_locked(file,reg))
     {
-        log_reg(alloc,"Saving %r from %s\n",file.allocated[reg],reg_name(alloc.arch,reg));
+        logln_reg2(alloc,"Saving {} from {}",file.allocated[reg],reg_name(alloc.arch,reg));
         spill(alloc,block,node,file.allocated[reg],type);
     }
 }
@@ -804,7 +804,7 @@ void alloc_regs_from_live_in(LinearAlloc& alloc, const LocalRegSet& live_in)
         if(is_reg_globally_allocated(ir_reg))
         {
             auto& reg_file = get_register_file(alloc,ir_reg);
-            log_reg(alloc,"%r is live in on %s\n",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg.global_reg));
+            logln_reg2(alloc,"{} is live in on {}",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg.global_reg));
             take_local_reg(reg_file,ir_reg,ir_reg.global_reg);
         }
     }
@@ -895,7 +895,7 @@ void clean_dead_regs(LinearAlloc& alloc)
             continue;
         }
 
-        log_reg(alloc,"Expiring %r from %s\n",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg.local_reg));
+        logln_reg2(alloc,"Expiring {} from {}",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg.local_reg));
 
         clear_arr(ir_reg.local_uses);
 
@@ -965,7 +965,7 @@ lowered_reg_t allocate_var(LinearAlloc& alloc,Block& block,OpcodeNode* node, Reg
     if(!is_reg_locally_allocated(ir_reg))
     {
         acquire_local_reg(alloc,ir_reg,reg_file,block,node);
-        log_reg(alloc,"Allocated %s to %r\n",reg_name(alloc.arch,ir_reg.local_reg),ir_reg.reg_slot);
+        logln_reg2(alloc,"Allocated {} to {}",reg_name(alloc.arch,ir_reg.local_reg),ir_reg.reg_slot);
 
         // src do a reload
         if(is_src) 
@@ -988,7 +988,7 @@ lowered_reg_t allocate_var(LinearAlloc& alloc,Block& block,OpcodeNode* node, Reg
 
         else
         {
-            log_reg(alloc,"Mark %r in %s for expiry\n",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg.local_reg));
+            logln_reg2(alloc,"Mark {} in {} for expiry",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg.local_reg));
 
             // Don't terminate the regs during it as we need them allocated
             alloc.dead_slot[alloc.dead_count++] = ir_reg.reg_slot;
@@ -1038,8 +1038,7 @@ lowered_reg_t allocate_special_reg(LinearAlloc& alloc, Block& block, OpcodeNode*
         {
             auto& ir_reg = reg_from_slot(saved_slot,alloc);
 
-            log_reg(alloc,"Saving %r clobbered in special reg %s (%s)\n",saved_slot,
-                spec_reg_name(spec),reg_name(alloc.arch,ir_reg.local_reg));
+            logln_reg2(alloc,"Saving {} clobbered in special reg {} ({})",saved_slot,spec,reg_name(alloc.arch,ir_reg.local_reg));
 
             // Save the register if it has a later use.
             // But feel free to leave the current location for this rewrite
@@ -1106,12 +1105,12 @@ ConstLoweredRegSpan linear_allocate_registers(LinearAlloc& alloc,Block& block,Op
 
 void finish_alloc(Reg& reg,LinearAlloc& alloc)
 {
-    log_reg(alloc,"pending stack alloc %r\n",reg.reg_slot);
+    logln_reg2(alloc,"pending stack alloc {}",reg.reg_slot);
     assert(pending_stack_allocation(reg));
 
     finalise_offset(alloc.stack_alloc,reg);
 
-    log_reg(alloc,"final offset %r = [%x,%x] -> 0x%x\n",reg.reg_slot,reg.size,reg.count,reg.offset);
+    logln_reg2(alloc,"final offset {} = [{},{}] -> {}",reg.reg_slot,reg.size,reg.count,reg.offset);
 }
 
 void finish_stack_alloc(LinearAlloc& alloc)
@@ -1155,7 +1154,7 @@ void correct_live_out(LinearAlloc& alloc, Block& block)
         {
             const auto reg = RegSlot(slot);
             push_var(misplaced,reg);
-            log_reg(alloc,"misplaced %r %s %s\n",reg,reg_name(alloc.arch,ir_reg.local_reg),reg_name(alloc.arch,ir_reg.global_reg));
+            logln_reg2(alloc,"misplaced {} {} {}",reg,reg_name(alloc.arch,ir_reg.local_reg),reg_name(alloc.arch,ir_reg.global_reg));
             assert(!is_locked(get_register_file(alloc,ir_reg),ir_reg.global_reg));
         }
     }
@@ -1207,7 +1206,7 @@ void correct_live_out(LinearAlloc& alloc, Block& block)
                         const auto opcode = make_mov_reg_lowered_instr(ir_reg.global_reg,ir_reg.local_reg,rtype_from_ir(ir_reg));
                         insert_node(block.list,block.list.finish,opcode,insert_type);
 
-                        log_reg(alloc,"Copying %r from %s to %s\n",ir_reg.reg_slot,
+                        logln_reg2(alloc,"Copying {} from {} to {}",ir_reg.reg_slot,
                             reg_name(alloc.arch,ir_reg.local_reg),reg_name(alloc.arch,ir_reg.global_reg));
 
                         free_ir_reg(ir_reg,reg_file);
@@ -1241,7 +1240,7 @@ void correct_live_out(LinearAlloc& alloc, Block& block)
 
 void lock_out_reg(LinearAlloc& alloc,Block& block, OpcodeNode* node,RegisterFile& reg_file,u32 reg)
 {
-    log_reg(alloc,"Locking out register %s\n",reg_name(alloc.arch,reg));
+    logln_reg2(alloc,"Locking out register {}",reg_name(alloc.arch,reg));
 
     // If its allready free we don't have to do anything just claim it
     if(!is_reg_free(reg_file,reg))
@@ -1274,7 +1273,7 @@ void force_into_reg(LinearAlloc& alloc,Block& block, OpcodeNode* node,RegisterFi
 
 void lock_into_reg(LinearAlloc& alloc,Block& block, OpcodeNode* node,RegisterFile& reg_file,u32 reg, RegSlot dst)
 {
-    log_reg(alloc,"Locking %r into %s\n",dst,reg_name(alloc.arch,reg));
+    logln_reg2(alloc,"Locking {} into {}",dst,reg_name(alloc.arch,reg));
 
     if(is_special_reg(dst))
     {
@@ -1302,13 +1301,13 @@ void unlock_into_reg(LinearAlloc& alloc,RegisterFile& reg_file, RegSlot dst,u32 
 {
     if(marked_for_expiry(alloc,dst))
     {
-        log_reg(alloc,"Expiring unlocked reg %r(%s)\n",dst,reg_name(alloc.arch,reg));
+        logln_reg2(alloc,"Expiring unlocked reg {}({})",dst,reg_name(alloc.arch,reg));
         release_register(reg_file,reg);
 
         return;
     }
 
-    log_reg(alloc,"Unlocking %r into %s\n",dst,reg_name(alloc.arch,reg));
+    logln_reg2(alloc,"Unlocking {} into {}",dst,reg_name(alloc.arch,reg));
 
     switch(dst.kind)
     {
@@ -1336,7 +1335,7 @@ void unlock_special_reg(LinearAlloc& alloc, spec_reg reg)
     const u32 location = special_reg_to_reg(alloc.arch,reg);
     RegisterFile& reg_file = get_register_file(alloc,spec_rtype(reg));
 
-    log_reg(alloc,"Unlocking special register %s\n",spec_reg_name(reg));
+    logln_reg2(alloc,"Unlocking special register {}",reg);
 
     unlock_reg(reg_file,location);
 }
