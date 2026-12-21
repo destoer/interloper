@@ -1,7 +1,5 @@
 #include "opcode.h"
 
-void reload_slot(Interloper& itl, Function& func, const Reg& dst);
-void spill_slot(Interloper& itl, Function& func, const Reg& src);
 ConstIrRegSpan opcode_ir_reg_span(const Opcode& opcode, IrRegSpan& reg);
 
 
