@@ -271,7 +271,7 @@ void finish_alloc(GraphAlloc& alloc, Reg& reg)
 
     finalise_offset(alloc.stack_alloc,reg);
 
-    logln_reg(alloc,"final offset %r = [{},{}] -> {}",reg.reg_slot,reg.size,reg.count,reg.offset);
+    logln_reg(alloc,"final offset {} = [{},{}] -> {}",reg.reg_slot,reg.size,reg.count,reg.offset);
 }
 
 void finish_stack_alloc(GraphAlloc& alloc)

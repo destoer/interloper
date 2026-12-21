@@ -1627,7 +1627,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
                 else
                 {
-                    println_itl(itl,"{} Access member: {} %t",Depth(depth + 2),member.name,member.expr_type);
+                    println_itl(itl,"{} Access member: {} {}",Depth(depth + 2),member.name,member.expr_type);
                 }
             }
 
