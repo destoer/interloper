@@ -69,7 +69,7 @@ Result<TypeNode*,parse_error> parse_type(Parser &parser)
     NameSpace* name_space = *name_space_res;
 
     auto plain_tok = next_token(parser);
-    TypeNode* type = (TypeNode*)ast_type_decl(parser,name_space,"",plain_tok);
+    auto* type = ast_type_decl(parser,name_space,"",plain_tok);
 
 
     bool is_template =  false;
@@ -95,7 +95,7 @@ Result<TypeNode*,parse_error> parse_type(Parser &parser)
     {
         builtin_type builtin = builtin_type_from_tok(plain_tok);
 
-        type->name = TYPE_NAMES[u32(builtin)];
+        type->name = TYPE_NAMES[static_cast<u32>(builtin)];
         type->kind = type_node_kind::builtin;
         type->builtin = builtin;
     }
@@ -103,7 +103,7 @@ Result<TypeNode*,parse_error> parse_type(Parser &parser)
     // function pointer
     else if(plain_tok.type == token_type::func)
     {
-        TypeNode* type = (TypeNode*)ast_type_decl(parser,nullptr,"func_pointer",plain_tok);
+        auto* type = ast_type_decl(parser,nullptr,"func_pointer",plain_tok);
         type->kind = type_node_kind::func_pointer;
 
         auto sig_res = parse_func_sig(parser,"func_pointer",plain_tok);
@@ -138,7 +138,7 @@ Result<TypeNode*,parse_error> parse_type(Parser &parser)
         }
 
         // This is only legal on decl obtained directly from a lookup
-        TypeDef* def = (TypeDef*)decl;
+        auto* def = reinterpret_cast<TypeDef*>(decl);
 
         // Ensure this is parsed so we can actually get the generic args
         const auto parse_err = parse_type_def(parser,def);
@@ -282,7 +282,7 @@ ParserResult declaration(Parser &parser, token_type terminator, b32 is_const_dec
     //    [declare:name]
     // [type]   optional([equals])
 
-    DeclNode* decl = (DeclNode*)ast_decl(parser,s.literal,type,is_const_decl,s);
+    auto* decl = ast_decl(parser,s.literal,type,is_const_decl,s);
 
     const auto eq = peek(parser,0);
 
@@ -337,7 +337,7 @@ ParserResult declaration(Parser &parser, token_type terminator, b32 is_const_dec
         }
     }
 
-    return (AstNode*)decl;
+    return reinterpret_cast<AstNode*>(decl);
 }
 
 ParserResult auto_decl(Parser &parser)
@@ -384,7 +384,7 @@ ParserResult auto_decl(Parser &parser)
 
 ParserResult tuple_assign(Parser& parser, const Token& t)
 {
-    TupleAssignNode* tuple_node = (TupleAssignNode*)ast_tuple_assign(parser,t);
+    auto* tuple_node = reinterpret_cast<TupleAssignNode*>(ast_tuple_assign(parser,t));
 
     // generalise this so we can pick up on a ',' being a "terminator"
     // in other expressions
@@ -437,7 +437,7 @@ ParserResult tuple_assign(Parser& parser, const Token& t)
             }
         }
 
-        const TupleAssignSymbol sym = {sym_node,{INVALID_HANDLE}};
+        const TupleAssignSymbol sym = {.expr=sym_node,.new_decl={INVALID_HANDLE}};
         push_var(tuple_node->symbols,sym);
 
         const auto delim = next_token(parser);
@@ -502,14 +502,14 @@ ParserResult tuple_assign(Parser& parser, const Token& t)
                     return func_call_res;
                 }
 
-                tuple_node->func_call = (FuncCallNode*)*func_call_res;
+                tuple_node->func_call = reinterpret_cast<FuncCallNode*>(*func_call_res);
                 const auto err = consume(parser,token_type::semi_colon);
                 if(err)
                 {
                     return *err;
                 }
 
-                return (AstNode*)tuple_node;
+                return reinterpret_cast<AstNode*>(tuple_node);
             }
 
             // something has gone wrong
@@ -520,7 +520,7 @@ ParserResult tuple_assign(Parser& parser, const Token& t)
         }
     }
 
-    return (AstNode*)tuple_node;    
+    return reinterpret_cast<AstNode*>(tuple_node);    
 }
 
 AccessMember make_access_member_expr(AstNode* expr, member_access_type type)
@@ -618,13 +618,13 @@ ParserResult struct_access(Parser& parser, AstNode* expr_node,const Token& t)
         }
     }
 
-    return (AstNode*)struct_access;
+    return reinterpret_cast<AstNode*>(struct_access);
 }
 
 
 ParserResult array_index(Parser& parser,const Token& t)
 {
-    IndexNode* arr_access = (IndexNode*)ast_index(parser,t.literal,t);
+    auto* arr_access = reinterpret_cast<IndexNode*>(ast_index(parser,t.literal,t));
 
     while(consume_match(parser,token_type::sl_brace))
     {
@@ -638,7 +638,7 @@ ParserResult array_index(Parser& parser,const Token& t)
         push_var(arr_access->indexes,*expr_res);
     }
 
-    return (AstNode*)arr_access;
+    return reinterpret_cast<AstNode*>(arr_access);
 }
 
 ParserResult arr_slice(Parser& parser,const Token& t)
@@ -649,7 +649,7 @@ ParserResult arr_slice(Parser& parser,const Token& t)
         return *sl_err;
     }
 
-    SliceNode* slice_node = (SliceNode*)ast_slice(parser,t.literal,t);
+    auto* slice_node = reinterpret_cast<SliceNode*>(ast_slice(parser,t.literal,t));
 
     if(!consume_match(parser,token_type::colon))
     {
@@ -682,7 +682,7 @@ ParserResult arr_slice(Parser& parser,const Token& t)
         slice_node->upper = *upper_res;
     }
 
-    return (AstNode*)slice_node;
+    return reinterpret_cast<AstNode*>(slice_node);
 }
 
 Option<ParserResult> try_parse_slice(Parser& parser, const Token& t)

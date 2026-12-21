@@ -38,7 +38,7 @@ u32 allocate_stack_array(LinearAlloc& alloc, RegSlot slot, u32 size, u32 alloc_c
 
     const u32 idx = count(stack_alloc.array_allocation);
 
-    log_reg(alloc,"initial array stack offset: %r [%x,%x] -> %x\n",slot,size,alloc_count,allocation.offset);
+    logln_reg(alloc,"initial array stack offset: {} [{},{}] -> {}",slot,size,alloc_count,allocation.offset);
 
     push_var(stack_alloc.array_allocation,allocation);
 
@@ -81,7 +81,7 @@ u32 align_val(u32 v,u32 alignment)
     return v;
 }
 
-void align(u32 *alloc, u32 alignment)
+void align(AllocationSection& alloc, u32 alignment)
 {
     // make sure the last start position is even
     const u32 idx = log2(alignment);
@@ -99,7 +99,7 @@ void align(u32 *alloc, u32 alignment)
 // count is how many "slots" each section has
 // byte start is the offset for the initial byte section
 
-u32 calc_alloc_sections(u32* start,u32* count, u32 byte_start = 0)
+u32 calc_alloc_sections(AllocationSection& start,AllocationSection& count, u32 byte_start = 0)
 {
     // byte starts at zero
     start[0] = byte_start;
@@ -127,7 +127,7 @@ u32 calc_alloc_sections(u32* start,u32* count, u32 byte_start = 0)
     return size;
 }
 
-u32 calc_final_offset(const u32* start, u32 size, u32 idx)
+u32 calc_final_offset(const AllocationSection& start, u32 size, u32 idx)
 {
     return start[log2(size)] + (idx * size);
 }
@@ -182,7 +182,7 @@ void alloc_args(Function &func, LinearAlloc& alloc, SymbolTable& table, u32 save
         // alloc above the stack frame
         reg.offset = sym.arg_offset + alloc.stack_alloc.stack_size + saved_regs_offset + FRAME_OFFSET;
 
-        log_reg(alloc,"Arg offset %r(0x%x) -> 0x%x\n",reg.reg_slot,sym.arg_offset,reg.offset);
+        logln_reg(alloc,"Arg offset {}({}) -> {}",reg.reg_slot,sym.arg_offset,reg.offset);
     }           
 }
 

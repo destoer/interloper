@@ -8,14 +8,14 @@ ConstIrRegSpan reg3_reg_span(const RegThree<type,group>& reg, IrRegSpan& span)
     span.dst[0] = reg.dst.ir;
     span.dst.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 
 template<op_group group, typename op_type>
 RegTwoDst<op_type,group> make_reg2_dst(RegSlot dst, RegSlot v1,op_type type)
 {
-    RegTwoDst<op_type,group> reg_two;
+    RegTwoDst<op_type,group> reg_two{};
     reg_two.type = type;
     reg_two.dst.ir = dst;
     reg_two.src.ir = v1;
@@ -25,7 +25,7 @@ RegTwoDst<op_type,group> make_reg2_dst(RegSlot dst, RegSlot v1,op_type type)
 
 RegTwoSrc make_reg2_src(RegSlot v1, RegSlot v2,reg_two_src type)
 {
-    RegTwoSrc reg_two;
+    RegTwoSrc reg_two{};
     reg_two.type = type;
     reg_two.v1.ir = v1;
     reg_two.v2.ir = v2;
@@ -36,7 +36,7 @@ RegTwoSrc make_reg2_src(RegSlot v1, RegSlot v2,reg_two_src type)
 
 RegOneSrc make_reg1_src(RegSlot src, reg1_src_type type)
 {
-    RegOneSrc reg_one;
+    RegOneSrc reg_one{};
     reg_one.type = type;
     reg_one.src.ir = src;
 
@@ -45,20 +45,20 @@ RegOneSrc make_reg1_src(RegSlot src, reg1_src_type type)
 
 Opcode make_lowered_reg1_src_instr(lowered_reg_t src, reg1_src_type type)
 {
-    RegOneSrc reg_one;
+    RegOneSrc reg_one{};
     reg_one.type = type;
     reg_one.src.reg = src;
 
-    return Opcode(reg_one,opcode_state::lowered);
+    return {reg_one,opcode_state::lowered};
 }
 
 Opcode make_lowered_reg1_dst_instr(lowered_reg_t dst, reg1_dst_type type)
 {
-    RegOneDst reg_one;
+    RegOneDst reg_one{};
     reg_one.type = type;
     reg_one.dst.reg = dst;
 
-    return Opcode(reg_one,opcode_state::lowered);
+    return {reg_one,opcode_state::lowered};
 }
 
 template<typename type,op_group group>
@@ -70,7 +70,7 @@ ConstIrRegSpan reg2_dst_reg_span(const RegTwoDst<type,group>& reg, IrRegSpan& sp
     span.dst_src[0] = reg.dst.ir;
     span.dst_src.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan reg2_src_reg_span(const RegTwoSrc& reg, IrRegSpan& span)
@@ -79,7 +79,7 @@ ConstIrRegSpan reg2_src_reg_span(const RegTwoSrc& reg, IrRegSpan& span)
     span.src[1] = reg.v2.ir;
     span.src.size = 2;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan reg1_src_reg_span(const RegOneSrc& reg, IrRegSpan& span)
@@ -87,7 +87,7 @@ ConstIrRegSpan reg1_src_reg_span(const RegOneSrc& reg, IrRegSpan& span)
     span.src[0] = reg.src.ir;
     span.src.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan reg1_dst_reg_span(const RegOneDst& reg, IrRegSpan& span)
@@ -95,14 +95,14 @@ ConstIrRegSpan reg1_dst_reg_span(const RegOneDst& reg, IrRegSpan& span)
     span.dst[0] = reg.dst.ir;
     span.dst.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 
 template<op_group group,typename op_type>
 RegThree<op_type,group> make_reg3(RegSlot dst, RegSlot v1, RegSlot v2, op_type type)
 {
-    RegThree<op_type,group> reg_three;
+    RegThree<op_type,group> reg_three{};
     reg_three.type = type;
     reg_three.dst.ir = dst;
     reg_three.v1.ir = v1;

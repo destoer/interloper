@@ -38,7 +38,7 @@ static constexpr u32 LEX_STATE_PLUS = LEX_STATE_ACTIVE + 13;
 
 static constexpr u32 LEX_ACTIVE_STATE_SIZE = (LEX_STATE_PLUS + 1) - LEX_STATE_ACTIVE; 
 
-const char* LEXER_ACTIVE_STATE_NAMES[LEX_ACTIVE_STATE_SIZE] = 
+const std::array<const char*,LEX_ACTIVE_STATE_SIZE> LEXER_ACTIVE_STATE_NAMES = 
 {
     "start",
     "sym",
@@ -82,9 +82,9 @@ enum class lex_class
     error,
 };
 
-static constexpr u32 LEX_CLASS_SIZE = u32(lex_class::error) + 1;
+static constexpr u32 LEX_CLASS_SIZE = static_cast<u32>(lex_class::error) + 1;
 
-const char* LEX_CLASS_NAMES[LEX_CLASS_SIZE] = 
+const std::array<const char*,LEX_CLASS_SIZE> LEX_CLASS_NAMES = 
 {
     "whitespace",
     "digit",
@@ -110,7 +110,8 @@ const char* LEX_CLASS_NAMES[LEX_CLASS_SIZE] =
     "error",
 };
 
-lex_class LEX_CLASS[256] = {
+// NOLINTNEXTLINE
+const lex_class LEX_CLASS[U8_RANGE] = {
 	lex_class::eof, //(0)
 	lex_class::error, //(1)
 	lex_class::error, //(2)
@@ -370,7 +371,10 @@ lex_class LEX_CLASS[256] = {
 };
 
 
-token_type LEX_TYPE[128] = {
+static constexpr u32 READABLE_ASCII_RANGE = 128;
+
+// NOLINTNEXTLINE
+const std::array<token_type,READABLE_ASCII_RANGE> LEX_TYPE = {
 	token_type::error, //(0)
 	token_type::error, //(1)
 	token_type::error, //(2)
@@ -501,7 +505,7 @@ token_type LEX_TYPE[128] = {
 	token_type::error, //(7f)
 };
 
-
+// NOLINTNEXTLINE
 static constexpr u32 LEX_ACTIVE_STATES[LEX_ACTIVE_STATE_SIZE][LEX_CLASS_SIZE]
 {
 // start
@@ -558,316 +562,316 @@ static constexpr u32 LEX_ACTIVE_STATES[LEX_ACTIVE_STATE_SIZE][LEX_CLASS_SIZE]
 
 // times
 {
-	u32(token_type::times), //whitespace
-	u32(token_type::times), //digit
-	u32(token_type::times), //alpha
-    u32(token_type::times), //misc
-	u32(token_type::times), //single_quote
-	u32(token_type::times), //double_quote
-	u32(token_type::times), //forward_slash
-	u32(token_type::times), //plus
-	u32(token_type::times), //minus
-	u32(token_type::times), //times
-	u32(token_type::times), //and
-	u32(token_type::times), //or
-	u32(token_type::times), //xor
-	u32(token_type::times), //gt
-	u32(token_type::times), //lt
-	u32(token_type::times), //colon
-	u32(token_type::times_eq), //equal
-	u32(token_type::times), //not
-	u32(token_type::times), //dot
-	u32(token_type::times), // mod
-	u32(token_type::times), //eof
+	static_cast<u32>(token_type::times), //whitespace
+	static_cast<u32>(token_type::times), //digit
+	static_cast<u32>(token_type::times), //alpha
+    static_cast<u32>(token_type::times), //misc
+	static_cast<u32>(token_type::times), //single_quote
+	static_cast<u32>(token_type::times), //double_quote
+	static_cast<u32>(token_type::times), //forward_slash
+	static_cast<u32>(token_type::times), //plus
+	static_cast<u32>(token_type::times), //minus
+	static_cast<u32>(token_type::times), //times
+	static_cast<u32>(token_type::times), //and
+	static_cast<u32>(token_type::times), //or
+	static_cast<u32>(token_type::times), //xor
+	static_cast<u32>(token_type::times), //gt
+	static_cast<u32>(token_type::times), //lt
+	static_cast<u32>(token_type::times), //colon
+	static_cast<u32>(token_type::times_eq), //equal
+	static_cast<u32>(token_type::times), //not
+	static_cast<u32>(token_type::times), //dot
+	static_cast<u32>(token_type::times), // mod
+	static_cast<u32>(token_type::times), //eof
 	LEX_STATE_INVALID_CHAR, //error
 },
 
 // lt
 {
-	u32(token_type::logical_lt), //whitespace
-	u32(token_type::logical_lt), //digit
-	u32(token_type::logical_lt), //alpha
-	u32(token_type::logical_lt), //token_misc
-	u32(token_type::logical_lt), //single_quote
-	u32(token_type::logical_lt), //double_quote
-	u32(token_type::logical_lt), //forward_slash
-	u32(token_type::logical_lt), //plus
-	u32(token_type::logical_lt), //minus
-	u32(token_type::logical_lt), //times
-	u32(token_type::logical_lt), //and
-	u32(token_type::logical_lt), //or
-	u32(token_type::logical_lt), //xor
-	u32(token_type::logical_lt), //gt
-	u32(token_type::shift_l), //lt
-	u32(token_type::logical_lt), //colon
-	u32(token_type::logical_le), //equal
-	u32(token_type::logical_lt), //not
-	u32(token_type::logical_lt), //dot
-	u32(token_type::logical_lt), //mod
-	u32(token_type::logical_lt), //eof
+	static_cast<u32>(token_type::logical_lt), //whitespace
+	static_cast<u32>(token_type::logical_lt), //digit
+	static_cast<u32>(token_type::logical_lt), //alpha
+	static_cast<u32>(token_type::logical_lt), //token_misc
+	static_cast<u32>(token_type::logical_lt), //single_quote
+	static_cast<u32>(token_type::logical_lt), //double_quote
+	static_cast<u32>(token_type::logical_lt), //forward_slash
+	static_cast<u32>(token_type::logical_lt), //plus
+	static_cast<u32>(token_type::logical_lt), //minus
+	static_cast<u32>(token_type::logical_lt), //times
+	static_cast<u32>(token_type::logical_lt), //and
+	static_cast<u32>(token_type::logical_lt), //or
+	static_cast<u32>(token_type::logical_lt), //xor
+	static_cast<u32>(token_type::logical_lt), //gt
+	static_cast<u32>(token_type::shift_l), //lt
+	static_cast<u32>(token_type::logical_lt), //colon
+	static_cast<u32>(token_type::logical_le), //equal
+	static_cast<u32>(token_type::logical_lt), //not
+	static_cast<u32>(token_type::logical_lt), //dot
+	static_cast<u32>(token_type::logical_lt), //mod
+	static_cast<u32>(token_type::logical_lt), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 //gt
 {
-	u32(token_type::logical_gt), //whitespace
-	u32(token_type::logical_gt), //digit
-	u32(token_type::logical_gt), //alpha
-	u32(token_type::logical_gt), //token_misc
-	u32(token_type::logical_gt), //single_quote
-	u32(token_type::logical_gt), //double_quote
-	u32(token_type::logical_gt), //forward_slash
-	u32(token_type::logical_gt), //plus
-	u32(token_type::logical_gt), //minus
-	u32(token_type::logical_gt), //times
-	u32(token_type::logical_gt), //and
-	u32(token_type::logical_gt), //or
-	u32(token_type::logical_gt), //xor
-	u32(token_type::shift_r), //gt
-	u32(token_type::logical_gt), //lt
-	u32(token_type::logical_gt), //colon
-	u32(token_type::logical_ge), //equal
-	u32(token_type::logical_gt), //not
-	u32(token_type::logical_gt), //dot
-	u32(token_type::logical_gt), //mod
-	u32(token_type::logical_gt), //eof
+	static_cast<u32>(token_type::logical_gt), //whitespace
+	static_cast<u32>(token_type::logical_gt), //digit
+	static_cast<u32>(token_type::logical_gt), //alpha
+	static_cast<u32>(token_type::logical_gt), //token_misc
+	static_cast<u32>(token_type::logical_gt), //single_quote
+	static_cast<u32>(token_type::logical_gt), //double_quote
+	static_cast<u32>(token_type::logical_gt), //forward_slash
+	static_cast<u32>(token_type::logical_gt), //plus
+	static_cast<u32>(token_type::logical_gt), //minus
+	static_cast<u32>(token_type::logical_gt), //times
+	static_cast<u32>(token_type::logical_gt), //and
+	static_cast<u32>(token_type::logical_gt), //or
+	static_cast<u32>(token_type::logical_gt), //xor
+	static_cast<u32>(token_type::shift_r), //gt
+	static_cast<u32>(token_type::logical_gt), //lt
+	static_cast<u32>(token_type::logical_gt), //colon
+	static_cast<u32>(token_type::logical_ge), //equal
+	static_cast<u32>(token_type::logical_gt), //not
+	static_cast<u32>(token_type::logical_gt), //dot
+	static_cast<u32>(token_type::logical_gt), //mod
+	static_cast<u32>(token_type::logical_gt), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 
 // colon
 {
-	u32(token_type::colon), //whitespace
-	u32(token_type::colon), //digit
-	u32(token_type::colon), //alpha
-	u32(token_type::colon), //token_misc
-	u32(token_type::colon), //single_quote
-	u32(token_type::colon), //double_quote
-	u32(token_type::colon), //forward_slash
-	u32(token_type::colon), //plus
-	u32(token_type::colon), //minus
-	u32(token_type::colon), //times
-	u32(token_type::colon), //and
-	u32(token_type::colon), //or
-	u32(token_type::colon), //xor
-	u32(token_type::colon), //gt
-	u32(token_type::colon), //lt
-	u32(token_type::scope), //colon
-	u32(token_type::decl), //equal
-	u32(token_type::colon), //not
-	u32(token_type::colon), //dot
-	u32(token_type::colon), //mod
-	u32(token_type::colon), //eof
+	static_cast<u32>(token_type::colon), //whitespace
+	static_cast<u32>(token_type::colon), //digit
+	static_cast<u32>(token_type::colon), //alpha
+	static_cast<u32>(token_type::colon), //token_misc
+	static_cast<u32>(token_type::colon), //single_quote
+	static_cast<u32>(token_type::colon), //double_quote
+	static_cast<u32>(token_type::colon), //forward_slash
+	static_cast<u32>(token_type::colon), //plus
+	static_cast<u32>(token_type::colon), //minus
+	static_cast<u32>(token_type::colon), //times
+	static_cast<u32>(token_type::colon), //and
+	static_cast<u32>(token_type::colon), //or
+	static_cast<u32>(token_type::colon), //xor
+	static_cast<u32>(token_type::colon), //gt
+	static_cast<u32>(token_type::colon), //lt
+	static_cast<u32>(token_type::scope), //colon
+	static_cast<u32>(token_type::decl), //equal
+	static_cast<u32>(token_type::colon), //not
+	static_cast<u32>(token_type::colon), //dot
+	static_cast<u32>(token_type::colon), //mod
+	static_cast<u32>(token_type::colon), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 // equal
 {
-	u32(token_type::equal), //whitespace
-	u32(token_type::equal), //digit
-	u32(token_type::equal), //alpha
-	u32(token_type::equal), //token_misc
-	u32(token_type::equal), //single_quote
-	u32(token_type::equal), //double_quote
-	u32(token_type::equal), //forward_slash
-	u32(token_type::equal), //plus
-	u32(token_type::equal), //minus
-	u32(token_type::equal), //times
-	u32(token_type::equal), //and
-	u32(token_type::equal), //or
-	u32(token_type::equal), //xor
-	u32(token_type::equal), //gt
-	u32(token_type::equal), //lt
-	u32(token_type::equal), //colon
-	u32(token_type::logical_eq), //equal
-	u32(token_type::equal), //not
-	u32(token_type::equal), //dot
-	u32(token_type::equal), //mod
-	u32(token_type::equal), //eof
+	static_cast<u32>(token_type::equal), //whitespace
+	static_cast<u32>(token_type::equal), //digit
+	static_cast<u32>(token_type::equal), //alpha
+	static_cast<u32>(token_type::equal), //token_misc
+	static_cast<u32>(token_type::equal), //single_quote
+	static_cast<u32>(token_type::equal), //double_quote
+	static_cast<u32>(token_type::equal), //forward_slash
+	static_cast<u32>(token_type::equal), //plus
+	static_cast<u32>(token_type::equal), //minus
+	static_cast<u32>(token_type::equal), //times
+	static_cast<u32>(token_type::equal), //and
+	static_cast<u32>(token_type::equal), //or
+	static_cast<u32>(token_type::equal), //xor
+	static_cast<u32>(token_type::equal), //gt
+	static_cast<u32>(token_type::equal), //lt
+	static_cast<u32>(token_type::equal), //colon
+	static_cast<u32>(token_type::logical_eq), //equal
+	static_cast<u32>(token_type::equal), //not
+	static_cast<u32>(token_type::equal), //dot
+	static_cast<u32>(token_type::equal), //mod
+	static_cast<u32>(token_type::equal), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 // or
 {
-	u32(token_type::bitwise_or), //whitespace
-	u32(token_type::bitwise_or), //digit
-	u32(token_type::bitwise_or), //alpha
-	u32(token_type::bitwise_or), //token_misc
-	u32(token_type::bitwise_or), //single_quote
-	u32(token_type::bitwise_or), //double_quote
-	u32(token_type::bitwise_or), //forward_slash
-	u32(token_type::bitwise_or), //plus
-	u32(token_type::bitwise_or), //minus
-	u32(token_type::bitwise_or), //times
-	u32(token_type::bitwise_or), //and
-	u32(token_type::logical_or), //or
-	u32(token_type::bitwise_or), //xor
-	u32(token_type::bitwise_or), //gt
-	u32(token_type::bitwise_or), //lt
-	u32(token_type::bitwise_or), //colon
-	u32(token_type::bitwise_or_eq), //equal
-	u32(token_type::bitwise_or), //not
-	u32(token_type::bitwise_or), //dot
-	u32(token_type::bitwise_or), //mod
-	u32(token_type::bitwise_or), //eof
+	static_cast<u32>(token_type::bitwise_or), //whitespace
+	static_cast<u32>(token_type::bitwise_or), //digit
+	static_cast<u32>(token_type::bitwise_or), //alpha
+	static_cast<u32>(token_type::bitwise_or), //token_misc
+	static_cast<u32>(token_type::bitwise_or), //single_quote
+	static_cast<u32>(token_type::bitwise_or), //double_quote
+	static_cast<u32>(token_type::bitwise_or), //forward_slash
+	static_cast<u32>(token_type::bitwise_or), //plus
+	static_cast<u32>(token_type::bitwise_or), //minus
+	static_cast<u32>(token_type::bitwise_or), //times
+	static_cast<u32>(token_type::bitwise_or), //and
+	static_cast<u32>(token_type::logical_or), //or
+	static_cast<u32>(token_type::bitwise_or), //xor
+	static_cast<u32>(token_type::bitwise_or), //gt
+	static_cast<u32>(token_type::bitwise_or), //lt
+	static_cast<u32>(token_type::bitwise_or), //colon
+	static_cast<u32>(token_type::bitwise_or_eq), //equal
+	static_cast<u32>(token_type::bitwise_or), //not
+	static_cast<u32>(token_type::bitwise_or), //dot
+	static_cast<u32>(token_type::bitwise_or), //mod
+	static_cast<u32>(token_type::bitwise_or), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 
 // and
 {
-	u32(token_type::operator_and), //whitespace
-	u32(token_type::operator_and), //digit
-	u32(token_type::operator_and), //alpha
-	u32(token_type::operator_and), //token_misc
-	u32(token_type::operator_and), //single_quote
-	u32(token_type::operator_and), //double_quote
-	u32(token_type::operator_and), //forward_slash
-	u32(token_type::operator_and), //plus
-	u32(token_type::operator_and), //minus
-	u32(token_type::operator_and), //times
-	u32(token_type::logical_and), //and
-	u32(token_type::operator_and), //or
-	u32(token_type::operator_and), //xor
-	u32(token_type::operator_and), //gt
-	u32(token_type::operator_and), //lt
-	u32(token_type::operator_and), //colon
-	u32(token_type::bitwise_and_eq), //equal
-	u32(token_type::operator_and), //not
-	u32(token_type::operator_and), //dot
-	u32(token_type::operator_and), //mod
-	u32(token_type::operator_and), //eof
+	static_cast<u32>(token_type::operator_and), //whitespace
+	static_cast<u32>(token_type::operator_and), //digit
+	static_cast<u32>(token_type::operator_and), //alpha
+	static_cast<u32>(token_type::operator_and), //token_misc
+	static_cast<u32>(token_type::operator_and), //single_quote
+	static_cast<u32>(token_type::operator_and), //double_quote
+	static_cast<u32>(token_type::operator_and), //forward_slash
+	static_cast<u32>(token_type::operator_and), //plus
+	static_cast<u32>(token_type::operator_and), //minus
+	static_cast<u32>(token_type::operator_and), //times
+	static_cast<u32>(token_type::logical_and), //and
+	static_cast<u32>(token_type::operator_and), //or
+	static_cast<u32>(token_type::operator_and), //xor
+	static_cast<u32>(token_type::operator_and), //gt
+	static_cast<u32>(token_type::operator_and), //lt
+	static_cast<u32>(token_type::operator_and), //colon
+	static_cast<u32>(token_type::bitwise_and_eq), //equal
+	static_cast<u32>(token_type::operator_and), //not
+	static_cast<u32>(token_type::operator_and), //dot
+	static_cast<u32>(token_type::operator_and), //mod
+	static_cast<u32>(token_type::operator_and), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 // not
 {
-	u32(token_type::logical_not), //whitespace
-	u32(token_type::logical_not), //digit
-	u32(token_type::logical_not), //alpha
-	u32(token_type::logical_not), //token_misc
-	u32(token_type::logical_not), //single_quote
-	u32(token_type::logical_not), //double_quote
-	u32(token_type::logical_not), //forward_slash
-	u32(token_type::logical_not), //plus
-	u32(token_type::logical_not), //minus
-	u32(token_type::logical_not), //times
-	u32(token_type::logical_not), //and
-	u32(token_type::logical_not), //or
-	u32(token_type::logical_not), //xor
-	u32(token_type::logical_not), //gt
-	u32(token_type::logical_not), //lt
-	u32(token_type::logical_not), //colon
-	u32(token_type::logical_ne), //equal
-	u32(token_type::logical_not), //not
-	u32(token_type::logical_not), //dot
-	u32(token_type::logical_not), //mod
-	u32(token_type::logical_not), //eof
+	static_cast<u32>(token_type::logical_not), //whitespace
+	static_cast<u32>(token_type::logical_not), //digit
+	static_cast<u32>(token_type::logical_not), //alpha
+	static_cast<u32>(token_type::logical_not), //token_misc
+	static_cast<u32>(token_type::logical_not), //single_quote
+	static_cast<u32>(token_type::logical_not), //double_quote
+	static_cast<u32>(token_type::logical_not), //forward_slash
+	static_cast<u32>(token_type::logical_not), //plus
+	static_cast<u32>(token_type::logical_not), //minus
+	static_cast<u32>(token_type::logical_not), //times
+	static_cast<u32>(token_type::logical_not), //and
+	static_cast<u32>(token_type::logical_not), //or
+	static_cast<u32>(token_type::logical_not), //xor
+	static_cast<u32>(token_type::logical_not), //gt
+	static_cast<u32>(token_type::logical_not), //lt
+	static_cast<u32>(token_type::logical_not), //colon
+	static_cast<u32>(token_type::logical_ne), //equal
+	static_cast<u32>(token_type::logical_not), //not
+	static_cast<u32>(token_type::logical_not), //dot
+	static_cast<u32>(token_type::logical_not), //mod
+	static_cast<u32>(token_type::logical_not), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 // xor
 {
-	u32(token_type::bitwise_xor), //whitespace
-	u32(token_type::bitwise_xor), //digit
-	u32(token_type::bitwise_xor), //alpha
-	u32(token_type::bitwise_xor), //token_misc
-	u32(token_type::bitwise_xor), //single_quote
-	u32(token_type::bitwise_xor), //double_quote
-	u32(token_type::bitwise_xor), //forward_slash
-	u32(token_type::bitwise_xor), //plus
-	u32(token_type::bitwise_xor), //minus
-	u32(token_type::bitwise_xor), //times
-	u32(token_type::bitwise_xor), //and
-	u32(token_type::bitwise_xor), //or
-	u32(token_type::bitwise_xor), //xor
-	u32(token_type::bitwise_xor), //gt
-	u32(token_type::bitwise_xor), //lt
-	u32(token_type::bitwise_xor), //colon
-	u32(token_type::bitwise_xor), //equal
-	u32(token_type::bitwise_xor), //not
-	u32(token_type::bitwise_xor), //dot
-	u32(token_type::bitwise_xor), //mod
-	u32(token_type::bitwise_xor), //eof
+	static_cast<u32>(token_type::bitwise_xor), //whitespace
+	static_cast<u32>(token_type::bitwise_xor), //digit
+	static_cast<u32>(token_type::bitwise_xor), //alpha
+	static_cast<u32>(token_type::bitwise_xor), //token_misc
+	static_cast<u32>(token_type::bitwise_xor), //single_quote
+	static_cast<u32>(token_type::bitwise_xor), //double_quote
+	static_cast<u32>(token_type::bitwise_xor), //forward_slash
+	static_cast<u32>(token_type::bitwise_xor), //plus
+	static_cast<u32>(token_type::bitwise_xor), //minus
+	static_cast<u32>(token_type::bitwise_xor), //times
+	static_cast<u32>(token_type::bitwise_xor), //and
+	static_cast<u32>(token_type::bitwise_xor), //or
+	static_cast<u32>(token_type::bitwise_xor), //xor
+	static_cast<u32>(token_type::bitwise_xor), //gt
+	static_cast<u32>(token_type::bitwise_xor), //lt
+	static_cast<u32>(token_type::bitwise_xor), //colon
+	static_cast<u32>(token_type::bitwise_xor), //equal
+	static_cast<u32>(token_type::bitwise_xor), //not
+	static_cast<u32>(token_type::bitwise_xor), //dot
+	static_cast<u32>(token_type::bitwise_xor), //mod
+	static_cast<u32>(token_type::bitwise_xor), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 // mod
 {
-	u32(token_type::mod), //whitespace
-	u32(token_type::mod), //digit
-	u32(token_type::mod), //alpha
-	u32(token_type::mod), //token_misc
-	u32(token_type::mod), //single_quote
-	u32(token_type::mod), //double_quote
-	u32(token_type::mod), //forward_slash
-	u32(token_type::mod), //plus
-	u32(token_type::mod), //minus
-	u32(token_type::mod), //times
-	u32(token_type::mod), //and
-	u32(token_type::mod), //or
-	u32(token_type::mod), //xor
-	u32(token_type::mod), //gt
-	u32(token_type::mod), //lt
-	u32(token_type::mod), //colon
-	u32(token_type::mod), //equal
-	u32(token_type::mod), //not
-	u32(token_type::mod), //dot
-	u32(token_type::mod), //mod
-	u32(token_type::mod), //eof
+	static_cast<u32>(token_type::mod), //whitespace
+	static_cast<u32>(token_type::mod), //digit
+	static_cast<u32>(token_type::mod), //alpha
+	static_cast<u32>(token_type::mod), //token_misc
+	static_cast<u32>(token_type::mod), //single_quote
+	static_cast<u32>(token_type::mod), //double_quote
+	static_cast<u32>(token_type::mod), //forward_slash
+	static_cast<u32>(token_type::mod), //plus
+	static_cast<u32>(token_type::mod), //minus
+	static_cast<u32>(token_type::mod), //times
+	static_cast<u32>(token_type::mod), //and
+	static_cast<u32>(token_type::mod), //or
+	static_cast<u32>(token_type::mod), //xor
+	static_cast<u32>(token_type::mod), //gt
+	static_cast<u32>(token_type::mod), //lt
+	static_cast<u32>(token_type::mod), //colon
+	static_cast<u32>(token_type::mod), //equal
+	static_cast<u32>(token_type::mod), //not
+	static_cast<u32>(token_type::mod), //dot
+	static_cast<u32>(token_type::mod), //mod
+	static_cast<u32>(token_type::mod), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 // sub
 {
-	u32(token_type::minus), //whitespace
+	static_cast<u32>(token_type::minus), //whitespace
 	LEX_STATE_INT_FIN, //digit
-	u32(token_type::minus), //alpha
-	u32(token_type::minus), //token_misc
-	u32(token_type::minus), //single_quote
-	u32(token_type::minus), //double_quote
-	u32(token_type::minus), //forward_slash
-	u32(token_type::minus), //plus
-	u32(token_type::decrement), //minus
-	u32(token_type::minus), //times
-	u32(token_type::minus), //and
-	u32(token_type::minus), //or
-	u32(token_type::minus), //xor
-	u32(token_type::minus), //gt
-	u32(token_type::minus), //lt
-	u32(token_type::minus), //colon
-	u32(token_type::minus_eq), //equal
-	u32(token_type::minus), //not
-	u32(token_type::minus), //dot
-	u32(token_type::minus), //mod
-	u32(token_type::minus), //eof
+	static_cast<u32>(token_type::minus), //alpha
+	static_cast<u32>(token_type::minus), //token_misc
+	static_cast<u32>(token_type::minus), //single_quote
+	static_cast<u32>(token_type::minus), //double_quote
+	static_cast<u32>(token_type::minus), //forward_slash
+	static_cast<u32>(token_type::minus), //plus
+	static_cast<u32>(token_type::decrement), //minus
+	static_cast<u32>(token_type::minus), //times
+	static_cast<u32>(token_type::minus), //and
+	static_cast<u32>(token_type::minus), //or
+	static_cast<u32>(token_type::minus), //xor
+	static_cast<u32>(token_type::minus), //gt
+	static_cast<u32>(token_type::minus), //lt
+	static_cast<u32>(token_type::minus), //colon
+	static_cast<u32>(token_type::minus_eq), //equal
+	static_cast<u32>(token_type::minus), //not
+	static_cast<u32>(token_type::minus), //dot
+	static_cast<u32>(token_type::minus), //mod
+	static_cast<u32>(token_type::minus), //eof
 	LEX_STATE_INVALID_CHAR,
 },
 
 
 // add
 {
-	u32(token_type::plus), //whitespace
-	u32(token_type::plus), //digit
-	u32(token_type::plus), //alpha
-    u32(token_type::plus), //misc
-	u32(token_type::plus), //single_quote
-	u32(token_type::plus), //double_quote
-	u32(token_type::plus), //forward_slash
-	u32(token_type::increment), //plus
-	u32(token_type::plus), //minus
-	u32(token_type::plus), //times
-	u32(token_type::plus), //and
-	u32(token_type::plus), //or
-	u32(token_type::plus), //xor
-	u32(token_type::plus), //gt
-	u32(token_type::plus), //lt
-	u32(token_type::plus), //colon
-	u32(token_type::plus_eq), //equal
-	u32(token_type::plus), //not
-	u32(token_type::plus), //dot
-	u32(token_type::plus), // mod
-	u32(token_type::plus), //eof
+	static_cast<u32>(token_type::plus), //whitespace
+	static_cast<u32>(token_type::plus), //digit
+	static_cast<u32>(token_type::plus), //alpha
+    static_cast<u32>(token_type::plus), //misc
+	static_cast<u32>(token_type::plus), //single_quote
+	static_cast<u32>(token_type::plus), //double_quote
+	static_cast<u32>(token_type::plus), //forward_slash
+	static_cast<u32>(token_type::increment), //plus
+	static_cast<u32>(token_type::plus), //minus
+	static_cast<u32>(token_type::plus), //times
+	static_cast<u32>(token_type::plus), //and
+	static_cast<u32>(token_type::plus), //or
+	static_cast<u32>(token_type::plus), //xor
+	static_cast<u32>(token_type::plus), //gt
+	static_cast<u32>(token_type::plus), //lt
+	static_cast<u32>(token_type::plus), //colon
+	static_cast<u32>(token_type::plus_eq), //equal
+	static_cast<u32>(token_type::plus), //not
+	static_cast<u32>(token_type::plus), //dot
+	static_cast<u32>(token_type::plus), // mod
+	static_cast<u32>(token_type::plus), //eof
 	LEX_STATE_INVALID_CHAR, //error
 },
 

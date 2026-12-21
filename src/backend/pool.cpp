@@ -39,7 +39,7 @@ PoolSlot reserve_const_pool_section(ConstPool& pool, pool_type type, u32 size)
     // make this do reordering at the end
     align_pool(pool,align_size);
 
-    PoolSection section;
+    PoolSection section{};
     section.type = type;
     section.size = size;
     section.offset = pool.buf.size;
@@ -71,13 +71,14 @@ void write_const_pool(ConstPool& pool, PoolSection& section, u32 offset,const T&
 
 void write_const_pool_label(ConstPool& pool, PoolSection& section, u32 offset, LabelSlot label_slot)
 {
-    const PoolLabel pool_label = {label_slot,section.offset + offset};
+    const PoolLabel pool_label = {.label_slot=label_slot,.pool_offset=section.offset + offset};
 
     // mark where label is going so it can resolved later
     push_var(pool.label,pool_label);
 
     //printf("wrote label L%d %d\n",label_slot.handle,count(pool.label));
 
+    //NOLINTNEXTLINE
     static_assert(GPR_SIZE == 8);
 
     // promote the handle so it can fit the addr later
@@ -111,7 +112,7 @@ void write_const_pool_pointer(ConstPool& pool, PoolSection& section, u32 offset,
 void write_const_pool_pointer(ConstPool& pool, PoolSection& section, u32 offset,PoolSlot slot)
 {
     PoolPointer pointer;
-    pointer.pointer = {slot, 0};
+    pointer.pointer = {.slot=slot, .offset=0};
     pointer.pool_offset = section.offset + offset;
 
     push_var(pool.pool_pointer,pointer);
@@ -246,7 +247,7 @@ Option<itl_error> write_const_pool_mem(Interloper& itl, PoolSlot slot, u32 offse
 
     if((offset + size) > section.size)
     {
-        return compile_error(itl,itl_error::out_of_bounds,"out of bounds write in const pool ([%d] = %d of section size %d)",
+        return compile_error(itl,itl_error::out_of_bounds,"out of bounds write in const pool ([{}] = {} of section size {})",
             offset,size,section.size);
     } 
 
@@ -305,7 +306,7 @@ ConstValueResult read_const_pool_mem(Interloper& itl, PoolSlot slot, u32 offset,
     u64 v = 0;
     memcpy(&v,&itl.const_pool.buf.data[addr],size);
 
-    return ConstValue{type,v};
+    return ConstValue{.type=type,.value=v};
 }
 
 ConstValueResult builtin_from_const(Interloper& itl, Type* type,PoolSlot slot, u32 offset)

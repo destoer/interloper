@@ -1,8 +1,5 @@
-Option<constraint_type> find_constraint(Parser& parser, const String& name)
+Option<constraint_type> find_constraint([[maybe_unused]] Parser& parser, const String& name)
 {
-    UNUSED(parser);
-
-
     if(name == "Real")
     {
         return constraint_type::real;
@@ -109,7 +106,7 @@ Option<itl_error> check_redeclaration(Interloper& itl, NameSpace* root, const St
 
     if(existing_def)
     {
-        return compile_error(itl,itl_error::redeclaration,"%S (%s) has been redeclared as a %S!",
+        return compile_error(itl,itl_error::redeclaration,"{} ({}) has been redeclared as a {}!",
             name,definition_type_name(existing_def),checked_def_type);
     }
 
@@ -146,7 +143,7 @@ Option<parse_error> type_alias(Interloper& itl, Parser &parser)
     return option::none;
 }
 
-Result<AliasNode*, parse_error> parse_alias_decl(Parser &parser)
+ParserResult parse_alias_decl(Parser &parser)
 {
     // type_alias literal '=' type ';'
     const auto token = next_token(parser);
@@ -168,7 +165,7 @@ Result<AliasNode*, parse_error> parse_alias_decl(Parser &parser)
     TypeNode* rtype = *rtype_res;
 
 
-    AliasNode* alias_node = (AliasNode*)ast_alias(parser,rtype,name,parser.ctx.cur_file,token);
+    auto* alias_node = ast_alias(parser,rtype,name,parser.ctx.cur_file,token);
 
     const auto term_err = consume(parser,token_type::semi_colon);
     if(term_err)
@@ -176,7 +173,7 @@ Result<AliasNode*, parse_error> parse_alias_decl(Parser &parser)
         return *term_err;
     }
 
-    return alias_node;
+    return reinterpret_cast<AstNode*>(alias_node);
 }
 
 Option<parse_error> struct_decl(Interloper& itl,Parser& parser, const ParsedAttr& attr)
@@ -211,10 +208,10 @@ Option<parse_error> struct_decl(Interloper& itl,Parser& parser, const ParsedAttr
 Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
 {
     const auto name = next_token(parser);
-    StructNode* struct_node = (StructNode*)ast_struct(parser,name.literal,parser.ctx.cur_file,name);
+    auto* struct_node = ast_struct(parser,name.literal,parser.ctx.cur_file,name);
     struct_node->attr_flags = def.type_def.attr.flags;
 
-    def.decl.root = (AstNode*)struct_node;
+    def.decl.root = reinterpret_cast<AstNode*>(struct_node);
 
     if(match(parser,token_type::logical_lt))
     {
@@ -236,7 +233,7 @@ Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
         {
             return decl_res.error();
         }
-        DeclNode* forced_first = (DeclNode*)decl_res.value();
+        auto* forced_first = reinterpret_cast<DeclNode*>(*decl_res);
         forced_first->flags |= FORCED_FIRST_FLAG;
         push_var(struct_node->members,forced_first);
     }
@@ -256,9 +253,7 @@ Option<parse_error> parse_struct_decl(Parser& parser, TypeDef& def)
             return decl_res.error();
         }
 
-        DeclNode* decl = (DeclNode*)*decl_res;
-
-        push_var(struct_node->members,decl);
+        push_var(struct_node->members,reinterpret_cast<DeclNode*>(*decl_res));
     }
 
     // semi colon after decl is optional
@@ -275,7 +270,7 @@ Option<parse_error> enum_decl(Interloper& itl,Parser& parser, const ParsedAttr &
 
     if(name_tok.type != token_type::symbol)
     {
-        (void)compile_error(itl,itl_error::missing_name,"Expected symbol for enum name got %s",tok_name(name_tok.type));
+        (void)compile_error(itl,itl_error::missing_name,"Expected symbol for enum name got {}",tok_name(name_tok.type));
         return parse_error::itl_error;
     }
 
@@ -299,11 +294,11 @@ Option<parse_error> enum_decl(Interloper& itl,Parser& parser, const ParsedAttr &
     return option::none;
 }
 
-Result<EnumNode*,parse_error> parse_enum_decl(Parser& parser,const ParsedAttr &attr)
+ParserResult parse_enum_decl(Parser& parser,const ParsedAttr &attr)
 {
     const auto name_tok = next_token(parser);
 
-    EnumNode* enum_node = (EnumNode*)ast_enum(parser,name_tok.literal,parser.ctx.cur_file,name_tok);
+    auto* enum_node = ast_enum(parser,name_tok.literal,parser.ctx.cur_file,name_tok);
 
     if(consume_match(parser,token_type::colon))
     {
@@ -370,5 +365,5 @@ Result<EnumNode*,parse_error> parse_enum_decl(Parser& parser,const ParsedAttr &a
 
     // semi colon after decl is optional
     consume_match(parser,token_type::semi_colon);
-    return enum_node;
+    return reinterpret_cast<AstNode*>(enum_node);
 }

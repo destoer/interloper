@@ -42,7 +42,7 @@ bool check_terminator(ExprCtx& ctx, const Token& token)
 
 Result<s32,parse_error> lbp(Parser &parser,const ExprCtx& ctx,const Token &token)
 {
-    const auto bp = TOKEN_INFO[u32(token.type)].lbp;
+    const auto bp = TOKEN_INFO[static_cast<u32>(token.type)].lbp;
 
     if(bp == -1)
     {
@@ -310,7 +310,7 @@ ParserResult parse_sym(Parser& parser,NameSpace* name_space, const Token& cur)
             if(member)
             {
                 destroy_arr(name_space_strings);
-                return (AstNode*)member;
+                return reinterpret_cast<AstNode*>(member);
             }
 
             NameSpace* name_space = scan_namespace(parser,name_space_strings);
@@ -454,7 +454,7 @@ ParserResult parse_value_initializer_list(Parser& parser, const Token& t)
         push_var(init->list,*e_res);
     }
 
-    return (AstNode*)init;
+    return reinterpret_cast<AstNode*>(init);
 }
 
 
@@ -494,7 +494,7 @@ ParserResult parse_designated_initializers(Parser& parser, const Token& t)
             const auto type_info = type_lookup_from_parts(struct_name.literal,parser.ctx.cur_namespace,type_lookup_kind::any_t);
             auto struct_initializer = ast_struct_initializer(parser,type_info,*list_res,struct_name);
 
-            const DesignatedInitializer init = {struct_initializer,name};
+            const DesignatedInitializer init = {.expr=struct_initializer,.name=name};
             push_var(list->initializer,init);
 
             if(!consume_match(parser,token_type::comma))
@@ -513,12 +513,12 @@ ParserResult parse_designated_initializers(Parser& parser, const Token& t)
                 return e_res.error();
             }
 
-            const DesignatedInitializer init = {*e_res,name};
+            const DesignatedInitializer init = {.expr=*e_res,.name=name};
             push_var(list->initializer,init);
         }       
     }
 
-    return (AstNode*)list;
+    return reinterpret_cast<AstNode*>(list);
 }
 
 // unary operators
@@ -705,22 +705,22 @@ ParserResult parse_unary(Parser &parser,ExprCtx& ctx, const Token &t)
 
         case token_type::minus:
         {
-            return ast_unary_arith(parser,arith_unary_op::sub_t,expression(parser,ctx,100),t);
+            return ast_unary_arith(parser,arith_unary_op::sub_t,expression(parser,ctx,UNARY_PREC),t);
         }
 
         case token_type::plus:
         {
-            return ast_unary_arith(parser,arith_unary_op::add_t,expression(parser,ctx,100),t);
+            return ast_unary_arith(parser,arith_unary_op::add_t,expression(parser,ctx,UNARY_PREC),t);
         }
 
         case token_type::bitwise_not:
         {
-            return ast_unary_arith(parser,arith_unary_op::bitwise_not_t,expression(parser,ctx,100),t);
+            return ast_unary_arith(parser,arith_unary_op::bitwise_not_t,expression(parser,ctx,UNARY_PREC),t);
         }
 
         case token_type::logical_not:
         {
-            return ast_unary_arith(parser,arith_unary_op::logical_not_t,expression(parser,ctx,100),t);
+            return ast_unary_arith(parser,arith_unary_op::logical_not_t,expression(parser,ctx,UNARY_PREC),t);
         }
 
 
@@ -737,6 +737,7 @@ ParserResult parse_unary(Parser &parser,ExprCtx& ctx, const Token &t)
         // in unary context and operator takes addr
         case token_type::operator_and:
         {
+            // NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers)
             return ast_addrof(parser,expression(parser,ctx,30),t);
         }
 

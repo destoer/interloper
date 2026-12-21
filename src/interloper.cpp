@@ -24,6 +24,30 @@ Option<itl_error> type_check_init_expr(Interloper& itl, Type* ltype, AstNode* ex
 #include "ast_info.inl"
 
 
+const char* find_itl_install_dir()
+{
+    const std::array local_paths = {"./interloper","./build/linux-debug/interloper","./build/linux-release/interloper"};
+
+    const char* itl_path = getenv("INTERLOPER_INSTALL_DIR");
+    if(!itl_path)
+    {
+        for(const auto& path : local_paths)
+        {
+            if(file_exists(path))
+            {
+                itl_path = ".";
+            }
+        }
+
+        if(!itl_path)
+        {
+            crash_and_burn("Could not find interloper dir");
+        }
+    }
+
+    return itl_path;
+}
+
 void setup_parser_allocator(Interloper& itl)
 {
     itl.parser_alloc.ast_allocator = make_allocator(AST_ALLOC_DEFAULT_SIZE);
@@ -171,7 +195,7 @@ void print_itl(Interloper& itl)
     for(u32 f = 0; f < count(itl.func_table.table); f++)
     {
         auto& func = itl.func_table.table[f];
-        print(itl, (AstNode*)func.root);    
+        print(itl, reinterpret_cast<AstNode*>(func.root));    
     }    
 }
 
@@ -192,7 +216,7 @@ Option<parse_error> parsing(Interloper& itl, const String& initial_filename)
         // flag as generic parser error
         if(itl.error_count == 0)
         {
-            itl.error_count = std::max(u32(1),itl.error_count);
+            itl.error_count = std::max(static_cast<u32>(1),itl.error_count);
             itl.first_error_code = *parse_err == parse_error::lexer_error? itl_error::lexer_error : itl_error::parse_error;
         }
 
@@ -224,7 +248,7 @@ Option<itl_error> compile(Interloper &itl,const String& initial_filename, const 
     itl.string_allocator = make_allocator(STRING_INITIAL_SIZE);
     itl.list_allocator = make_allocator(LIST_INITIAL_SIZE);
     itl.type_allocator = make_allocator(TYPE_INITIAL_SIZE);
-    itl.namespace_allocator = make_allocator(2 * 1024);
+    itl.namespace_allocator = make_allocator(2 * BYTES_IN_KB);
 
     itl.symbol_table.string_allocator = &itl.string_allocator;
     itl.symbol_table.namespace_allocator = &itl.namespace_allocator;

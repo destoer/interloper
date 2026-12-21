@@ -3,6 +3,7 @@
 // TODO: we need to handle 16 byte alignment
 // if we need to call external functions or use sse
 
+
 struct StackAlloc
 {
     Array<ArrayAllocation> array_allocation;
@@ -12,10 +13,10 @@ struct StackAlloc
     u32 stack_offset = 0;
 
     // where does each section for alloc start?
-    u32 stack_alloc[4] = {0};
+    AllocationSection stack_alloc = {};
 
     // how much of each type of var is there at the moment?
-    u32 size_count[4] = {0};
+    AllocationSection size_count = {};
 
     // what is the total amount of space that this functions stack requires!
     u32 stack_size = 0;
@@ -44,13 +45,13 @@ struct RegisterFile
     u32 saved_set = 0;
 
     // What slot is being used by a register?
-    RegSlot allocated[MACHINE_REG_SIZE];
+    std::array<RegSlot,MACHINE_REG_SIZE> allocated{};
 };
 
 // http://web.cs.ucla.edu/~palsberg/course/cs132/linearscan.pdf
 struct LinearAlloc
 {
-    arch_target arch;
+    arch_target arch = arch_target::x86_64_t;
 
     // what instruction are we on?
     u32 pc = 0;
@@ -58,7 +59,7 @@ struct LinearAlloc
     // allocation info of locals for current function
     // NOTE: this is owned by the func and we dont have to free it
     RegTable local;
-    SymbolTable* table;
+    SymbolTable* table = nullptr;
 
     b32 print = false;
 
@@ -66,7 +67,7 @@ struct LinearAlloc
     RegisterFile fpr;
 
     // Registers marked for expiry
-    RegSlot dead_slot[3];
+    std::array<RegSlot,3> dead_slot{};
     u32 dead_count = 0;
     u32 total_misplaced = 0;
 
@@ -75,9 +76,9 @@ struct LinearAlloc
     b32 stack_only = false;
     b32 debug = false;
 
-    IrRegSpanStorage ir_reg_span_storage;
+    IrRegSpanStorage ir_reg_span_storage{};
     IrRegSpan ir_reg_span = make_ir_reg_span(ir_reg_span_storage);
 
-    LoweredRegSpanStorage lowered_reg_span_storage;
+    LoweredRegSpanStorage lowered_reg_span_storage{};
     LoweredRegSpan lowered_reg_span = make_lowered_reg_span(lowered_reg_span_storage);
 };

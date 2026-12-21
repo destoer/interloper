@@ -12,7 +12,8 @@ Function* find_func_overload(const FuncOverloadTable& overload, const Array<Gene
 FunctionTable make_func_table()
 {
     FunctionTable func_table;
-    func_table.arena = make_allocator(16 * 1024);
+    // NOLINTNEXTLINE
+    func_table.arena = make_allocator(16 * BYTES_IN_KB);
 
     return func_table;
 }
@@ -67,12 +68,12 @@ void add_func(Interloper& itl, const String& name, NameSpace* name_space, const 
 
 Option<itl_error> type_check_function(Interloper& itl, Function& func)
 {
-    const auto context_guard = switch_context(itl,func.root->filename,func.name_space,(AstNode*)func.root);
+    const auto context_guard = switch_context(itl,func.root->filename,func.name_space,reinterpret_cast<AstNode*>(func.root));
     const auto scope_guard = enter_new_anon_scope(itl.symbol_table);
     const auto generic_guard = switch_generic_context(itl,func.root->generic);
 
     push_var(itl.defer_stack,itl.cur_defer_node);
-    itl.cur_defer_node = NULL;
+    itl.cur_defer_node = nullptr;
 
     // put each arg into scope
     for(u32 a = 0; a < count(func.sig.args_sym); a++)
@@ -88,7 +89,7 @@ Option<itl_error> type_check_function(Interloper& itl, Function& func)
 
     if(itl.error_count != error_count && func.from_generic)
     {
-        print_itl(itl,"Error in generic function %S with substitution from:",func.root->name);
+        println_itl(itl,"Error in generic function {} with substitution from:",func.root->name);
 
         const auto caller_filename = func.root->generic_call_filename;
 
@@ -129,7 +130,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
 
         if(!func_call)
         {
-            return compile_error(itl,itl_error::invalid_statement,"Generic function call %S has no calling context.",func_def.name);
+            return compile_error(itl,itl_error::invalid_statement,"Generic function call {} has no calling context.",func_def.name);
         }
 
         func.from_generic = true;
@@ -155,7 +156,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
             }
         }
 
-        func.root = (FuncNode*)copy_ast(itl,(AstNode*)func.root);
+        func.root = reinterpret_cast<FuncNode*>(copy_ast(itl,reinterpret_cast<AstNode*>(func.root)));
 
         func.root->generic = generic_overload;
         add_copy_data_pointer(itl,&func.root->generic.data);
@@ -173,6 +174,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
 
         func.root->attr = func.sig.attribute;
 
+        // NOLINTNEXTLINE
         char overload_name[64] = {0};
         sprintf(overload_name,"__generic_0x%x",count(func_def.generic_overload));
 
@@ -206,7 +208,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
     func.label_slot = add_label(itl.symbol_table,func.name);
 
     // write back the slot
-    Function* func_ptr = (Function*)allocate(itl.func_table.arena,sizeof(Function));
+    auto* func_ptr = reinterpret_cast<Function*>(allocate(itl.func_table.arena,sizeof(Function)));
 
     // Cache the call information for the func
     func.call_info.label_slot = func.label_slot;
@@ -283,7 +285,7 @@ Result<Function*,itl_error> check_startup_func(Interloper& itl, const String& na
     // ensure the entry functions are defined
     if(!def_opt)
     {
-        return compile_error(itl,itl_error::undeclared,"Startup function %S is not defined!",name);
+        return compile_error(itl,itl_error::undeclared,"Startup function {} is not defined!",name);
     }
 
     return finalise_func(itl,*def_opt);
@@ -414,7 +416,7 @@ void add_sig_arg(Interloper& itl, RegTable* local, FuncSig& sig, const String& n
         }
 
         // Note which args are fixed
-        const FixedArg fixed = {spec,sym.reg_slot};
+        const FixedArg fixed = {.spec=spec,.slot=sym.reg_slot};
         push_var(sig.fixed_args,fixed);
 
         // Reverse lookup to fixed_args
@@ -450,7 +452,7 @@ void add_hidden_return(Interloper& itl, RegTable* local, FuncSig& sig, const Str
 Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* name_space,FuncSig& sig,const FuncNode& node, func_sig_kind kind)
 {
     // about to move to a different context
-    const auto context_guard = switch_context(itl,node.filename,name_space,(AstNode*)&node);
+    const auto context_guard = switch_context(itl,node.filename,name_space,reinterpret_cast<const AstNode*>(&node));
     const auto generic_guard = switch_generic_context(itl,node.generic);
     sig.attribute = node.attr;
 
@@ -459,7 +461,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
     // NOTE: void return's will have a void type
     if(count(node.return_type) == 1)
     {
-        itl.ctx.expr = (AstNode*)node.return_type[0].type;
+        itl.ctx.expr = reinterpret_cast<AstNode*>(node.return_type[0].type);
         auto type_res = get_complete_type(itl,node.return_type[0].type);
         if(!type_res)
         {
@@ -481,7 +483,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
     {
         for(u32 a = 0; a < count(node.return_type); a++)
         {
-            itl.ctx.expr = (AstNode*)node.return_type[a].type;
+            itl.ctx.expr = reinterpret_cast<AstNode*>(node.return_type[a].type);
             auto type_res = get_complete_type(itl,node.return_type[a].type);
             if(!type_res)
             {
@@ -490,6 +492,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
 
             push_var(sig.return_type,*type_res);
 
+            // NOLINTNEXTLINE
             char name[40] = {0};
             sprintf(name,"_tuple_ret_0x%x",a);
 
@@ -504,13 +507,13 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
     for(u32 i = 0; i < count(decl); i++)
     {
         const auto a = decl[i];
-        itl.ctx.expr = (AstNode*)a;
+        itl.ctx.expr = reinterpret_cast<AstNode*>(a);
 
         const auto name = a->sym.name;
         if(contains(name_to_arg,name))
         {
             destroy_table(name_to_arg);
-            return compile_error(itl,itl_error::redeclaration,"Arg %S has been declared twice",name);
+            return compile_error(itl,itl_error::redeclaration,"Arg {} has been declared twice",name);
         }
 
         add(name_to_arg,name,i);
@@ -536,7 +539,7 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
                 if(!arg_opt)
                 {
                     destroy_table(name_to_arg);
-                    return compile_error(itl,itl_error::invalid_statement,"Could not find attr name in sig %S",attr.var_name);
+                    return compile_error(itl,itl_error::invalid_statement,"Could not find attr name in sig {}",attr.var_name);
                 }
 
                 attr.resolved_idx = *arg_opt;
@@ -576,12 +579,12 @@ Option<itl_error> parse_func_sig(Interloper& itl,RegTable* local, NameSpace* nam
 
 ConstSpan<SymSlot> sig_user_span(const FuncSig& sig)
 {
-    const u32 user_arg_len = count(sig.args_sym) - (u32(sig.va_args) + sig.hidden_args);
+    const u32 user_arg_len = count(sig.args_sym) - (static_cast<u32>(sig.va_args) + sig.hidden_args);
     return make_const_span(sig.args_sym, sig.hidden_args, user_arg_len);    
 }
 
 ConstSpan<AstNode*> sig_any_span(const FuncSig& sig, const Array<AstNode*>& args)
 {
-    const u32 any_arg_len = count(sig.args_sym) - (u32(sig.va_args) + sig.hidden_args);
+    const u32 any_arg_len = count(sig.args_sym) - (static_cast<u32>(sig.va_args) + sig.hidden_args);
     return make_const_span(args, any_arg_len, count(args) - any_arg_len);      
 }

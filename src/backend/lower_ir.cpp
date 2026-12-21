@@ -208,10 +208,8 @@ OpcodeNode* lower_unary_reg2_ir(Block& block, OpcodeNode* node,unary_reg1_op typ
     return node->next;
 }
 
-OpcodeNode* lower_fpr_const_ir(Interloper& itl, Block& block, OpcodeNode* node)
+OpcodeNode* lower_fpr_const_ir(Interloper& itl, [[maybe_unused]] Block& block, OpcodeNode* node)
 {
-    UNUSED(block);
-
     const auto& mov = node->value.mov_fpr_imm;
     const auto dst = mov.dst.ir;
     const auto decimal = mov.imm;
@@ -234,9 +232,9 @@ OpcodeNode* lower_push_float_arg_ir(Block& block, OpcodeNode* node)
     const auto& directive = node->value.directive;
     const auto src = directive.operand[0].ir_reg;
 
-    node->value = make_directive_one(directive_type::alloc_stack,make_imm_operand(8));
+    node->value = make_directive_one(directive_type::alloc_stack,make_imm_operand(sizeof(f64)));
 
-    const auto addr = make_addr(spec_reg::sp,0);
+    const auto addr = make_addr(RegSlot(spec_reg::sp),0);
     const auto store = make_store(src,addr,store_type::sf);
     node = insert_after(block.list,node,store);
 

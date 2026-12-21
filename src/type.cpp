@@ -9,32 +9,33 @@ void store_arr_len(Interloper& itl, Function& func, RegSlot slot,RegSlot len);
 RegSlot mul_imm_res(Interloper& itl, Function& func, RegSlot src,u64 imm);
 RegSlot udiv_imm_res(Interloper& itl, Function& func, RegSlot src,u64 imm);
 
+// NOLINTNEXTLINE
 const BuiltinTypeInfo builtin_type_info[BUILTIN_TYPE_SIZE] =
 {
-    {builtin_type::u8_t, true, false, 1, 0, 0xff},
-    {builtin_type::u16_t, true, false ,2, 0, 0xffff},
-    {builtin_type::u32_t, true, false ,4, 0, 0xffffffff},
-    {builtin_type::u64_t, true, false ,8,  0, u64(0xffffffff'ffffffff)},
+    {.type=builtin_type::u8_t, .is_integer=true, .is_signed=false, .size=sizeof(u8), .min=0, .max=U8_MAX},
+    {.type=builtin_type::u16_t, .is_integer=true, .is_signed=false ,.size=sizeof(u16), .min=0, .max=U16_MAX},
+    {.type=builtin_type::u32_t, .is_integer=true, .is_signed=false ,.size=sizeof(u32), .min=0, .max=U32_MAX},
+    {.type=builtin_type::u64_t, .is_integer=true, .is_signed=false ,.size=sizeof(u64),  .min=0, .max=U64_MAX},
 
-    {builtin_type::s8_t, true, true, 1, u64(-s64(0xff / 2)), (0xff / 2)},
-    {builtin_type::s16_t, true, true ,2,  u64(-s64(0xffff / 2)), (0xffff / 2)},
-    {builtin_type::s32_t, true, true ,4,  u64(-s64(0xffffffff / 2)), (0xffffffff / 2)},
-    {builtin_type::s64_t, true, true ,8,  u64(-s64(0xffffffff'ffffffff / 2)), u64(0xffffffff'ffffffff / 2)},
+    {.type=builtin_type::s8_t, .is_integer=true, .is_signed=true, .size=sizeof(s8), .min=static_cast<u64>(S8_MIN), .max=S8_MAX},
+    {.type=builtin_type::s16_t, .is_integer=true, .is_signed=true ,.size=sizeof(s16),  .min=static_cast<u64>(S16_MIN), .max=S16_MAX},
+    {.type=builtin_type::s32_t, .is_integer=true, .is_signed=true ,.size=sizeof(s32),  .min=static_cast<u64>(S32_MIN), .max=S32_MAX},
+    {.type=builtin_type::s64_t, .is_integer=true, .is_signed=true ,.size=sizeof(s64),  .min=static_cast<u64>(S64_MIN), .max=S64_MAX},
 
-    {builtin_type::c8_t, true, false, 1, 0, 0xff},
+    {.type=builtin_type::c8_t, .is_integer=true, .is_signed=false, .size=sizeof(u8), .min=0, .max=U8_MAX},
 
-    {builtin_type::byte_t, true, false, 1, 0, 0xff},
+    {.type=builtin_type::byte_t, .is_integer=true, .is_signed=false, .size=sizeof(u8), .min=0, .max=U8_MAX},
 
-    {builtin_type::bool_t, false, false ,1,  0, 1},
+    {.type=builtin_type::bool_t, .is_integer=false, .is_signed=false ,.size=sizeof(u8),  .min=false, .max=true},
 
     // note: the range limits on this aren't really integral
-    {builtin_type::f64_t, false, false ,8,  0, u64(0xffffffff'ffffffff)},
+    {.type=builtin_type::f64_t, .is_integer=false, .is_signed=false ,.size=sizeof(f64),  .min=0, .max=U64_MAX},
 
-    {builtin_type::null_t, false,false, GPR_SIZE,0,0},
+    {.type=builtin_type::null_t, .is_integer=false,.is_signed=false, .size=GPR_SIZE,.min=0,.max=0},
 
     // internal
 
-    {builtin_type::void_t, false, false, 0, 0, 0},
+    {.type=builtin_type::void_t, .is_integer=false, .is_signed=false, .size=0, .min=0, .max=0},
 };
 
 
@@ -58,7 +59,7 @@ void add_type_to_scope(NameSpace* name_space, TypeDecl* decl)
 
 void add_internal_type_decl(Interloper& itl, u32 type_idx, const String& name, type_kind kind)
 {
-    TypeDecl* type_decl = alloc_type_decl<TypeDecl>(itl);
+    auto* type_decl = alloc_type_decl<TypeDecl>(itl);
 
     type_decl->type_idx = type_idx;
     type_decl->name = name;
@@ -73,7 +74,7 @@ void add_internal_type_decl(Interloper& itl, u32 type_idx, const String& name, t
 void add_type_definition(Interloper& itl, type_def_kind kind, const TopLevelDefinition& type_def, const String& name, 
     const String& filename, NameSpace* name_space)
 {
-    TypeDef* definition = alloc_type_decl<TypeDef>(itl);
+    auto* definition = alloc_type_decl<TypeDef>(itl);
 
     definition->decl.name = name;
     definition->decl.flags = TYPE_DECL_DEF_FLAG;
@@ -86,7 +87,7 @@ void add_type_definition(Interloper& itl, type_def_kind kind, const TopLevelDefi
     definition->kind = kind;
 
     push_var(itl.type_decl,definition);
-    add_type_to_scope(name_space,(TypeDecl*)definition);
+    add_type_to_scope(name_space,reinterpret_cast<TypeDecl*>(definition));
 }
 
 
@@ -105,24 +106,24 @@ Result<b32, itl_error> is_type_checked(Interloper& itl, const TypeLookupInfo& in
 
 ConstValueResult access_builtin_type_info(Interloper& itl, builtin_type type, const String& member_name)
 {
-    const BuiltinTypeInfo& info = builtin_type_info[u32(type)];
+    const BuiltinTypeInfo& info = builtin_type_info[static_cast<u32>(type)];
 
     if(member_name == "size")
     {
-        return ConstValue{make_builtin(itl,builtin_type::u32_t),u64(info.size)};
+        return ConstValue{.type=make_builtin(itl,builtin_type::u32_t),.value=static_cast<u64>(info.size)};
     }
 
     else if(member_name == "max")
     {
-        return ConstValue{make_builtin(itl,builtin_type::u32_t),info.max};
+        return ConstValue{.type=make_builtin(itl,builtin_type::u32_t),.value=info.max};
     }
 
     else if(member_name == "min")
     {
-        return ConstValue{make_builtin(itl,builtin_type::u32_t),info.min};
+        return ConstValue{.type=make_builtin(itl,builtin_type::u32_t),.value=info.min};
     }
 
-    return compile_error(itl,itl_error::undefined_type_oper,"unknown type info for builtin type %s.%S",TYPE_NAMES[u32(type)],member_name);
+    return compile_error(itl,itl_error::undefined_type_oper,"unknown type info for builtin type {}.{}",TYPE_NAMES[static_cast<u32>(type)],member_name);
 }
 
 
@@ -149,7 +150,7 @@ ConstValueResult access_type_info(Interloper& itl,const TypeDecl& type_decl, con
     {
         case type_kind::builtin:
         {
-            builtin_type type = builtin_type(type_decl.type_idx);
+            auto type = builtin_type(type_decl.type_idx);
 
             return access_builtin_type_info(itl,type,member_name);
         }
@@ -161,12 +162,12 @@ ConstValueResult access_type_info(Interloper& itl,const TypeDecl& type_decl, con
                 const auto& structure = itl.struct_table[type_decl.type_idx];
                 const u64 size = structure.size;
 
-                return ConstValue{make_builtin(itl,builtin_type::u32_t),size};
+                return ConstValue{.type=make_builtin(itl,builtin_type::u32_t),.value=size};
             }
 
             else
             {
-                return compile_error(itl,itl_error::enum_type_error,"unknown type info for struct %S",type_decl.name);
+                return compile_error(itl,itl_error::enum_type_error,"unknown type info for struct {}",type_decl.name);
             }
         }
 
@@ -178,18 +179,18 @@ ConstValueResult access_type_info(Interloper& itl,const TypeDecl& type_decl, con
 
                 const u64 enum_len = enumeration.member_map.size;
 
-                return ConstValue{make_builtin(itl,builtin_type::u32_t),enum_len};
+                return ConstValue{.type=make_builtin(itl,builtin_type::u32_t),.value=enum_len};
             }
 
             else
             {
-                return compile_error(itl,itl_error::enum_type_error,"unknown type info for enum %S",type_decl.name);
+                return compile_error(itl,itl_error::enum_type_error,"unknown type info for enum {}",type_decl.name);
             }
         }
 
         case type_kind::alias_t:
         {
-            return compile_error(itl,itl_error::generic_type_error,"cannot access type properties on alias %S",type_decl.name);
+            return compile_error(itl,itl_error::generic_type_error,"cannot access type properties on alias {}",type_decl.name);
         }
     }
 
@@ -229,7 +230,7 @@ void finalise_type(TypeDecl& decl, u32 type_idx)
 
 Result<TypeDecl*,itl_error> parse_alias_def(Interloper& itl, TypeDecl& decl)
 {
-    AliasNode* node = (AliasNode*)decl.root;
+    auto* node = reinterpret_cast<AliasNode*>(decl.root);
 
     auto type_res = get_complete_type(itl,node->type);
 
@@ -316,7 +317,7 @@ Result<TypeDecl*,itl_error> parse_def(Interloper& itl, TypeDecl* decl)
         case type_def_state::checking:
         {
             // TODO: add heuristics to scan for where!
-            return compile_error(itl,itl_error::black_hole,"Parse def: type %S is recursively defined",decl->name);
+            return compile_error(itl,itl_error::black_hole,"Parse def: type {} is recursively defined",decl->name);
         }
 
         // already checked we don't care

@@ -35,7 +35,7 @@ void push_u64(AsmEmitter& emitter, u64 v)
 
 u32 add_func(AsmEmitter& emitter, Function& func)
 {
-    AsmFunc asm_func = {&func,emitter.buffer.size,0};
+    AsmFunc asm_func = {.ir_func=&func,.offset=emitter.buffer.size,.size=0};
 
     const u32 idx = count(emitter.func);
 
@@ -81,7 +81,7 @@ void write_cur_rel_offset(Interloper& itl, LabelSlot slot)
 
 void add_link(AsmEmitter& emitter, const Opcode& opcode, u32 offset)
 {
-    LinkOpcode link = {opcode,offset};
+    LinkOpcode link = {.opcode=opcode,.offset=offset};
 
     push_var(emitter.link,link);
 }

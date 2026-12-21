@@ -27,7 +27,7 @@ BinTypeResult type_check_expr_bin(Interloper& itl, ExprBinOperNode<T>* bin)
 }
 
 TypeResult type_check_shift(Interloper& itl, AstNode* expr) {
-    ShiftNode* shift = (ShiftNode*)expr;
+    auto* shift = reinterpret_cast<ShiftNode*>(expr);
 
     auto bin_res = type_check_expr_bin(itl,shift);
     if(!bin_res)
@@ -39,14 +39,14 @@ TypeResult type_check_shift(Interloper& itl, AstNode* expr) {
 
     if(!(is_integer(bin.ltype) && is_integer(bin.rtype)))
     {
-        return compile_error(itl,itl_error::int_type_error,"shifts only defined for integers, got %t and %t",bin.ltype,bin.rtype);
+        return compile_error(itl,itl_error::int_type_error,"shifts only defined for integers, got {} and {}",bin.ltype,bin.rtype);
     }
 
     return bin.ltype;
 }
 
 TypeResult type_check_boolean_logic(Interloper& itl, AstNode* expr) {
-    BooleanLogicNode* logic = (BooleanLogicNode*)expr;
+    auto* logic = reinterpret_cast<BooleanLogicNode*>(expr);
 
     auto bin_res = type_check_expr_bin(itl,logic);
     if(!bin_res)
@@ -58,8 +58,8 @@ TypeResult type_check_boolean_logic(Interloper& itl, AstNode* expr) {
 
     if(!is_bool(bin.ltype) || !is_bool(bin.rtype))
     {
-        return compile_error(itl,itl_error::bool_type_error,"Boolean logic is only defined on bools %t %s %t",
-            bin.ltype,BOOLEAN_LOGIC_NAMES[u32(logic->oper)],bin.rtype);
+        return compile_error(itl,itl_error::bool_type_error,"Boolean logic is only defined on bools {} {} {}",
+            bin.ltype,BOOLEAN_LOGIC_NAMES[static_cast<u32>(logic->oper)],bin.rtype);
     }
 
     if(known_gpr_expr(logic->left,logic->right))
@@ -71,13 +71,13 @@ TypeResult type_check_boolean_logic(Interloper& itl, AstNode* expr) {
         {
             case boolean_logic_op::and_t:
             {
-                logic->node.known_value = right && left;
+                logic->node.known_value = KnownValue(right && left);
                 break;
             }
 
             case boolean_logic_op::or_t:
             {
-                logic->node.known_value = right || left;
+                logic->node.known_value = KnownValue(right || left);
                 break;
             }
         }
@@ -102,7 +102,7 @@ Result<b32,itl_error> check_static_cmp(Interloper& itl, const Type* value, const
             return true;
         }
 
-        return compile_error(itl,itl_error::out_of_bounds,"value: %X exceeds type %t",v,oper);
+        return compile_error(itl,itl_error::out_of_bounds,"value: {} exceeds type {}",v,oper);
     }
 
     
@@ -116,13 +116,13 @@ Result<b32,itl_error> check_static_cmp(Interloper& itl, const Type* value, const
 
     if(value_sign)
     {
-        const auto min = s64(builtin_min(cast_builtin(oper)));
-        const auto max = s64(builtin_max(cast_builtin(oper)));
-        const auto signed_value = s64(v);
+        const auto min = static_cast<s64>(builtin_min(cast_builtin(oper)));
+        const auto max = static_cast<s64>(builtin_max(cast_builtin(oper)));
+        const auto signed_value = static_cast<s64>(v);
 
         if(signed_value < min || signed_value > max)
         {
-            return compile_error(itl,itl_error::out_of_bounds,"value: exceeds type bounds %t: %l < %l < %l",oper,min,signed_value,max);
+            return compile_error(itl,itl_error::out_of_bounds,"value: exceeds type bounds {}: {} < {} < {}",oper,min,signed_value,max);
         }
 
         return true;
@@ -135,7 +135,7 @@ Result<b32,itl_error> check_static_cmp(Interloper& itl, const Type* value, const
             return true;
         }
 
-        return compile_error(itl,itl_error::out_of_bounds,"value: %X exceeds type %t",v,oper);
+        return compile_error(itl,itl_error::out_of_bounds,"value: {} exceeds type {}",v,oper);
     }
 
     return false;
@@ -172,37 +172,41 @@ TypeResult check_known_cmp(Interloper& itl, CmpNode* cmp)
     {
         case comparison_op::lt: 
         {
-            cmp->node.known_value = sign? s64(left) < s64(right) : left < right;
+            const bool cond = sign? static_cast<s64>(left) < static_cast<s64>(right) : left < right;
+            cmp->node.known_value = KnownValue(cond);
             break;
         }
 
         case comparison_op::le: 
         {
-            cmp->node.known_value = sign? s64(left) <= s64(right) : left <= right;
+            const bool cond = sign? static_cast<s64>(left) <= static_cast<s64>(right) : left <= right;
+            cmp->node.known_value = KnownValue(cond);
             break;
         }
 
         case comparison_op::gt: 
         {
-            cmp->node.known_value = sign? s64(left) > s64(right) : left > right;
+            const bool cond = sign? static_cast<s64>(left) > static_cast<s64>(right) : left > right;
+            cmp->node.known_value = KnownValue(cond);
             break;
         }
 
         case comparison_op::ge: 
         {
-            cmp->node.known_value = sign? s64(left) >= s64(right) : left >= right;
+            const bool cond = sign? static_cast<s64>(left) >= static_cast<s64>(right) : left >= right;
+            cmp->node.known_value = KnownValue(cond);
             break;
         }
 
         case comparison_op::eq: 
         {
-            cmp->node.known_value = left == right;
+            cmp->node.known_value = KnownValue(left == right);
             break;
         }
         
         case comparison_op::ne: 
         {
-            cmp->node.known_value = left != right;
+            cmp->node.known_value = KnownValue(left != right);
             break;
         }
     }
@@ -219,7 +223,7 @@ bool compare_decay_integer(const Type* type)
 
 TypeResult type_check_comparison(Interloper& itl, AstNode* expr) 
 {
-    CmpNode* cmp = (CmpNode*)expr;
+    auto* cmp = reinterpret_cast<CmpNode*>(expr);
 
     auto bin_res = type_check_expr_bin(itl,cmp);
     if(!bin_res)
@@ -289,7 +293,7 @@ Type* make_value_type(Interloper& itl, const Value& value)
 Type* calc_known_value(Interloper& itl, AstNode* expr,  u64 result, bool sign)
 {
     const auto ans = make_value(result,sign);
-    expr->known_value = ans.v;
+    expr->known_value = KnownValue(ans.v);
     return make_value_type(itl,ans);   
 }
 
@@ -332,7 +336,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
 
             if(final_sign)
             {
-                return calc_known_value(itl,&bin->node,s64(left.v) % s64(right.v),final_sign);
+                return calc_known_value(itl,&bin->node,static_cast<s64>(left.v) % static_cast<s64>(right.v),final_sign);
             }
 
             return calc_known_value(itl,&bin->node,left.v % right.v,final_sign);
@@ -347,7 +351,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
 
             if(final_sign)
             {
-                return calc_known_value(itl,&bin->node,s64(left.v) / s64(right.v),final_sign);
+                return calc_known_value(itl,&bin->node,static_cast<s64>(left.v) / static_cast<s64>(right.v),final_sign);
             }
 
             return calc_known_value(itl,&bin->node,left.v / right.v,final_sign);
@@ -361,7 +365,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
         case arith_bin_type::and_t:
         {
             const auto ans = make_value(left.v & right.v,final_sign);
-            bin->node.known_value = ans.v;
+            bin->node.known_value = KnownValue(ans.v);
 
             if(is_bool(bin->left->expr_type))
             {
@@ -374,7 +378,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
         case arith_bin_type::or_t:
         {
             const auto ans = make_value(left.v | right.v,final_sign);
-            bin->node.known_value = ans.v;
+            bin->node.known_value = KnownValue(ans.v);
 
             if(is_bool(bin->left->expr_type))
             {
@@ -425,10 +429,10 @@ TypeResult compute_known_float_arith(Interloper& itl, ArithBinNode* bin)
 
 TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
 {
-    ArithBinNode* arith = (ArithBinNode*)expr;
+    auto* arith = reinterpret_cast<ArithBinNode*>(expr);
     const auto type = arith->oper;
 
-    const ArithBinInfo& arith_info = ARITH_BIN_INFO[u32(type)];
+    const ArithBinInfo& arith_info = ARITH_BIN_INFO[static_cast<u32>(type)];
 
     auto bin_res = type_check_expr_bin(itl,arith);
     if(!bin_res)
@@ -510,7 +514,7 @@ TypeResult type_check_arith_bin(Interloper& itl, AstNode* expr)
     }
 
     // No idea!
-    return compile_error(itl,itl_error::int_type_error,"Cannot perform arithmetic operations on %t and %t",bin.ltype,bin.rtype);
+    return compile_error(itl,itl_error::int_type_error,"Cannot perform arithmetic operations on {} and {}",bin.ltype,bin.rtype);
 }
 
 u64 compute_known_unary_arith(ArithUnaryNode* unary)
@@ -544,7 +548,7 @@ u64 compute_known_unary_arith(ArithUnaryNode* unary)
 
 TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
 {
-    ArithUnaryNode* unary = (ArithUnaryNode*)expr;
+    auto* unary = reinterpret_cast<ArithUnaryNode*>(expr);
 
     const auto expr_res = type_check_expr(itl,unary->expr);
     if(!expr_res)
@@ -556,7 +560,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
 
     if(known_gpr_node(unary->expr) && is_integer(rtype))
     {
-        unary->node.known_value = compute_known_unary_arith(unary);
+        unary->node.known_value = KnownValue(compute_known_unary_arith(unary));
     }
 
     switch(unary->oper)
@@ -566,8 +570,8 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
         {
             if(!is_integer(rtype) && !is_float(rtype))
             {
-                return compile_error(itl,itl_error::int_type_error,"Unary arith %s only defined on ints and floats got: %t",
-                    ARITH_UNARY_NAMES[u32(unary->oper)],rtype);
+                return compile_error(itl,itl_error::int_type_error,"Unary arith {} only defined on ints and floats got: {}",
+                    ARITH_UNARY_NAMES[static_cast<u32>(unary->oper)],rtype);
             }
 
             return rtype;
@@ -577,7 +581,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
         {
             if(!is_integer(rtype))
             {
-                return compile_error(itl,itl_error::int_type_error,"Bitwise not is only defined on ints got: %t",rtype);
+                return compile_error(itl,itl_error::int_type_error,"Bitwise not is only defined on ints got: {}",rtype);
             }
 
             return rtype;
@@ -591,7 +595,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
                 return make_builtin(itl,builtin_type::bool_t);
             }
 
-            return compile_error(itl,itl_error::bool_type_error,"compile: logical_not expected any of(integer, array, pointer, bool)  got: %t",rtype);
+            return compile_error(itl,itl_error::bool_type_error,"compile: logical_not expected any of(integer, array, pointer, bool)  got: {}",rtype);
         }
     }
 
@@ -601,10 +605,10 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
 
 TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
 {
-    AddrOfNode* addr = (AddrOfNode*)expr;
+    auto* addr = reinterpret_cast<AddrOfNode*>(expr);
     if(addr->expr->type == ast_type::struct_access)
     {
-        StructAccessNode* access = (StructAccessNode*)addr->expr;
+        auto* access = reinterpret_cast<StructAccessNode*>(addr->expr);
         access->flags |= STRUCT_TAKE_ADDR_FLAG;
     }
 
@@ -618,14 +622,14 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
     auto type = *res;
     if(type->flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot take pointer on struct value arg %t",type);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot take pointer on struct value arg {}",type);
     }
 
     if(is_func_pointer(type))
     {
         if(addr->expr->type == ast_type::symbol)
         {
-            SymbolNode* sym_node = (SymbolNode*)addr->expr;
+            auto* sym_node = reinterpret_cast<SymbolNode*>(addr->expr);
             // Taken directly on a function name just return the type
             if(sym_node->func)
             {
@@ -647,7 +651,7 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
 
 TypeResult type_check_deref(Interloper& itl, AstNode* expr)
 {
-    DerefNode* deref = (DerefNode*)expr;
+    auto* deref = reinterpret_cast<DerefNode*>(expr);
 
     const auto res = type_check_expr(itl,deref->expr);
 
@@ -660,73 +664,70 @@ TypeResult type_check_deref(Interloper& itl, AstNode* expr)
 
     if(type->flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot dereference struct value reference %t",type);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot dereference struct value reference {}",type);
     }
 
     // make sure we actually have a pointer
     if(!is_pointer(type))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Expected pointer got: %t",type);
+        return compile_error(itl,itl_error::pointer_type_error,"Expected pointer got: {}",type);
     }
 
-    PointerType* pointer = (PointerType*)type;
+    auto* pointer = reinterpret_cast<PointerType*>(type);
 
     if(pointer->pointer_kind == pointer_type::nullable)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot dereference a nullable pointer %t",type);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot dereference a nullable pointer {}",type);
     }
 
     return pointer->contained_type;
 }
 
-TypeResult type_check_null(Interloper& itl, AstNode* expr)
+TypeResult type_check_null(Interloper& itl, [[maybe_unused]] AstNode* expr)
 {
-    UNUSED(expr);
     return make_nullable_ptr(itl,make_builtin(itl,builtin_type::null_t));
 }
 
 TypeResult type_check_sizeof(Interloper& itl, AstNode* expr)
 {
-    SizeOfNode* size_node = (SizeOfNode*)expr;
+    auto* size_node = reinterpret_cast<SizeOfNode*>(expr);
     const auto res = type_check_expr(itl,size_node->expr);
     if(!res)
     {
         return res;
     }
 
-    Type* type = *res;
+    Type* type = strip_const_struct_arg(*res);
 
-    type = strip_const_struct_arg(type);
+    auto value = make_value(type_memory_size(itl,type),false);
 
-    auto value = make_value(type_memory_size(itl,*res),false);
-
-    size_node->node.known_value = value.v; 
+    size_node->node.known_value = KnownValue(value.v); 
 
     return make_value_type(itl,value);
 }
 
 TypeResult access_builtin_type_info(Interloper& itl, AstNode* node, builtin_type type, const String& member_name)
 {
-    const BuiltinTypeInfo& info = builtin_type_info[u32(type)];
+    const BuiltinTypeInfo& info = builtin_type_info[static_cast<u32>(type)];
 
     if(member_name == "size")
     {
-        node->known_value = u64(info.size);
+        node->known_value = KnownValue(static_cast<u64>(info.size));
     }
 
     else if(member_name == "max")
     {
-        node->known_value = u64(info.max);
+        node->known_value = KnownValue(info.max);
     }
 
     else if(member_name == "min")
     {
-        node->known_value = u64(info.min);
+        node->known_value = KnownValue(info.min);
     }
 
     else
     {
-        return compile_error(itl,itl_error::generic_type_error,"unknown type info for builtin type %s.%S",TYPE_NAMES[u32(type)],member_name);
+        return compile_error(itl,itl_error::generic_type_error,"unknown type info for builtin type {}.{}",TYPE_NAMES[static_cast<u32>(type)],member_name);
     }
 
     return info.is_signed? itl.ssize_type : itl.usize_type;
@@ -734,13 +735,13 @@ TypeResult access_builtin_type_info(Interloper& itl, AstNode* node, builtin_type
 
 TypeResult type_check_builtin_type_info(Interloper& itl, AstNode* expr)
 {
-    BuiltinAccessNode* builtin_info = (BuiltinAccessNode*)expr;
+    auto* builtin_info = reinterpret_cast<BuiltinAccessNode*>(expr);
     return access_builtin_type_info(itl,&builtin_info->node,builtin_info->type,builtin_info->field);
 }
 
 TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
 {
-    UserTypeInfoNode* user_info = (UserTypeInfoNode*)expr;
+    auto* user_info = reinterpret_cast<UserTypeInfoNode*>(expr);
 
     auto type_decl_res = lookup_type(itl,type_lookup_from_parts(user_info->type_name,user_info->name_space,type_lookup_kind::any_t));
     if(!type_decl_res)
@@ -755,7 +756,7 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
     {
         case type_kind::builtin:
         {
-            builtin_type type = builtin_type(type_decl->type_idx);
+            auto type = builtin_type(type_decl->type_idx);
             return access_builtin_type_info(itl,&user_info->node,type,member_name);
         }
 
@@ -764,12 +765,12 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
             if(member_name == "size")
             {
                 const auto& structure = itl.struct_table[type_decl->type_idx];
-                user_info->node.known_value = structure.size;
+                user_info->node.known_value = KnownValue(structure.size);
 
                 return itl.usize_type;
             }
 
-            return compile_error(itl,itl_error::struct_error,"Unknown type info for struct %S",type_decl->name);
+            return compile_error(itl,itl_error::struct_error,"Unknown type info for struct {}",type_decl->name);
         }
 
         case type_kind::enum_t:
@@ -778,17 +779,17 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
             {
                 const auto enumeration = itl.enum_table[type_decl->type_idx];
 
-                user_info->node.known_value = enumeration.member_map.size;
+                user_info->node.known_value = KnownValue(enumeration.member_map.size);
 
                 return itl.usize_type;
             }
 
-            return compile_error(itl,itl_error::enum_type_error,"Unknown type info for enum %S",type_decl->name);
+            return compile_error(itl,itl_error::enum_type_error,"Unknown type info for enum {}",type_decl->name);
         }
 
         case type_kind::alias_t:
         {
-            return compile_error(itl,itl_error::generic_type_error,"Cannot access type properties on alias %S",type_decl->name);
+            return compile_error(itl,itl_error::generic_type_error,"Cannot access type properties on alias {}",type_decl->name);
         }
     }
 

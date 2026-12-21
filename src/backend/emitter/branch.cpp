@@ -3,14 +3,14 @@ ConstIrRegSpan branch_reg_span(const BranchReg&  branch, IrRegSpan& span)
     span.src[0] = branch.src.ir;
     span.src.size = 1;
 
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan branch_cond_reg_span(const BranchCond&  branch, IrRegSpan& span)
 {
     span.src[0] = branch.src.ir;
     span.src.size = 1;
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 ConstIrRegSpan branch_cmp_reg_span(const BranchCmp&  branch, IrRegSpan& span)
@@ -18,7 +18,7 @@ ConstIrRegSpan branch_cmp_reg_span(const BranchCmp&  branch, IrRegSpan& span)
     span.src[0] = branch.v1.ir;
     span.src[1] = branch.v2.ir;
     span.src.size = 2;
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 
@@ -26,53 +26,53 @@ ConstIrRegSpan branch_cmp_imm_reg_span(const BranchCmpImm&  branch, IrRegSpan& s
 {
     span.src[0] = branch.src.ir;
     span.src.size = 1;
-    return span;
+    return ConstIrRegSpan(span);
 }
 
 
 
 Opcode make_branch_cmp(RegSlot v1, RegSlot v2, LabelSlot label, cmp_sign_op type)
 {
-    BranchCmp cmp;
+    BranchCmp cmp{};
     cmp.v1.ir = v1;
     cmp.v2.ir = v2;
     cmp.label = label;
     cmp.type = type;
 
-    return Opcode(cmp,opcode_state::ir);
+    return {cmp,opcode_state::ir};
 }
 
 Opcode make_branch_cmp_imm(RegSlot src, u64 imm, LabelSlot label, cmp_sign_op type)
 {
-    BranchCmpImm cmp;
+    BranchCmpImm cmp{};
     cmp.src.ir = src;
     cmp.imm = imm;
     cmp.label = label;
     cmp.type = type;
 
-    return Opcode(cmp,opcode_state::ir);
+    return {cmp,opcode_state::ir};
 }
 
 
 Opcode make_branch_cond(RegSlot src, LabelSlot label, branch_cond_type type)
 {   
-    BranchCond cond;
+    BranchCond cond{};
     cond.type = type;
     cond.src.ir = src;
     cond.label = label;
 
 
-    return Opcode(cond,opcode_state::ir);
+    return {cond,opcode_state::ir};
 }
 
 Opcode make_branch_label(branch_type type, LabelSlot label)
 {   
-    return Opcode(BranchLabel {type,label},opcode_state::ir);
+    return Opcode(BranchLabel {.type=type,.label=label},opcode_state::ir);
 }
 
 void emit_branch_reg(Interloper& itl, Function& func, branch_type type, RegSlot src)
 {   
-    BranchReg branch_reg;
+    BranchReg branch_reg{};
     branch_reg.type = type;
     branch_reg.src.ir = src;
     

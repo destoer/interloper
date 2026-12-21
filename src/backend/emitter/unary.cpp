@@ -7,7 +7,7 @@ ConstIrRegSpan unary_reg2_reg_span(const UnaryReg2<op_type,group>& unary, IrRegS
     span.dst[0] = unary.dst.ir;
     span.dst.size = 1;
 
-    return span;    
+    return ConstIrRegSpan(span); 
 }
 
 template<typename op_type,op_group group>
@@ -16,7 +16,7 @@ ConstIrRegSpan unary_reg1_reg_span(const UnaryReg1<op_type,group>& unary, IrRegS
     span.dst[0] = unary.dst.ir;
     span.dst.size = 1;
 
-    return span;    
+    return ConstIrRegSpan(span);
 }
 
 
@@ -91,12 +91,12 @@ void cvt_if(Interloper& itl, Function& func, RegSlot dst, RegSlot v1)
 
 Opcode make_mov_reg_lowered_instr(lowered_reg_t dst, lowered_reg_t src, reg_type type)
 {
-    UnaryReg2<unary_reg2_op,op_group::unary_reg2> unary;
+    UnaryReg2<unary_reg2_op,op_group::unary_reg2> unary{};
     unary.dst.reg = dst;
     unary.src.reg = src;
     unary.type = type == reg_type::gpr? unary_reg2_op::mov_gpr_reg : unary_reg2_op::mov_fpr_reg; 
 
-    return Opcode(unary,opcode_state::lowered);
+    return {unary,opcode_state::lowered};
 }
 
 
@@ -108,5 +108,5 @@ Opcode make_mov_gpr_lowered_instr(lowered_reg_t dst, lowered_reg_t src)
 Opcode mov_reg_ir(RegSlot dst, RegSlot src, reg_type rtype)
 {
     const auto type = rtype == reg_type::gpr? unary_reg2_op::mov_gpr_reg : unary_reg2_op::mov_fpr_reg;
-    return Opcode(make_unary_reg2<unary_reg2_op,op_group::unary_reg2>(dst,src,type),opcode_state::ir);
+    return {make_unary_reg2<unary_reg2_op,op_group::unary_reg2>(dst,src,type),opcode_state::ir};
 }

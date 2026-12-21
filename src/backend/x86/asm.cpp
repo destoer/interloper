@@ -1,8 +1,12 @@
+#include <utility>
+
 namespace x86
 {
 // https://wheremyfoodat.github.io/floating-point-arithmetic-in-x86/
 // https://wiki.osdev.org/X86_Instruction_Encoding
 
+
+//NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers)
 
 // base rex
 static constexpr u8 REX = 0x40;
@@ -22,7 +26,7 @@ static constexpr u8 REX_B = REX | (1 << 0);
 
 u32 mask_reg(x86_reg reg)
 {
-    return u32(reg) & 0x7;
+    return static_cast<u32>(reg) & 0x7;
 }
 
 void zxb(AsmEmitter& emitter, x86_reg dst);
@@ -264,14 +268,14 @@ void push_reg_base_disp(AsmEmitter& emitter,x86_reg reg, x86_reg base, u64 imm)
         }
     }
 
-    else if(fit_into_s8(imm))
+    else if(fit_into_s8(static_cast<s64>(imm)))
     {
         push_u16(emitter,reg_base_disp_8(reg,base));
-        push_u8(emitter,s8(imm));
+        push_u8(emitter,static_cast<s8>(imm));
     }
 
     // use 32 bit
-    else if(fit_into_s32(imm))
+    else if(fit_into_s32(static_cast<s64>(imm)))
     {
         push_u16(emitter,reg_base_disp_32(reg,base));
         push_u32(emitter,imm);
@@ -307,14 +311,14 @@ void push_reg_base_index_disp(AsmEmitter& emitter,x86_reg reg, x86_reg base, x86
         }
     }
 
-    else if(fit_into_s8(imm))
+    else if(fit_into_s8(static_cast<s64>(imm)))
     {
         push_u16(emitter,reg_base_index_disp_8(reg,base,index,scale));
-        push_u8(emitter,s8(imm));
+        push_u8(emitter,static_cast<s8>(imm));
     }
 
     // use 32 bit
-    else if(fit_into_s32(imm))
+    else if(fit_into_s32(static_cast<s64>(imm)))
     {
         push_u16(emitter,reg_base_index_disp_32(reg,base,index,scale));
         push_u32(emitter,imm);
@@ -561,7 +565,7 @@ void emit_arith_imm(AsmEmitter& emitter, x86_reg dst, s64 v1, u32 opcode_ext)
     if(fit_into_s8(v1))
     {
         push_imm64_ext_op(emitter,dst,0x83,opcode_ext);
-        push_u8(emitter,s8(v1));
+        push_u8(emitter,static_cast<s8>(v1));
     }
 
     // add r64, imm32
@@ -740,7 +744,7 @@ void mov_imm(AsmEmitter& emitter, x86_reg reg, u64 imm)
         emit_rex_m_opt(emitter,reg);
 
         push_u8(emitter,opcode);
-        push_u32(emitter,u32(imm));
+        push_u32(emitter,static_cast<u32>(imm));
     }
 }
 
@@ -788,7 +792,7 @@ void and_imm(AsmEmitter& emitter, x86_reg dst, s64 v1)
         emit_reg2_rm_extended_32(emitter,0xb7'0f,dst,dst);
     }
 
-    else if(v1 == 0xffff'ffff)
+    else if(std::cmp_equal(v1 , 0xffff'ffff))
     {
         // rely on 32 bit zero extension
         // NOTE: this may generate weird looking instructions
@@ -1187,15 +1191,15 @@ void emit_load_store(AsmEmitter& emitter, const Opcode& opcode, const T& addr_op
     Option<x86_reg> index = option::none; 
     auto raw_index = u32(addr_op.addr.index);
     
-    if(raw_index != u32(spec_reg::null))
+    if(raw_index != static_cast<u32>(spec_reg::null))
     {
         index = x86_reg(raw_index);
     }
     
-    s64 offset = s64(addr_op.addr.offset);
-    const s64 scale = s64(addr_op.addr.scale);
+    s64 offset = static_cast<s64>(addr_op.addr.offset);
+    const s64 scale = static_cast<s64>(addr_op.addr.scale);
 
-    const bool is_data_sect = (addr == u32(spec_reg::const_seg) || addr == u32(spec_reg::global_seg));
+    const bool is_data_sect = (addr == static_cast<u32>(spec_reg::const_seg) || addr == static_cast<u32>(spec_reg::global_seg));
 
     if(is_data_sect)
     {
@@ -1523,7 +1527,7 @@ void emit_implicit(AsmEmitter& emitter, const Implicit& implicit)
 void emit_arith_imm2(AsmEmitter& emitter, const ArithImm2& arith)
 {
     const auto dst = x86_reg(arith.dst.reg);
-    const auto imm = arith.imm;
+    const auto imm = static_cast<s64>(arith.imm);
 
     switch(arith.type)
     {
@@ -1531,7 +1535,7 @@ void emit_arith_imm2(AsmEmitter& emitter, const ArithImm2& arith)
         case arith_bin_op::sub_t: sub_imm(emitter,dst,imm); break;
         case arith_bin_op::xor_t: xor_imm(emitter,dst,imm); break;
         case arith_bin_op::and_t: and_imm(emitter,dst,imm); break;
-        default: panic_lowered(ARITH_BIN_NAMES[u32(arith.type)]);
+        default: panic_lowered(ARITH_BIN_NAMES[static_cast<u32>(arith.type)]);
     }
 }
 
@@ -1544,7 +1548,7 @@ void emit_arith_imm3(AsmEmitter& emitter, const ArithImm3& arith)
     switch(arith.type)
     {
         case arith_bin_op::add_t: add_imm(emitter,dst,src,imm); break;
-        default: panic_lowered(ARITH_BIN_NAMES[u32(arith.type)]);
+        default: panic_lowered(ARITH_BIN_NAMES[static_cast<u32>(arith.type)]);
     }
 }
 
@@ -1580,7 +1584,7 @@ void emit_directive(AsmEmitter& emitter, const Opcode& opcode, const Directive& 
             break;
         }
 
-        default: panic_lowered(DIRECTIVE_NAMES[u32(directive.type)]);
+        default: panic_lowered(DIRECTIVE_NAMES[static_cast<u32>(directive.type)]);
     }
 }
 
@@ -1626,7 +1630,7 @@ void emit_arith_gpr2(AsmEmitter& emitter, const ArithGpr2& arith)
         case arith_bin_op::or_t: bitwise_or(emitter,dst,src); break;
         case arith_bin_op::and_t: bitwise_and(emitter,dst,src); break;
         
-        default: panic_lowered(ARITH_BIN_NAMES[u32(arith.type)]);
+        default: panic_lowered(ARITH_BIN_NAMES[static_cast<u32>(arith.type)]);
     }
 }
 
@@ -1640,7 +1644,7 @@ void emit_arith_gpr3(AsmEmitter& emitter, const ArithGpr3& arith)
     switch(arith.type)
     {
         case arith_bin_op::add_t: add(emitter,dst,v1,v2); break;
-        default: panic_lowered(ARITH_BIN_NAMES[u32(arith.type)]);
+        default: panic_lowered(ARITH_BIN_NAMES[static_cast<u32>(arith.type)]);
     }
 }
 
@@ -1699,7 +1703,7 @@ void emit_set_from_flag_gpr(AsmEmitter& emitter, const SetFromFlagGpr& set_flag)
 void emit_imm2_src(AsmEmitter& emitter, const ImmTwoSrc& imm_two)
 {
     const auto src = x86_reg(imm_two.src.reg);
-    const auto imm = imm_two.imm;
+    const auto imm = static_cast<s64>(imm_two.imm);
 
     switch(imm_two.type)
     {
@@ -1893,7 +1897,7 @@ void emit_opcode(AsmEmitter& emitter, const Opcode& opcode)
 
         default:
         {
-            unimplemented("[X86 EMITTER]: Invalid group: %s",OP_GROUP_NAMES[u32(opcode.group)]);
+            unimplemented("[X86 EMITTER]: Invalid group: %s",OP_GROUP_NAMES[static_cast<u32>(opcode.group)]);
         }
     }
 }
@@ -1923,5 +1927,7 @@ void emit_asm(Interloper& itl)
         emit_func(itl,*func);
     }
 }
+
+//NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
 }

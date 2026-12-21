@@ -3,6 +3,7 @@ using namespace destoer;
 
 #include "parser/lexer_lut.cpp"
 
+// NOLINTNEXTLINE
 void dump_state_table(int argc, char* argv[])
 {
 	const char* transistion = "LEX_CHAR_ERROR";
@@ -26,9 +27,11 @@ void dump_class_table()
 {
 	const char* default_state = "lex_class::error";
 
-    printf("lex_class LEX_CLASS[256] = {\n");
+	const s32 LEX_CLASS_SIZE = 256;
 
-	for(int i = 0; i < 256; i++)
+    printf("lex_class LEX_CLASS[%d] = {\n",LEX_CLASS_SIZE);
+
+	for(s32 i = 0; i < LEX_CLASS_SIZE; i++)
 	{
         printf("\t");
 		if(isalpha(i))
@@ -74,9 +77,11 @@ void dump_class_table()
 
 void dump_misc_table()
 {
-    printf("token_type LEX_CLASS[128] = {\n");
+	const s32 MISC_TABLE_SIZE = 128;
 
-	for(int i = 0; i < 128; i++)
+    printf("token_type LEX_CLASS[%d] = {\n",MISC_TABLE_SIZE);
+
+	for(s32 i = 0; i < MISC_TABLE_SIZE; i++)
 	{
         printf("\t");
 		if(isprint(i))
@@ -95,8 +100,6 @@ void dump_misc_table()
 
 int main(int argc, char* argv[])
 {
-	UNUSED(argc); UNUSED(argv);
-
 	//dump_misc_table();
 
 	//dump_class_table();

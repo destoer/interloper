@@ -3,37 +3,13 @@
 #include <type_traits>
 void clip_arith_type(Interloper &itl, Function& func,RegSlot dst_slot, RegSlot src_slot, u32 size)
 {
-    switch(size)
+    if(size == sizeof(u64))
     {
-        case 1: 
-        {
-            and_imm(itl,func,dst_slot,src_slot,0xff);
-            break;
-        }
+        return;
+    }
 
-        case 2:  
-        {
-            and_imm(itl,func,dst_slot,src_slot,0xffff);
-            break;
-        }
-
-        case 4:
-        {
-            and_imm(itl,func,dst_slot,src_slot,0xffff'ffff);
-            break;
-        }
-
-        // maximum type -> do nothing
-        case 8:
-        {
-            break;
-        }
-
-        default:
-        {
-            assert(false);
-        }
-    }    
+    static constexpr std::array<u32,3> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX};
+    and_imm(itl,func,dst_slot,src_slot,MASK_TABLE[log2(size)]);
 }
 
 
@@ -46,22 +22,17 @@ u64 cast_const(Interloper& itl, Type* old_type, Type* new_type, u64 value)
     {
         switch(old_size)
         {
-            case 1: return sign_extend_type<u64>(s8(value)); 
-            case 2: return sign_extend_type<u64>(s16(value)); 
-            case 4: return sign_extend_type<u64>(s32(value)); 
+            case 1: return sign_extend_type<u64>(static_cast<s8>(value)); 
+            case 2: return sign_extend_type<u64>(static_cast<s16>(value)); 
+            case 4: return sign_extend_type<u64>(static_cast<s32>(value)); 
             default: return value;
         }
     }
 
     else if(new_size < old_size)
     {
-        switch(new_size)
-        {
-            case 1: return value & 0xff; 
-            case 2: return value & 0xffff; 
-            case 4: return value & 0xffff'ffff; 
-            default: return value;        
-        }
+        static constexpr std::array<u64,GPR_ALLOCATION_SECTIONS> MASK_TABLE = {U8_MAX,U16_MAX,U32_MAX,U64_MAX};
+        return value & MASK_TABLE[log2(new_size)];
     }
 
     return value;
@@ -69,7 +40,7 @@ u64 cast_const(Interloper& itl, Type* old_type, Type* new_type, u64 value)
 
 TypeResult type_check_cast(Interloper& itl, AstNode* expr)
 {
-    CastNode* cast = (CastNode*)expr;
+    auto* cast = reinterpret_cast<CastNode*>(expr);
     
     const auto old_type_res = type_check_expr(itl,cast->expr);
     if(!old_type_res)
@@ -81,7 +52,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
 
     if(old_type->flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot cast struct value reference %t",old_type);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot cast struct value reference {}",old_type);
     }
 
     const auto new_type_res = get_type(itl,cast->type);
@@ -95,7 +66,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
     if(known_gpr_node(cast->expr) && is_integer(new_type))
     {
         const u64 value = cast->expr->known_value.gpr;
-        cast->node.known_value = cast_const(itl,old_type,new_type,value);
+        cast->node.known_value = KnownValue(cast_const(itl,old_type,new_type,value));
     }
 
     // handle side effects of the cast
@@ -180,7 +151,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
 
         else
         {
-            return compile_error(itl,itl_error::illegal_cast,"cannot cast %t -> %t",old_type,new_type);
+            return compile_error(itl,itl_error::illegal_cast,"cannot cast {} -> {}",old_type,new_type);
         }
     }
 
@@ -222,7 +193,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
     {
         if(!is_vla(new_type))
         {
-            return compile_error(itl,itl_error::illegal_cast,"Cannot recast to fixed array %t -> %t",old_type,new_type);
+            return compile_error(itl,itl_error::illegal_cast,"Cannot recast to fixed array {} -> {}",old_type,new_type);
         }
 
         cast->oper = cast_oper::recast_array;
@@ -231,7 +202,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
     // fuck knows
     else
     {
-        return compile_error(itl,itl_error::illegal_cast,"cannot cast %t -> %t",old_type,new_type);      
+        return compile_error(itl,itl_error::illegal_cast,"cannot cast {} -> {}",old_type,new_type);      
     }
 
     return new_type;
@@ -239,7 +210,7 @@ TypeResult type_check_cast(Interloper& itl, AstNode* expr)
 
 TypeResult type_check_cast_ref(Interloper& itl, AstNode* expr)
 {
-    CastRefNode* cast = (CastRefNode*)expr;
+    auto* cast = reinterpret_cast<CastRefNode*>(expr);
     
     const auto expr_res = type_check_expr(itl,cast->expr);
     if(!expr_res)
@@ -250,7 +221,7 @@ TypeResult type_check_cast_ref(Interloper& itl, AstNode* expr)
     const auto old_pointer = *expr_res;
     if(!is_pointer(old_pointer))
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cast ref requires a pointer got %t",old_pointer);
+        return compile_error(itl,itl_error::pointer_type_error,"Cast ref requires a pointer got {}",old_pointer);
     }
 
 
@@ -262,7 +233,7 @@ TypedReg compile_oper(Interloper& itl,Function &func,AstNode *node);
 
 void compile_cast_ref(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    CastRefNode* cast = (CastRefNode*)expr;
+    auto* cast = reinterpret_cast<CastRefNode*>(expr);
 
     const auto reg = compile_oper(itl,func,cast->expr);
     mov_reg(itl,func,dst_slot,reg.slot);
@@ -301,7 +272,7 @@ void recast_array(Interloper& itl, Function& func,ArrayType* new_type, const Typ
 
 void compile_cast(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot)
 {
-    CastNode* cast = (CastNode*)expr;
+    auto* cast = reinterpret_cast<CastNode*>(expr);
 
     const auto reg =  compile_oper(itl,func,cast->expr);
 
@@ -315,11 +286,11 @@ void compile_cast(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot
 
         case cast_oper::sign_extend:
         {
-            BuiltinType* builtin_type = (BuiltinType*)reg.type;
+            auto* builtin_type = reinterpret_cast<BuiltinType*>(reg.type);
 
             if(in_range(builtin_type->builtin,builtin_type::s8_t,builtin_type::s32_t))
             {
-                const auto extend = sign_extend_op(u32(builtin_type->builtin) - u32(builtin_type::s8_t));
+                const auto extend = sign_extend_op(static_cast<u32>(builtin_type->builtin) - static_cast<u32>(builtin_type::s8_t));
                 emit_sign_extend(itl,func,dst_slot,reg.slot,extend);
             }
 
@@ -363,7 +334,7 @@ void compile_cast(Interloper& itl,Function &func,AstNode *expr, RegSlot dst_slot
 
         case cast_oper::recast_array:
         {
-            recast_array(itl,func,(ArrayType*)cast->node.expr_type,reg,dst_slot);
+            recast_array(itl,func,reinterpret_cast<ArrayType*>(cast->node.expr_type),reg,dst_slot);
             break;
         }
     }

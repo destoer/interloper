@@ -198,9 +198,9 @@ Reg make_reg(const RegSlot& slot, u32 size, u32 flags)
 
 void print(const Reg& reg)
 {
-    const char* KIND_NAMES[] = {"local","global","constant","tmp"};
+    static constexpr std::array KIND_NAMES = {"local","global","constant","tmp"};
     const auto reg_slot = reg.reg_slot;
-    printf("kind: %s\n",KIND_NAMES[u32(reg_slot.kind)]);
+    printf("kind: %s\n",KIND_NAMES[static_cast<u32>(reg_slot.kind)]);
     printf("slot: 0x%x\n",reg_slot.kind == reg_kind::local? reg_slot.local.handle : reg_slot.global.handle);
 
     printf("size: %d\n",reg.size);
@@ -221,7 +221,7 @@ void print(const Reg& reg)
 
 const char* spec_reg_name(spec_reg reg)
 {
-    return SPECIAL_REG_NAMES[u32(reg) - SPECIAL_REG_START].buf;    
+    return SPECIAL_REG_NAMES[static_cast<u32>(reg) - SPECIAL_REG_START];    
 }
 
 
@@ -254,7 +254,7 @@ const char* reg_name(arch_target arch, u32 reg)
 RegSlot add_untyped_local_reg(Function& func, u32 size, u32 flags)
 {
     const LocalSlot tmp_slot = {count(func.local.registers)};
-    const RegSlot reg_slot = tmp_slot;
+    const auto reg_slot = RegSlot(tmp_slot);
 
     const auto reg = make_reg(reg_slot,size,flags | REG_TMP);
     push_var(func.local.registers,reg);
@@ -291,13 +291,13 @@ RegSlot new_tmp_ptr(Function &func)
 TypedReg new_typed_tmp(Interloper& itl,Function& func, Type* type)
 {
     const LocalSlot tmp_slot = {count(func.local.registers)};
-    const RegSlot reg_slot = tmp_slot;
+    const auto reg_slot = RegSlot(tmp_slot);
 
     auto reg = make_reg(itl,reg_slot,type,REG_TMP);
 
     push_var(func.local.registers,reg);
 
-    return TypedReg { reg_slot, type };    
+    return TypedReg { .slot=reg_slot, .type=type };    
 }
 
 bool is_local_reg(const Reg &reg)
@@ -311,7 +311,7 @@ b32 is_callee_saved(arch_target arch,u32 reg_idx)
     {
         case arch_target::x86_64_t:
         {
-            const x86_reg reg = x86_reg(reg_idx);
+            const auto reg = x86_reg(reg_idx);
 
             return reg != x86_reg::rax && reg != x86_reg::rsp;
         }
@@ -357,73 +357,95 @@ void print_reg_name(LinearAlloc& alloc, RegSlot slot)
     }
 }
 
-void log_reg(LinearAlloc& alloc, const String fmt_string, ...)
-{  
+// Base case just print the string
+void log_reg2([[maybe_unused]] LinearAlloc& alloc, const String& fmt)
+{
+    printf("%s",fmt.buf);
+}
+
+template <typename Param>
+void log_reg_specifier([[maybe_unused]] LinearAlloc& alloc, const Param& parameter)
+{
+    // TODO: Is there a way to avoid repeating this, with the ITL template
+    // i.e an internal function that we can continue the chain on
+    if constexpr(std::is_integral_v<Param>)
+    {
+        if constexpr(sizeof(Param) > sizeof(u32))
+        {
+            printf("0x%lx",parameter);
+        }
+
+        else
+        {
+            printf("0x%x",parameter);
+        }
+    }
+
+    else if constexpr(std::is_convertible_v<Param,const char*>)
+    {
+        printf("%s",parameter);
+    }
+
+    else if constexpr(std::is_same_v<Param,RegSlot>)
+    {
+        print_reg_name(alloc,parameter);
+    }
+
+    else if constexpr(std::is_same_v<Param,spec_reg>)
+    {
+        printf("%s",spec_reg_name(parameter));
+    }
+
+    else
+    {
+        static_assert(false);
+    }
+}
+
+template <typename Param, typename ...Params>
+void log_reg2(LinearAlloc& alloc, const String& fmt, const Param& parameter, Params... parameters)
+{
     if(!alloc.print)
     {
         return;
     }
 
-    va_list args;
-    va_start(args,fmt_string);
-
-    for(u32 i = 0; i < fmt_string.size; i++)
+    size_t i = 0;
+    for(i = 0; i < fmt.size; i++)
     {
-        if(fmt_string[i] == '%')
+        // NOTE: We rely on the null term here for peeking to be legal.
+        if(fmt[i] == '{' && fmt[i + 1] == '}')
         {
-            switch(fmt_string[i + 1])
-            {
-                // string
-                case 's':
-                {
-                    const auto str = va_arg(args, const char*);
-                    printf("%s",str);
-                    break;
-                }
-
-                // hex
-                case 'x':
-                {
-                    const auto v = va_arg(args, u32);
-
-                    printf("%x",v);
-                    break;
-                }
-
-                // int
-                case 'd':
-                {
-                    const auto v = va_arg(args, s32);
-
-                    printf("%d",v);
-                    break;
-                }
-
-                // reg
-                case 'r':
-                {
-                    const auto slot = va_arg(args,RegSlot);
-                    print_reg_name(alloc,slot);
-                    break;
-                }
-
-                default: assert(false);
-            }
-
-
-            // account for format
-            i += 1;
+            log_reg_specifier(alloc, parameter);
+            i += 2;
+            break;
         }
 
         else
         {
-            putchar(fmt_string[i]);
+            putchar(fmt[i]);
         }
     }
 
-    va_end(args);
+    // Recursive on the next arg
+    if(i != fmt.size)
+    {
+        String copy = string_offset(fmt,i);
+        log_reg2(alloc, copy, parameters...);
+    }
 }
 
+template <typename ...Params>
+void logln_reg(LinearAlloc& alloc, const String& fmt, Params... parameters)
+{
+    if(!alloc.print)
+    {
+        return;
+    }
+
+    log_reg2(alloc,fmt,std::forward<Params>(parameters)...);
+    putchar('\n');
+}
 
 struct AbiInfo
 {
@@ -432,27 +454,27 @@ struct AbiInfo
     lowered_reg_t sp;
     lowered_reg_t fp;
 
-    lowered_reg_t gpr_args[MACHINE_REG_SIZE];
+    std::array<lowered_reg_t,MACHINE_REG_SIZE> gpr_args;
     lowered_reg_t gpr_arg_count;
 };
 
-static constexpr AbiInfo ABI_INFO[] = 
+static constexpr std::array ABI_INFO = std::to_array<AbiInfo>(
 {
     // arch_target::x86_64_t
     {
-        x86_reg::rax,
-        x86_reg::xmm0,
-        x86_reg::rsp,
-        x86_reg::rbp,
-        {x86_reg::rdi,x86_reg::rsi},
-        2,
+        .gpr_rv=x86_reg::rax,
+        .fpr_rv=x86_reg::xmm0,
+        .sp=x86_reg::rsp,
+        .fp=x86_reg::rbp,
+        .gpr_args={x86_reg::rdi,x86_reg::rsi},
+        .gpr_arg_count=2,
     }, 
-};
+});
 
 // TODO: This should not just be down to arch
 const AbiInfo& get_abi_info(arch_target arch)
 {
-    return ABI_INFO[u32(arch)];
+    return ABI_INFO[static_cast<u32>(arch)];
 }
 
 
@@ -527,18 +549,18 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
         }
 
 
-        case spec_reg::rax: return u32(x86_reg::rax);
-        case spec_reg::rcx: return u32(x86_reg::rcx);
-        case spec_reg::rdx: return u32(x86_reg::rdx);
-        case spec_reg::rdi: return u32(x86_reg::rdi); 
-        case spec_reg::rsi: return u32(x86_reg::rsi); 
-        case spec_reg::r8: return u32(x86_reg::r8);
-        case spec_reg::r9: return u32(x86_reg::r9);
-        case spec_reg::r10: return u32(x86_reg::r10);
-        case spec_reg::r11: return u32(x86_reg::r11);
+        case spec_reg::rax: return static_cast<u32>(x86_reg::rax);
+        case spec_reg::rcx: return static_cast<u32>(x86_reg::rcx);
+        case spec_reg::rdx: return static_cast<u32>(x86_reg::rdx);
+        case spec_reg::rdi: return static_cast<u32>(x86_reg::rdi); 
+        case spec_reg::rsi: return static_cast<u32>(x86_reg::rsi); 
+        case spec_reg::r8: return static_cast<u32>(x86_reg::r8);
+        case spec_reg::r9: return static_cast<u32>(x86_reg::r9);
+        case spec_reg::r10: return static_cast<u32>(x86_reg::r10);
+        case spec_reg::r11: return static_cast<u32>(x86_reg::r11);
 
-        case spec_reg::const_seg: return u32(spec_reg::const_seg);
-        case spec_reg::null: return u32(spec_reg::null);
+        case spec_reg::const_seg: return static_cast<u32>(spec_reg::const_seg);
+        case spec_reg::null: return static_cast<u32>(spec_reg::null);
 
 
         case spec_reg::a1:
@@ -568,7 +590,7 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
         }
 
 
-        default: crash_and_burn("unhandled special reg %x\n",u32(spec)); 
+        default: crash_and_burn("unhandled special reg %x\n",static_cast<u32>(spec)); 
     }    
 }
 
@@ -609,12 +631,12 @@ std::pair<u32,lowered_reg_t> reg_offset(Interloper& itl,const Reg& ir_reg, u32 s
             const PoolSlot pool_slot = pool_slot_from_idx(handle);
             auto& section = pool_section_from_slot(itl.const_pool,pool_slot);
 
-            return std::pair{u32(spec_reg::const_seg),section.offset};
+            return std::pair{static_cast<u32>(spec_reg::const_seg),section.offset};
         }
 
         case reg_segment::global:
         {
-            return std::pair{u32(spec_reg::global_seg),ir_reg.offset};
+            return std::pair{static_cast<u32>(spec_reg::global_seg),ir_reg.offset};
         }
     }
 

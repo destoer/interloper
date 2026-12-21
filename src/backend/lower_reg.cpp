@@ -251,7 +251,7 @@ void lower_opcode(LinearAlloc& alloc, Opcode& opcode, const ConstLoweredRegSpan&
             const auto base = opcode.addrof.addr_ir.base;
             const auto dst = opcode.addrof.v1;
 
-            log_reg(alloc,"addrof %r <- %r\n",dst,base);
+            logln_reg(alloc,"addrof {} <- {}",dst.ir,base);
             lower_addr_reg_pass(alloc,opcode.addrof,regs);
             break;
         }
@@ -310,7 +310,7 @@ void lower_opcode(LinearAlloc& alloc, Opcode& opcode, const ConstLoweredRegSpan&
 
         default:
         {
-            unimplemented("Lower registers for %s",OP_GROUP_NAMES[u32(opcode.group)]);
+            unimplemented("Lower registers for %s",OP_GROUP_NAMES[static_cast<u32>(opcode.group)]);
         }
     }
 
@@ -319,10 +319,8 @@ void lower_opcode(LinearAlloc& alloc, Opcode& opcode, const ConstLoweredRegSpan&
 
 
 // TODO: this assumes we have no access to the instruction
-OpcodeNode* emit_popm(Interloper& itl, Block& block, OpcodeNode* node, u32 bitset)
+OpcodeNode* emit_popm([[maybe_unused]] Interloper& itl, Block& block, OpcodeNode* node, u32 bitset)
 {
-    UNUSED(itl);
-
     for(s32 i = MACHINE_REG_SIZE - 1; i >= 0; i--)
     {
         if(is_set(bitset,i))
@@ -335,10 +333,8 @@ OpcodeNode* emit_popm(Interloper& itl, Block& block, OpcodeNode* node, u32 bitse
     return node;
 }
 
-OpcodeNode* emit_pushm(Interloper& itl, Block& block, OpcodeNode* node,u32 bitset)
+OpcodeNode* emit_pushm([[maybe_unused]] Interloper& itl, Block& block, OpcodeNode* node,u32 bitset)
 {
-    UNUSED(itl);
-
     for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
     {
         if(is_set(bitset,i))
