@@ -132,6 +132,12 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, GraphAlloc& alloc,[[maybe
     return node->next;
 }
 
+// Ignore ABI constraints, remove later.
+OpcodeNode* remove_ignore_abi(OpcodeList& list, OpcodeNode* node)
+{
+    return remove(list,node);
+}
+
 OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& block, OpcodeNode* node)
 {
     auto& directive = node->value.directive;
@@ -258,7 +264,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& b
                 return remove(block.list,node);
             }
 
-            return node->next;
+            return remove_ignore_abi(block.list,node);
         }
 
         case directive_type::lock_reg_set:
@@ -268,7 +274,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& b
                 return remove(block.list,node);
             }
 
-            return node->next;
+            return remove_ignore_abi(block.list,node);
         }
 
         case directive_type::lock_reg:
@@ -278,7 +284,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& b
                 return remove(block.list,node);
             }
 
-            return node->next;
+            return remove_ignore_abi(block.list,node);
         }
 
         case directive_type::mov_unlock:
@@ -297,7 +303,25 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& b
         
         // These are for memory moves and are not relevant for the stack
         case directive_type::spill_slot:
+        {
+            if(alloc.stack_only)
+            {
+                return remove(block.list,node);
+            }
+
+            return node->next;
+        }
+
         case directive_type::reload_slot:
+        {
+            if(alloc.stack_only)
+            {
+                return remove(block.list,node);
+            }
+
+            return node->next;
+        }
+
         case directive_type::spill_func_bounds:
         {
             if(alloc.stack_only)
@@ -305,10 +329,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& b
                 return remove(block.list,node);
             }
 
-            // NOTE: This will probably trip a bug
-            // for standard reg alloc if unhandled.
-            // this will be caught by a later assert however.
-            return node->next;
+            return remove_ignore_abi(block.list,node);
         }
 
         case directive_type::reload_slot_to:
