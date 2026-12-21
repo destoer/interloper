@@ -286,7 +286,7 @@ void print_reg_name(GraphAlloc& alloc, RegSlot slot)
 }
 
 // Base case just print the string
-void log_reg2([[maybe_unused]] GraphAlloc& alloc, const String& fmt)
+void log_reg([[maybe_unused]] GraphAlloc& alloc, const String& fmt)
 {
     printf("%s",fmt.buf);
 }
@@ -336,7 +336,7 @@ void log_reg_specifier([[maybe_unused]] GraphAlloc& alloc, const Param& paramete
 }
 
 template <typename Param, typename ...Params>
-void log_reg2(GraphAlloc& alloc, const String& fmt, const Param& parameter, Params... parameters)
+void log_reg(GraphAlloc& alloc, const String& fmt, const Param& parameter, Params... parameters)
 {
     if(!alloc.print)
     {
@@ -364,7 +364,7 @@ void log_reg2(GraphAlloc& alloc, const String& fmt, const Param& parameter, Para
     if(i != fmt.size)
     {
         String copy = string_offset(fmt,i);
-        log_reg2(alloc, copy, parameters...);
+        log_reg(alloc, copy, parameters...);
     }
 }
 
@@ -376,8 +376,19 @@ void logln_reg(GraphAlloc& alloc, const String& fmt, Params... parameters)
         return;
     }
 
-    log_reg2(alloc,fmt,std::forward<Params>(parameters)...);
+    log_reg(alloc,fmt,std::forward<Params>(parameters)...);
     putchar('\n');
+}
+
+template <typename ...Params>
+[[noreturn]]
+void panic_reg(GraphAlloc& alloc, const String& fmt, Params... parameters)
+{
+    // Override the print for this case
+    alloc.print = true;
+    log_reg(alloc,fmt,std::forward<Params>(parameters)...);
+    putchar('\n');
+    exit(1);
 }
 
 lowered_reg_t find_allocation(GraphAlloc& alloc, const Reg& reg, OpcodeNode* node)
@@ -392,8 +403,7 @@ lowered_reg_t find_allocation(GraphAlloc& alloc, const Reg& reg, OpcodeNode* nod
         }
     }
 
-    logln_reg(alloc,"Could not find allocation for register {}",reg.reg_slot);
-    crash_and_burn("Cannot find allocation for register");
+    panic_reg(alloc,"Cannot find allocation for register {}",reg.reg_slot);
 }
 
 
