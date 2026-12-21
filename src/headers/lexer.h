@@ -8,7 +8,7 @@ struct Lexer
     u32 lines = 0;
     Array<Token> tokens;
 
-    ArenaAllocator* string_allocator;
+    ArenaAllocator* string_allocator{};
 
     b32 error = false;
 };

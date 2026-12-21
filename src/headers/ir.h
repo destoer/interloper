@@ -16,7 +16,7 @@ using RegResult = destoer::Result<TypedReg,itl_error>;
 
 inline bool is_direct_addr(const AddrSlot& addr_slot)
 {
-    return addr_slot.struct_addr && addr_slot.addr.index == spec_reg::null && addr_slot.addr.offset == 0;
+    return addr_slot.struct_addr && addr_slot.addr.index == RegSlot(spec_reg::null) && addr_slot.addr.offset == 0;
 }
 
 
@@ -51,8 +51,8 @@ static constexpr lowered_reg_t REG_FREE = 0xffff'ffff;
 struct RegAllocation
 {
     lowered_reg_t reg = REG_FREE;
-    u32 start = 0xffff'ffff;
-    u32 end = 0xffff'ffff;
+    u32 start = U32_MAX;
+    u32 end = U32_MAX;
 };
 
 struct Reg
@@ -61,7 +61,7 @@ struct Reg
     reg_segment segment = reg_segment::local;
 
     // what slot does this register hold
-    RegSlot reg_slot = spec_reg::null;
+    RegSlot reg_slot = RegSlot(spec_reg::null);
 
     // What symbol does is this for if any?
     SymSlot sym_slot = {INVALID_HANDLE};
@@ -116,7 +116,7 @@ static constexpr u32 GPR_SIZE = sizeof(u64);
 struct SymbolTable;
 
 
-inline const char *block_names[] =
+static constexpr std::array block_names =
 {
     "if",
     "else_if",
@@ -144,9 +144,9 @@ using OpcodeList = List<Opcode>;
 
 
 
-struct RegSetIterator
+struct [[nodiscard]] RegSetIterator
 {
-    RegSetIterator(const BitSet& bit_set) : bit_set_iter(bit_set) {}
+    explicit RegSetIterator(const BitSet& bit_set) : bit_set_iter(bit_set) {}
 
     BitSetIterator bit_set_iter;
 
@@ -220,10 +220,10 @@ struct Block
     u32 flags = 0;
 
     // what is the corresponding label for this block?
-    LabelSlot label_slot;
+    LabelSlot label_slot{};
 
     // What is our own slot?
-    BlockSlot block_slot;
+    BlockSlot block_slot{};
 
     // blocks that can enter
     Array<BlockSlot> entry;
@@ -253,18 +253,21 @@ struct IrEmitter
 
 struct ArrayAllocation
 {
-    RegSlot slot;
+    RegSlot slot{};
     u32 stack_offset = 0;
     u32 offset = 0;
     u32 size = 0;
     u32 count = 0;
 };
 
+static constexpr u32 GPR_ALLOCATION_SECTIONS = 4;
+using AllocationSection = std::array<u32,GPR_ALLOCATION_SECTIONS>;
+
 struct GlobalAlloc
 {
     u32 addr = 0;
-    u32 count[4] = {0};
-    u32 start[4] = {0};
+    AllocationSection count = {};
+    AllocationSection start = {};
     u32 size = 0;
 
     u64 base_vaddr = 0;
@@ -331,14 +334,14 @@ void dump_ir(Interloper& itl,Function &func,SymbolTable& table);
 struct AsmFunc
 {
     Function* ir_func = nullptr;
-    u32 offset;
-    u32 size;
+    u32 offset{};
+    u32 size{};
 };
 
 struct LinkOpcode
 {
     Opcode opcode;
-    u32 offset;
+    u32 offset{};
 };
 
 struct AsmEmitter
@@ -348,8 +351,8 @@ struct AsmEmitter
     Array<AsmFunc> func;
 
     Array<LinkOpcode> link;
-    u64 base_vaddr = 0;
-    u64 base_offset = 0;
+    u32 base_vaddr = 0;
+    u32 base_offset = 0;
 };
 
 namespace x86
@@ -359,6 +362,7 @@ void emit_asm(Interloper& itl);
 
 }
 
+// NOLINTNEXTLINE
 enum x86_reg : u64
 {
     rax,
@@ -408,7 +412,7 @@ static constexpr u32 X86_REG_SIZE = 33;
 static constexpr u32 X86_GPR_SIZE = 16;
 static constexpr u32 X86_FPR_SIZE = 16;
 
-static const char* X86_NAMES[X86_REG_SIZE] =
+static constexpr std::array<const char*,X86_REG_SIZE> X86_NAMES =
 {
     "rax",
     "rcx",
@@ -463,4 +467,4 @@ struct IntrinHandler
     INTRIN_TYPE_FUNC type_check = nullptr;
 };
 
-extern const HashNode<String,IntrinHandler> INTRIN_TABLE[INTRIN_TABLE_SIZE];
+extern const std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE;

@@ -26,6 +26,7 @@ BlockSlot new_block(ArenaAllocator* list_allocator,Function& func,LabelSlot labe
 
 String label_name(SymbolTable& table,u32 slot)
 {
+    // NOLINTNEXTLINE
     char name[40];
     const u32 len = sprintf(name,"L%d",slot);
 
@@ -317,9 +318,9 @@ void print_ir_set(Interloper& itl, Function& func, const LocalRegSet& reg_set, c
 {
     printf("%s: {",tag);
 
-    for(const auto slot : reg_set)
+    for(const auto& slot : reg_set)
     {
-        const auto &reg = reg_from_slot(itl.symbol_table,func.local,slot);
+        const auto &reg = reg_from_local(func.local,slot);
         print_reg_name_internal(reg,itl.symbol_table);
         printf(",");
     }
@@ -393,7 +394,7 @@ void connect_flow_graph(Function& func)
 
     BlockWorkList work_list = make_block_worklist(func);
 
-    for(s32 b = count(func.emitter.program) - 1; b >= 0; b--)
+    for(s32 b = count_s32(func.emitter.program) - 1; b >= 0; b--)
     {
         const BlockSlot slot = block_from_idx(b);
         connect_node(func,work_list,slot);

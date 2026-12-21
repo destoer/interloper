@@ -5,6 +5,7 @@ String fmt_index(Interloper& itl,u32 index)
         return make_string(itl.string_allocator,"[]",2);
     }
 
+    // NOLINTNEXTLINE
     char buf[32];
     const u32 len = sprintf(buf,"[%d]",index);
 
@@ -25,7 +26,9 @@ String type_name(Interloper& itl,const Type *type);
 void format_generic(Interloper& itl, StringBuffer& buffer, const GenericOverload& overload)
 {
     push_char(itl.string_allocator,buffer,'<');
-    char tmp_buffer[64] = {0};
+
+    // NOLINTNEXTLINE
+    char tmp_buffer[64];
 
     for(u32 g = 0; g < count(overload); g++)
     {
@@ -79,7 +82,7 @@ String type_name(Interloper& itl,const Type *type)
         {
             case type_class::pointer_t:
             {
-                PointerType* pointer_type = (PointerType*)type;
+                auto* pointer_type = reinterpret_cast<const PointerType*>(type);
                 const bool nullable = pointer_type->pointer_kind == pointer_type::nullable;
                 push_const_name(itl,compound,type," const");
                 push_char(itl.string_allocator,compound,nullable? '?' : '@');
@@ -92,7 +95,7 @@ String type_name(Interloper& itl,const Type *type)
             {
                 push_const_name(itl,prefix,type,"const ");
 
-                const auto structure =  struct_from_type(itl.struct_table,(StructType*)type);
+                const auto structure =  struct_from_type(itl.struct_table,reinterpret_cast<const StructType*>(type));
                 plain = structure.name;
                 if(structure.overload)
                 {
@@ -107,7 +110,7 @@ String type_name(Interloper& itl,const Type *type)
             {
                 push_const_name(itl,prefix,type,"const ");
 
-                const auto enumeration = enum_from_type(itl.enum_table,(EnumType*)type);
+                const auto enumeration = enum_from_type(itl.enum_table,reinterpret_cast<const EnumType*>(type));
                 plain = enumeration.name;  
                 done = true;
                 break;              
@@ -117,7 +120,7 @@ String type_name(Interloper& itl,const Type *type)
             {
                 push_const_name(itl,compound,type," const");
 
-                ArrayType* array_type = (ArrayType*)type;
+                auto* array_type = reinterpret_cast<const ArrayType*>(type);
 
                 push_string(itl.string_allocator,compound,fmt_index(itl,array_type->size));
                 type = array_type->contained_type;
@@ -126,7 +129,7 @@ String type_name(Interloper& itl,const Type *type)
 
             case type_class::func_pointer_t:
             {
-                FuncPointerType* func_type = (FuncPointerType*)type;
+                auto* func_type = reinterpret_cast<const FuncPointerType*>(type);
                 const FuncSig& sig = func_type->sig;
                 StringBuffer func_name;
 

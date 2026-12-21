@@ -22,7 +22,7 @@ OpcodeNode* collapse_cmp_branch(Block& block, OpcodeNode* node)
 
     // buge L393, v1, v2
 
-    const auto cmp_type = branch.type == branch_cond_type::nez? cmp.type : CMP_SIGN_INVERSE[u32(cmp.type)];
+    const auto cmp_type = branch.type == branch_cond_type::nez? cmp.type : CMP_SIGN_INVERSE[static_cast<u32>(cmp.type)];
     node->value = make_branch_cmp(cmp.v1.ir,cmp.v2.ir,branch.label,cmp_type);
 
     return node->next = remove(block.list,node->next);
@@ -43,7 +43,7 @@ OpcodeNode* collapse_cmp_imm_branch(Block& block, OpcodeNode* node)
 
     // buge L393, v1, imm
 
-    const auto cmp_type = branch.type == branch_cond_type::nez? cmp.type : CMP_SIGN_INVERSE[u32(cmp.type)];
+    const auto cmp_type = branch.type == branch_cond_type::nez? cmp.type : CMP_SIGN_INVERSE[static_cast<u32>(cmp.type)];
     node->value = make_branch_cmp_imm(cmp.src.ir,cmp.imm,branch.label,cmp_type);
 
     return node->next = remove(block.list,node->next);
@@ -71,9 +71,8 @@ OpcodeNode* collapse_inverted_branch(Block& block, OpcodeNode* node)
     return remove(block.list,node);
 }
 
-OpcodeNode* optimise_opcode(Interloper& itl, Block& block, OpcodeNode* node)
+OpcodeNode* optimise_opcode([[maybe_unused]] Interloper& itl, Block& block, OpcodeNode* node)
 {
-    UNUSED(itl);
     auto& opcode = node->value;
 
     switch(opcode.group)
@@ -126,9 +125,8 @@ OpcodeNode* optimise_opcode(Interloper& itl, Block& block, OpcodeNode* node)
     return node->next;
 }
 
-void optimise_block(Interloper& itl, Function& func, Block& block)
+void optimise_block(Interloper& itl, [[maybe_unused]] Function& func, Block& block)
 {
-    UNUSED(func);
     auto node = block.list.start;
 
     while(node)

@@ -266,7 +266,7 @@ void correct_aliased_block(Interloper& itl, Function& func, Block& block, Opcode
 
     if(modified)
     {
-        rewrite_opcode(opcode,reg_span_rewritten);
+        rewrite_opcode(opcode,ConstIrRegSpan(reg_span_rewritten));
     }
 }
 

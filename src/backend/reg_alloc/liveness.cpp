@@ -1,7 +1,7 @@
 
 struct VariableRange
 {
-    u32 start = 0xffff'ffff;
+    u32 start = U32_MAX;
     u32 end = 0;
     BlockSlot block_slot = {INVALID_HANDLE};
 };
@@ -134,6 +134,9 @@ void update_regs_range(ProgramRange& program, Block& block, u64 pc, const ConstS
 }
 
 
+constexpr double INNER_LOOP_ACCESS_SCALE = 10.0;
+
+
 void handle_src_regs(Function& func, Block& block, const ConstSpan<RegSlot>& src_span)
 {
     for(const auto& src : src_span)
@@ -147,7 +150,7 @@ void handle_src_regs(Function& func, Block& block, const ConstSpan<RegSlot>& src
         const auto local = src.local;
         auto& ir_reg = reg_from_local(func,local);
 
-        ir_reg.spill_cost += pow(10,block.loop_depth);
+        ir_reg.spill_cost += static_cast<u32>(pow(INNER_LOOP_ACCESS_SCALE,block.loop_depth));
 
         // ir reg, that is not stored in memory
         if(!stored_in_mem(ir_reg) && !contains(block.def,local))
@@ -172,7 +175,7 @@ void handle_dst_regs(Function& func, Block& block, const ConstSpan<RegSlot>& dst
         const auto local = dst.local;
         auto& ir_reg = reg_from_local(func,local);
 
-        ir_reg.spill_cost += pow(10,block.loop_depth);
+        ir_reg.spill_cost += static_cast<u32>(pow(INNER_LOOP_ACCESS_SCALE,block.loop_depth));
 
         // used as dst before use, def 
         if(!stored_in_mem(ir_reg) && !contains(block.use,local))
@@ -223,7 +226,7 @@ BlockSlot find_last_reachable_block(Function& func)
     auto& entry_block = block_from_slot(func,entry_slot);
 
     const auto bit = bit_set_last(entry_block.links);
-    return block_from_idx(bit);
+    return block_from_idx(bit.value());
 }
 
 

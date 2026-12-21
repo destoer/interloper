@@ -26,10 +26,8 @@ void allocate_and_rewrite_opcode(GraphAlloc& alloc, Block& block, OpcodeNode* no
     lower_opcode(alloc,opcode,lowered_reg_span);
 }
 
-OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,Function &func, GraphAlloc& alloc, Block& block, OpcodeNode* node)
+OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,[[maybe_unused]] Function &func, GraphAlloc& alloc, Block& block, OpcodeNode* node)
 {
-    UNUSED(func); 
-
     const auto& opcode = node->value;
 
     switch(opcode.group)
@@ -57,10 +55,8 @@ OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,Function &func, GraphAlloc&
     return node;
 }
 
-OpcodeNode* allocate_opcode_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc, Block& block, OpcodeNode* node, const Opcode& stack_clean)
+OpcodeNode* allocate_opcode_addr_pass(Interloper& itl,[[maybe_unused]] Function &func, GraphAlloc& alloc, Block& block, OpcodeNode* node, const Opcode& stack_clean)
 {
-    UNUSED(func); UNUSED(itl); UNUSED(alloc); UNUSED(stack_clean);
-
     const auto& opcode = node->value;
 
     switch(opcode.group)

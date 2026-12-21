@@ -3,6 +3,7 @@
 // TODO: we need to handle 16 byte alignment
 // if we need to call external functions or use sse
 
+
 struct StackAlloc
 {
     Array<ArrayAllocation> array_allocation;
@@ -12,10 +13,10 @@ struct StackAlloc
     u32 stack_offset = 0;
 
     // where does each section for alloc start?
-    u32 stack_alloc[4] = {0};
+    AllocationSection stack_alloc = {};
 
     // how much of each type of var is there at the moment?
-    u32 size_count[4] = {0};
+    AllocationSection size_count = {};
 
     // what is the total amount of space that this functions stack requires!
     u32 stack_size = 0;
@@ -54,12 +55,12 @@ struct RegisterFile
 
 struct GraphAlloc
 {
-    arch_target arch;
+    arch_target arch = arch_target::x86_64_t;
 
     // allocation info of locals for current function
     // NOTE: this is owned by the func and we dont have to free it
     RegTable local;
-    SymbolTable* table;
+    SymbolTable* table = nullptr;
 
     RegisterFile gpr;
     RegisterFile fpr;
@@ -74,7 +75,7 @@ struct GraphAlloc
     IrRegSpanStorage ir_reg_span_storage;
     IrRegSpan ir_reg = make_ir_reg_span(ir_reg_span_storage);
 
-    LoweredRegSpanStorage lowered_reg_span_storage;
+    LoweredRegSpanStorage lowered_reg_span_storage{};
     LoweredRegSpan lowered_reg = make_lowered_reg_span(lowered_reg_span_storage);
 };
 

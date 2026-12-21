@@ -1,34 +1,33 @@
-static constexpr store_type STORE_TYPE[] = {store_type::sb,store_type::sh,store_type::sw,store_type::sd};
-
-static constexpr load_type UNSIGNED_LOAD_TYPE[] = {load_type::lb,load_type::lh,load_type::lw,load_type::ld};
-static constexpr load_type SIGNED_LOAD_TYPE[] = {load_type::lsb,load_type::lsh,load_type::lsw,load_type::ld};
+static constexpr std::array STORE_TYPE = {store_type::sb,store_type::sh,store_type::sw,store_type::sd};
+static constexpr std::array UNSIGNED_LOAD_TYPE = {load_type::lb,load_type::lh,load_type::lw,load_type::ld};
+static constexpr std::array SIGNED_LOAD_TYPE = {load_type::lsb,load_type::lsh,load_type::lsw,load_type::ld};
 
 
 Addr make_addr(RegSlot base, u32 offset)
 {
-    return {base,spec_reg::null,1,offset};
+    return {.base=base,.index=RegSlot(spec_reg::null),.scale=1,.offset=offset};
 }
 
 // Do not use directly, unless rescaling manually afterwards
 Addr make_indexed_addr(RegSlot base, RegSlot index, u32 scale, u32 offset)
 {
-    return {base,index,scale,offset};
+    return {.base=base,.index=index,.scale=scale,.offset=offset};
 }
 
 AddrSlot make_pointer_addr(RegSlot base,u32 offset)
 {
-    return {make_addr(base,offset),false};
+    return {.addr=make_addr(base,offset),.struct_addr=false};
 }
 
 AddrSlot make_indexed_pointer_addr(RegSlot base,RegSlot index, u32 scale,u32 offset)
 {
-    return {make_indexed_addr(base,index,scale,offset),false};
+    return {.addr=make_indexed_addr(base,index,scale,offset),.struct_addr=false};
 }
 
 AddrSlot make_struct_addr(RegSlot base, u32 offset)
 {
     assert(base.kind != reg_kind::spec);
-    return {make_addr(base,offset),true};
+    return {.addr=make_addr(base,offset),.struct_addr=true};
 }
 
 
@@ -58,7 +57,7 @@ void mark_symbol_aliased(Interloper& itl, AstNode* expr)
         return;
     }
     
-    SymbolNode* sym_node = (SymbolNode*)expr;
+    auto* sym_node = reinterpret_cast<SymbolNode*>(expr);
     if(sym_node->type != sym_node_type::sym_slot)
     {
         return;
@@ -108,7 +107,7 @@ RegSlot collapse_struct_addr_oper(Interloper& itl, Function& func, const AddrSlo
 TypedReg collapse_typed_struct_res(Interloper& itl, Function& func, const TypedAddr& struct_slot)
 {
     const auto ptr = collapse_struct_addr_res(itl,func,struct_slot.addr_slot);
-    return TypedReg {ptr,struct_slot.type};
+    return TypedReg {.slot=ptr,.type=struct_slot.type};
 }
 
 
@@ -154,7 +153,7 @@ static void load_ptr_addr(Interloper &itl,Function& func,RegSlot dst,PointerAddr
 Opcode make_load_struct(RegSlot dst, RegSlot base, load_type type)
 {
     const auto addr = make_addr(base,0);
-    return Opcode(make_addr_op<LoadStruct>(dst,addr,type),opcode_state::ir);
+    return {make_addr_op<LoadStruct>(dst,addr,type),opcode_state::ir};
 }
 
 void load_struct(Interloper &itl,Function& func,RegSlot dst,StructAddr addr,u32 size, b32 is_signed, b32 is_float)
@@ -284,7 +283,7 @@ store_type determine_store_type_from_reg_flags(u32 size, u32 flags)
 Opcode make_store_struct(RegSlot src, RegSlot base, store_type type)
 {
     const auto addr = make_addr(base,0);
-    return Opcode(make_addr_op<StoreStruct>(src,addr,type),opcode_state::ir);
+    return {make_addr_op<StoreStruct>(src,addr,type),opcode_state::ir};
 }
 
 static void store_ptr_addr(Interloper &itl,Function& func,RegSlot src,PointerAddr pointer,u32 size, b32 is_float)
@@ -357,7 +356,7 @@ void do_addr_store(Interloper &itl,Function &func,const TypedReg& src,const Type
 
 void do_ptr_store(Interloper &itl,Function &func,const TypedReg& src,const TypedReg& ptr, u32 offset = 0)
 {
-    const TypedAddr addr = {make_pointer_addr(ptr.slot,offset),ptr.type};
+    const TypedAddr addr = {.addr_slot=make_pointer_addr(ptr.slot,offset),.type=ptr.type};
     do_addr_store(itl,func,src,addr);
 }
 
@@ -402,7 +401,7 @@ void compile_move(Interloper &itl, Function &func, const TypedReg& dst, const Ty
                     case spec_reg::rv_struct:
                     {
                         const auto addr = make_pointer_addr(func.sig.args_reg[0],0);
-                        const TypedAddr struct_addr = {addr,dst.type};
+                        const TypedAddr struct_addr = {.addr_slot=addr,.type=dst.type};
                         do_addr_store(itl,func,src,struct_addr);
                         break;
                     }

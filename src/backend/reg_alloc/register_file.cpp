@@ -57,8 +57,8 @@ void free_reg(LocalRegisterFile& regs,u32 reg)
 
 void add_reg(LocalRegisterFile& regs, x86_reg reg)
 {
-    free_reg(regs,u32(reg));
-    unlock_reg(regs,u32(reg));
+    free_reg(regs,static_cast<u32>(reg));
+    unlock_reg(regs,static_cast<u32>(reg));
 }
 
 void mark_used(RegisterFile& regs, u32 reg)
@@ -183,7 +183,7 @@ u32 alloc_reg(RegisterFile& file, LocalRegisterFile& local, u32 pref)
 LocalRegisterFile make_local_reg_file(RegisterFile& file)
 {
     // TODO: Deal with locks
-    LocalRegisterFile local = {file.free_set_full, 0x0};
+    LocalRegisterFile local = {.free_set=file.free_set_full, .locked_set=0x0};
 
     return local;
 }
@@ -192,7 +192,7 @@ lowered_reg_t reload_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlo
 {
     auto& ir_reg = reg_from_slot(alloc,slot);
     const auto opcode = make_load(reg,slot,alloc.stack_alloc.stack_offset);
-    log_reg(alloc,"reload %r to %s (size %d)\n",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+    logln_reg(alloc,"reload {} to {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
 
     insert_node(block.list,node,opcode,type);
 
@@ -203,7 +203,7 @@ lowered_reg_t reload_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlo
 
 void reserve_offset(GraphAlloc& alloc, Reg& ir_reg,u32 reg)
 {
-    log_reg(alloc,"reserve offset for %r in %s\n",ir_reg.reg_slot,reg_name(alloc.arch,reg));
+    logln_reg(alloc,"reserve offset for {} in {}",ir_reg.reg_slot,reg_name(alloc.arch,reg));
     stack_reserve_reg(alloc.stack_alloc,ir_reg);
 }
 
@@ -218,7 +218,7 @@ void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u3
 
     if(ir_reg.segment == reg_segment::constant)
     {
-        log_reg(alloc,"Constant %r deallocated from %s (size %d)\n",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+        logln_reg(alloc,"Constant {} deallocated from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
         free_reg(regs.local,reg);
         return;
     }
@@ -233,7 +233,7 @@ void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u3
         reserve_offset(alloc,ir_reg,reg);
     }
 
-    log_reg(alloc,"spill %r from %s (size %d)\n",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+    logln_reg(alloc,"spill {} from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
 
 
     const auto opcode = make_spill(reg,slot,alloc.stack_alloc.stack_offset);

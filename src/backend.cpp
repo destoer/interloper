@@ -59,8 +59,8 @@ Option<itl_error> func_graph_pass(Interloper& itl, Function& func)
 
     if(!test_bit_set_intersection(start_block.links,func.emitter.reach_func_exit))
     {
-        itl.ctx.expr = (AstNode*)func.root;
-        return compile_error(itl,itl_error::missing_return,"[COMPILE]: not all paths return in function %S",func.name);      
+        itl.ctx.expr = reinterpret_cast<AstNode*>(func.root);
+        return compile_error(itl,itl_error::missing_return,"[COMPILE]: not all paths return in function {}",func.name);      
     }
 
     return option::none;
@@ -75,13 +75,11 @@ TypedReg compile_expression_tmp(Interloper &itl,Function &func,AstNode *node)
 }
 
 
-TypedReg typed_reg_from_sym(Interloper& itl, Function& func, SymbolNode* sym_node)
+TypedReg typed_reg_from_sym([[maybe_unused]] Interloper& itl, [[maybe_unused]] Function& func, SymbolNode* sym_node)
 {
-    UNUSED(func); UNUSED(itl);
-
     if(sym_node->type == sym_node_type::sym_slot)
     {
-        return TypedReg{sym_node->slot.reg,sym_node->node.expr_type};
+        return TypedReg{.slot=sym_node->slot.reg,.type=sym_node->node.expr_type};
     }
 
     unimplemented("Func pointer sym");
@@ -113,7 +111,7 @@ TypedReg compile_oper(Interloper& itl,Function &func,AstNode *node)
         {
             const RegSlot dst_slot = new_float(func);
             movf_imm(itl,func,dst_slot,node->known_value.fpr);
-            return TypedReg {dst_slot,node->expr_type};
+            return TypedReg {.slot=dst_slot,.type=node->expr_type};
         }
 
         case known_value_type::none_t: break;
@@ -125,7 +123,7 @@ TypedReg compile_oper(Interloper& itl,Function &func,AstNode *node)
         // just want symbol name out without copying it
         case ast_type::symbol:
         {
-            return typed_reg_from_sym(itl,func,(SymbolNode*)node);
+            return typed_reg_from_sym(itl,func,reinterpret_cast<SymbolNode*>(node));
         }
 
         // compile an expr
@@ -138,18 +136,17 @@ TypedReg compile_oper(Interloper& itl,Function &func,AstNode *node)
 
 void compile_symbol(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_slot)
 {
-    SymbolNode* sym_node = (SymbolNode*)expr;
+    auto* sym_node = reinterpret_cast<SymbolNode*>(expr);
 
     const auto src = typed_reg_from_sym(itl,func,sym_node);
-    const TypedReg dst = {dst_slot,src.type};
+    const TypedReg dst = {.slot=dst_slot,.type=src.type};
 
     compile_move(itl,func,dst,src);
 }
 
-void compile_expr_unk(Interloper& itl, Function& func, AstNode* node, RegSlot dst_slot)
+void compile_expr_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode* node, [[maybe_unused]] RegSlot dst_slot)
 {
-    UNUSED(func); UNUSED(dst_slot);
-    (void)compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: invalid expression '%s'",AST_INFO[u32(node->type)].name);
+    compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: invalid expression '{}'",AST_INFO[static_cast<u32>(node->type)].name);
 }
 
 Type* compile_expression(Interloper &itl,Function &func,AstNode *node,RegSlot dst_slot)
@@ -159,7 +156,7 @@ Type* compile_expression(Interloper &itl,Function &func,AstNode *node,RegSlot ds
         crash_and_burn("nullptr in compile_expression");
     }
 
-    log(itl.itl_log,"(%s:%d) Compiling expression %s\n",itl.ctx.filename.buf,node->idx,AST_INFO[u32(node->type)].name);
+    log(itl.itl_log,"(%s:%d) Compiling expression %s\n",itl.ctx.filename.buf,node->idx,AST_INFO[static_cast<u32>(node->type)].name);
 
     itl.ctx.expr = node;
    
@@ -180,7 +177,7 @@ Type* compile_expression(Interloper &itl,Function &func,AstNode *node,RegSlot ds
         case known_value_type::none_t: break;
     }
 
-    const auto& ast_info = AST_INFO[u32(node->type)];
+    const auto& ast_info = AST_INFO[static_cast<u32>(node->type)];
     ast_info.compile_expr(itl,func,node,dst_slot);
     return node->expr_type;
 }
@@ -225,7 +222,7 @@ void compile_basic_decl(Interloper& itl, Function& func, const DeclNode* decl_no
 
 void compile_decl(Interloper &itl,Function &func,AstNode* stmt)
 {
-    DeclNode* decl_node = (DeclNode*)stmt;
+    auto* decl_node = reinterpret_cast<DeclNode*>(stmt);
 
     auto& sym = sym_from_slot(itl.symbol_table,decl_node->sym.slot.sym);
 
@@ -254,7 +251,7 @@ void compile_decl(Interloper &itl,Function &func,AstNode* stmt)
 
 void compile_auto_decl(Interloper &itl,Function &func, AstNode* stmt)
 {
-    AutoDeclNode* auto_decl = (AutoDeclNode*)stmt;
+    auto* auto_decl = reinterpret_cast<AutoDeclNode*>(stmt);
 
     auto& sym = sym_from_slot(itl.symbol_table,auto_decl->sym.slot.sym);
 
@@ -266,13 +263,13 @@ void compile_auto_decl(Interloper &itl,Function &func, AstNode* stmt)
 // TODO: Handle assigns of copied struct parameters
 void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
 {
-    AssignNode *assign = (AssignNode*)stmt;
+    auto *assign = reinterpret_cast<AssignNode*>(stmt);
 
     switch(assign->left->type)
     {
         case ast_type::symbol:
         {
-            SymbolNode* sym_node = (SymbolNode*)assign->left;
+            auto* sym_node = reinterpret_cast<SymbolNode*>(assign->left);
             const auto slot = sym_node->slot.reg;
             auto& reg = reg_from_slot(itl,func,slot);
 
@@ -291,7 +288,7 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
 
         case ast_type::deref:
         {
-            DerefNode* deref = (DerefNode*)assign->left;
+            auto* deref = reinterpret_cast<DerefNode*>(assign->left);
             const auto src = compile_oper(itl,func,assign->right);
             auto ptr = compile_oper(itl,func,deref->expr);
 
@@ -304,13 +301,13 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
         case ast_type::struct_access:
         {
             const auto src = compile_oper(itl,func,assign->right);
-            write_struct(itl,func,src,(StructAccessNode*)assign->left);
+            write_struct(itl,func,src,reinterpret_cast<StructAccessNode*>(assign->left));
             break;
         }
 
         case ast_type::index:
         {
-            const auto dst = index_arr(itl,func,(IndexNode*)assign->left);
+            const auto dst = index_arr(itl,func,reinterpret_cast<IndexNode*>(assign->left));
             const auto src = compile_oper(itl,func,assign->right);
 
             do_addr_store(itl,func,src,dst);
@@ -325,16 +322,15 @@ void compile_assign(Interloper& itl, Function& func, AstNode* stmt)
 
         default:
         {
-            (void)compile_panic(itl,itl_error::invalid_expr,"could not assign to expr: %s",AST_INFO[u32(assign->left->type)].name);
+            compile_panic(itl,itl_error::invalid_expr,"could not assign to expr: {}",AST_INFO[static_cast<u32>(assign->left->type)].name);
             break;
         }
     }
 }
 
-void compile_stmt_unk(Interloper& itl, Function& func, AstNode* node)
+void compile_stmt_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode* node)
 {
-    UNUSED(func);
-    (void)compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: Unknown statement: %s",AST_INFO[u32(node->type)].name);   
+    compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: Unknown statement: {}",AST_INFO[static_cast<u32>(node->type)].name);   
 }
 
 void compile_block(Interloper& itl, Function& func,AstBlock& block, bool in_loop = false)
@@ -352,7 +348,7 @@ void compile_block(Interloper& itl, Function& func,AstBlock& block, bool in_loop
     for(AstNode* stmt : block.statement)
     {
         itl.ctx.expr = stmt;
-        const auto& ast_info = AST_INFO[u32(stmt->type)];
+        const auto& ast_info = AST_INFO[static_cast<u32>(stmt->type)];
         ast_info.compile_stmt(itl,func,stmt);
     }
 
@@ -363,7 +359,7 @@ void compile_block(Interloper& itl, Function& func,AstBlock& block, bool in_loop
 
 void compile_block_stmt(Interloper& itl, Function& func, AstNode* stmt)
 {
-    BlockNode* nested_block = (BlockNode*)stmt;
+    auto* nested_block = reinterpret_cast<BlockNode*>(stmt);
     compile_block(itl,func,nested_block->block);
 }
 
@@ -427,7 +423,7 @@ void compile_globals(Interloper& itl)
 
     for(GlobalDeclNode* decl_node : itl.global_decl)
     {
-        compile_decl(itl,func,(AstNode*)decl_node->decl);
+        compile_decl(itl,func,reinterpret_cast<AstNode*>(decl_node->decl));
     }
 }
 

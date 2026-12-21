@@ -147,14 +147,14 @@ inline b32 spec_reg_is_gpr(spec_reg reg)
     return reg >= spec_reg::rv_gpr && reg <= spec_reg::r10;
 }
 
-static constexpr u32 SPECIAL_REG_SIZE = (u32(spec_reg::a2) - SPECIAL_REG_START) + 1;
+static constexpr u32 SPECIAL_REG_SIZE = (static_cast<u32>(spec_reg::a2) - SPECIAL_REG_START) + 1;
 static constexpr u32 SPECIAL_REG_END = (SPECIAL_REG_START + SPECIAL_REG_SIZE) - 1;
 
 
-static constexpr u32 SPECIAL_REG_ARG_START = u32(spec_reg::a1);
+static constexpr u32 SPECIAL_REG_ARG_START = static_cast<u32>(spec_reg::a1);
 
 
-static const String SPECIAL_REG_NAMES[] = 
+static constexpr std::array<const char*,SPECIAL_REG_SIZE> SPECIAL_REG_NAMES = 
 {
     "sp",
     "pc",
@@ -182,7 +182,6 @@ static const String SPECIAL_REG_NAMES[] =
     "a2",
 };
 
-static_assert((sizeof(SPECIAL_REG_NAMES) / sizeof(String)) == SPECIAL_REG_SIZE);
 
 b32 is_raw_special_reg(lowered_reg_t reg)
 {
@@ -194,9 +193,9 @@ struct RegSlot
 {
     RegSlot() = default;
 
-    RegSlot(LocalSlot local) : local(local), kind(reg_kind::local) {}
-    RegSlot(GlobalSlot global) : global(global), kind(reg_kind::global) {}
-    RegSlot(spec_reg spec) : spec(spec), kind(reg_kind::spec) {}
+    explicit RegSlot(LocalSlot local) : local(local), kind(reg_kind::local) {}
+    explicit RegSlot(GlobalSlot global) : global(global), kind(reg_kind::global) {}
+    explicit RegSlot(spec_reg spec) : spec(spec), kind(reg_kind::spec) {}
 
     union 
     {
@@ -229,9 +228,9 @@ static constexpr u32 MAX_OPCODE_REGS = 8;
 
 struct IrRegSpanStorage
 {
-    RegSlot src[MAX_OPCODE_REGS] = {};
-    RegSlot dst[MAX_OPCODE_REGS] = {};
-    RegSlot dst_src[MAX_OPCODE_REGS] = {};
+    std::array<RegSlot,MAX_OPCODE_REGS> src = {};
+    std::array<RegSlot,MAX_OPCODE_REGS> dst = {};
+    std::array<RegSlot,MAX_OPCODE_REGS> dst_src = {};
 };
 
 struct IrRegSpan
@@ -245,38 +244,36 @@ struct IrRegSpan
 
 struct ConstIrRegSpan
 {
-    ConstIrRegSpan(const IrRegSpan& span)
+    explicit ConstIrRegSpan(const IrRegSpan& span)
     {   
-        dst = span.dst;
-        src = span.src;
-        dst_src = span.dst_src;
+        dst = make_const_span(span.dst,0,span.dst.size);
+        src = make_const_span(span.src,0,span.src.size);
+        dst_src = make_const_span(span.dst_src,0,span.dst_src.size);
     }
 
     ConstIrRegSpan()
-    {
+    = default;
 
-    }
-
-    ConstSpan<RegSlot> dst;
-    ConstSpan<RegSlot> src;
-    ConstSpan<RegSlot> dst_src;
+    ConstSpan<RegSlot> dst{};
+    ConstSpan<RegSlot> src{};
+    ConstSpan<RegSlot> dst_src{};
 };
 
 IrRegSpan make_ir_reg_span(IrRegSpanStorage& storage)
 {
     IrRegSpan regs;
-    regs.dst = make_span(storage.dst,0,MAX_OPCODE_REGS);
-    regs.src = make_span(storage.src,0,MAX_OPCODE_REGS);
-    regs.dst_src = make_span(storage.dst_src,0,MAX_OPCODE_REGS);
+    regs.dst = make_span(storage.dst);
+    regs.src = make_span(storage.src);
+    regs.dst_src = make_span(storage.dst_src);
 
     return regs;
 }
 
 struct LoweredRegSpanStorage
 {
-    lowered_reg_t src[MAX_OPCODE_REGS] = {};
-    lowered_reg_t dst[MAX_OPCODE_REGS] = {};
-    lowered_reg_t dst_src[MAX_OPCODE_REGS] = {};
+    std::array<lowered_reg_t,MAX_OPCODE_REGS> src;
+    std::array<lowered_reg_t,MAX_OPCODE_REGS> dst;
+    std::array<lowered_reg_t,MAX_OPCODE_REGS> dst_src;
 };
 
 
@@ -290,51 +287,48 @@ struct LoweredRegSpan
 LoweredRegSpan make_lowered_reg_span(LoweredRegSpanStorage& storage)
 {
     LoweredRegSpan regs;
-    regs.dst = make_span(storage.dst,0,MAX_OPCODE_REGS);
-    regs.src = make_span(storage.src,0,MAX_OPCODE_REGS);
-    regs.dst_src = make_span(storage.dst_src,0,MAX_OPCODE_REGS);
+    regs.dst = make_span(storage.dst);
+    regs.src = make_span(storage.src);
+    regs.dst_src = make_span(storage.dst_src);
 
     return regs;
 }
 
 struct ConstLoweredRegSpan
 {
-    ConstLoweredRegSpan(const LoweredRegSpan& span)
+    explicit ConstLoweredRegSpan(const LoweredRegSpan& span)
     {   
-        dst = span.dst;
-        src = span.src;
-        dst_src = span.dst_src;
+        dst = ConstSpan(span.dst);
+        src = ConstSpan(span.src);
+        dst_src = ConstSpan(span.dst_src);
     }
 
-    ConstLoweredRegSpan()
-    {
+    ConstLoweredRegSpan() = default;
 
-    }
-
-    ConstSpan<lowered_reg_t> dst;
-    ConstSpan<lowered_reg_t> src;
-    ConstSpan<lowered_reg_t> dst_src;
+    ConstSpan<lowered_reg_t> dst{};
+    ConstSpan<lowered_reg_t> src{};
+    ConstSpan<lowered_reg_t> dst_src{};
 };
 
 
 
 struct Addr
 {
-    RegSlot base = spec_reg::null;
-    RegSlot index = spec_reg::null;
+    RegSlot base = RegSlot(spec_reg::null);
+    RegSlot index = RegSlot(spec_reg::null);
     u32 scale = 1;
     u32 offset = 0;
 };
 
 struct LoweredAddr
 {
-    lowered_reg_t base = u32(spec_reg::null);
-    lowered_reg_t index = u32(spec_reg::null);
+    lowered_reg_t base = static_cast<u32>(spec_reg::null);
+    lowered_reg_t index = static_cast<u32>(spec_reg::null);
     u32 scale = 1;
     u32 offset = 0;
 
     // Copy for struct addrs
-    RegSlot base_ir = spec_reg::null;
+    RegSlot base_ir = RegSlot(spec_reg::null);
 };
 
 // Subtyped for passing to emitters to ensure context is correct.
@@ -372,7 +366,7 @@ enum class cmp_sign_op
     ne, 
 };
 
-static constexpr cmp_sign_op CMP_SIGN_INVERSE[] =
+static constexpr std::array CMP_SIGN_INVERSE =
 {
     cmp_sign_op::uge, // ult
     cmp_sign_op::ugt, // ule
@@ -390,7 +384,7 @@ static constexpr cmp_sign_op CMP_SIGN_INVERSE[] =
 
 static constexpr u32 CMP_SIGN_OP_SIZE = 10;
 
-static const char* CMP_SIGN_NAMES[CMP_SIGN_OP_SIZE] = 
+static constexpr std::array<const char*,CMP_SIGN_OP_SIZE> CMP_SIGN_NAMES = 
 {
     "cmpult",
     "cmpule",
@@ -406,7 +400,7 @@ static const char* CMP_SIGN_NAMES[CMP_SIGN_OP_SIZE] =
     "cmpnez"
 };
 
-static const char* SET_FROM_GPR_NAMES[CMP_SIGN_OP_SIZE] = 
+static constexpr std::array<const char*,CMP_SIGN_OP_SIZE> SET_FROM_GPR_NAMES = 
 {
     "setult",
     "setule",
@@ -420,7 +414,7 @@ static const char* SET_FROM_GPR_NAMES[CMP_SIGN_OP_SIZE] =
     "setnez"
 };
 
-static const char* BRANCH_CMP_NAMES[CMP_SIGN_OP_SIZE] =
+static constexpr std::array<const char*,CMP_SIGN_OP_SIZE> BRANCH_CMP_NAMES =
 {
     "bult",
     "bule",
@@ -449,7 +443,7 @@ enum class comparison_op
 
 static constexpr u32 CMP_OP_SIZE = 6;
 
-static const char* CMP_NAMES[CMP_OP_SIZE] = 
+static constexpr std::array<const char*,CMP_OP_SIZE> CMP_NAMES = 
 {
     "<",
     "<=",
@@ -460,7 +454,7 @@ static const char* CMP_NAMES[CMP_OP_SIZE] =
     "!="
 };
 
-static const char* CMP_FPR_NAMES[CMP_OP_SIZE] = 
+static constexpr std::array<const char*,CMP_OP_SIZE> CMP_FPR_NAMES = 
 {
     "cmpflt",
     "cmpfle",
@@ -471,7 +465,7 @@ static const char* CMP_FPR_NAMES[CMP_OP_SIZE] =
     "cmpfne"
 };
 
-static const char* SET_FROM_FPR_NAMES[CMP_OP_SIZE] = 
+static constexpr std::array<const char*, CMP_OP_SIZE> SET_FROM_FPR_NAMES = 
 {
     "setflt",
     "setfle",
@@ -489,7 +483,7 @@ enum class boolean_logic_op
     or_t,
 };
 
-static const char* BOOLEAN_LOGIC_NAMES[] =
+static constexpr std::array BOOLEAN_LOGIC_NAMES =
 {
     "&&",
     "||"
@@ -503,7 +497,7 @@ enum class arith_unary_op
     logical_not_t,
 };
 
-static const char* ARITH_UNARY_NAMES[] =
+static constexpr std::array ARITH_UNARY_NAMES =
 {
     "+",
     "-",
@@ -536,13 +530,13 @@ inline shift_op shift_type_to_op(shift_type type, bool sign)
     assert(false);
 }
 
-static const char* SHIFT_NAMES[] = 
+static constexpr std::array SHIFT_NAMES = 
 {
     "<<",
     ">>"
 };
 
-static const char* SHIFT_OP_NAMES[] = 
+static constexpr std::array SHIFT_OP_NAMES = 
 {
     "lsr",
     "asr",
@@ -581,7 +575,7 @@ enum class arith_bin_op
     or_t,
 };
 
-static const char* ARITH_NAMES[] =
+static constexpr std::array ARITH_NAMES =
 {
     "add",
     "sub",
@@ -624,7 +618,7 @@ static constexpr u64 ARITH_FPR_COMMUTATIVE =
     false << 3;
 
 
-const char* FPR_ARITH_NAMES[] =
+static constexpr std::array FPR_ARITH_NAMES =
 {
     "addf",
     "subf",
@@ -636,31 +630,32 @@ const char* FPR_ARITH_NAMES[] =
 inline fpr_arith arith_bin_to_fpr(arith_bin_type type)
 {
     assert(type <= arith_bin_type::div_t);
-    return fpr_arith(u32(type));
+    return fpr_arith(static_cast<u32>(type));
 }
 
 struct ArithBinInfo
 {
     u32 flags = 0;
-    arith_bin_op signed_form;
-    arith_bin_op unsigned_form;
+    arith_bin_op signed_form = arith_bin_op::add_t;
+    arith_bin_op unsigned_form = arith_bin_op::add_t;
 };
 
 static constexpr u32 ARITH_BIN_TYPE_SIZE = 8;
 
+// NOLINTNEXTLINE
 static const ArithBinInfo ARITH_BIN_INFO[ARITH_BIN_TYPE_SIZE] = 
 {
-    {ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,arith_bin_op::add_t,arith_bin_op::add_t}, 
-    {ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT,arith_bin_op::sub_t,arith_bin_op::sub_t},
-    {ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,arith_bin_op::mul_t,arith_bin_op::mul_t},
-    {ARITH_BIN_FLAG_FLOAT_ENABLED,arith_bin_op::sdiv_t,arith_bin_op::udiv_t},
-    {0,arith_bin_op::smod_t,arith_bin_op::umod_t},
-    {ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,arith_bin_op::xor_t,arith_bin_op::xor_t},
-    {ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,arith_bin_op::and_t,arith_bin_op::and_t},
-    {ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_COMMUTATIVE,arith_bin_op::or_t,arith_bin_op::or_t}
+    {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::add_t,.unsigned_form=arith_bin_op::add_t}, 
+    {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT,.signed_form=arith_bin_op::sub_t,.unsigned_form=arith_bin_op::sub_t},
+    {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::mul_t,.unsigned_form=arith_bin_op::mul_t},
+    {.flags=ARITH_BIN_FLAG_FLOAT_ENABLED,.signed_form=arith_bin_op::sdiv_t,.unsigned_form=arith_bin_op::udiv_t},
+    {.flags=0,.signed_form=arith_bin_op::smod_t,.unsigned_form=arith_bin_op::umod_t},
+    {.flags=ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::xor_t,.unsigned_form=arith_bin_op::xor_t},
+    {.flags=ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_IMM_SUPPORT | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::and_t,.unsigned_form=arith_bin_op::and_t},
+    {.flags=ARITH_BIN_FLAG_BOOL_ENABLED | ARITH_BIN_COMMUTATIVE,.signed_form=arith_bin_op::or_t,.unsigned_form=arith_bin_op::or_t}
 };
 
-static const char* ARITH_BIN_NAMES[ARITH_BIN_TYPE_SIZE] =
+static const std::array<const char*,ARITH_BIN_TYPE_SIZE> ARITH_BIN_NAMES =
 {
     "+",
     "-",
@@ -674,7 +669,7 @@ static const char* ARITH_BIN_NAMES[ARITH_BIN_TYPE_SIZE] =
 
 inline arith_bin_op arith_type_to_op(arith_bin_type type, bool sign)
 {
-    const auto& arith_info = ARITH_BIN_INFO[u32(type)];
+    const auto& arith_info = ARITH_BIN_INFO[static_cast<u32>(type)];
     return sign? arith_info.signed_form : arith_info.unsigned_form;
 }
 
@@ -721,7 +716,7 @@ enum class op_group
     x86_fixed,
 };
 
-const char* OP_GROUP_NAMES[] =
+static constexpr std::array OP_GROUP_NAMES =
 {
     "implicit",
     "branch_label",
@@ -809,7 +804,7 @@ struct DirectiveOperand
         f64 decimal;
         u64 imm;
         u64 reg_set;
-        RegSlot ir_reg = spec_reg::null;
+        RegSlot ir_reg = RegSlot(spec_reg::null);
         LabelSlot label;
         PoolSlot pool;
         lowered_reg_t reg;
@@ -843,7 +838,7 @@ enum class directive_type
     spill_func_bounds
 };
 
-static const char* DIRECTIVE_NAMES[] = 
+static constexpr std::array DIRECTIVE_NAMES = 
 {
     "push_arg",
     "push_float_arg",
@@ -870,8 +865,8 @@ static const char* DIRECTIVE_NAMES[] =
 
 struct Directive
 {
-    directive_type type;
-    DirectiveOperand operand[3];
+    directive_type type{};
+    std::array<DirectiveOperand,MAX_OPCODE_REGS> operand;
     u32 size = 0;
 };
 
@@ -883,7 +878,7 @@ enum class implicit_type
     leave
 };
 
-static const char* IMPLICIT_NAMES[] = 
+static constexpr std::array IMPLICIT_NAMES = 
 {
     "syscall",
     "ret",
@@ -904,7 +899,7 @@ enum class branch_type
     branch,
 };
 
-static const char* BRANCH_NAMES[] = 
+static constexpr std::array BRANCH_NAMES = 
 {
     "call",
     "b",
@@ -950,7 +945,7 @@ enum class branch_cond_type
     nez,
 };
 
-static const char* BRANCH_COND_NAMES[] =
+static constexpr std::array BRANCH_COND_NAMES =
 {
     "beqz",
     "bnez"
@@ -979,7 +974,7 @@ struct MovFprImm
 template<typename op_type,const bool IS_LOAD, const bool IS_STRUCT, op_group group>
 struct AddrOpcode
 {
-    op_type type;
+    op_type type = {};
 
     union
     {
@@ -987,7 +982,7 @@ struct AddrOpcode
         LoweredAddr addr;
     };
 
-    IrRegister v1;    
+    IrRegister v1 = {};    
 };
 
 enum class load_type
@@ -1004,7 +999,7 @@ enum class load_type
     lf,
 };
 
-const char* LOAD_NAMES[] =
+static constexpr std::array LOAD_NAMES =
 {
     "lb",
     "lh",
@@ -1018,7 +1013,7 @@ const char* LOAD_NAMES[] =
     "lf",
 };
 
-const char* LOAD_STRUCT_NAMES[] =
+static constexpr std::array LOAD_STRUCT_NAMES =
 {
     "load_struct_u8",
     "load_struct_u16",
@@ -1042,7 +1037,7 @@ enum class store_type
     sf,
 };
 
-const char* STORE_NAMES[] = 
+const std::array STORE_NAMES = 
 {
     "sb",
     "sh",
@@ -1053,7 +1048,7 @@ const char* STORE_NAMES[] =
 };
 
 
-const char* STORE_STRUCT_NAMES[] =
+const std::array STORE_STRUCT_NAMES =
 {
     "store_struct_u8",
     "store_struct_u16",
@@ -1064,12 +1059,12 @@ const char* STORE_STRUCT_NAMES[] =
 };
 
 
-static const char* LEA_NAME[] =
+static constexpr std::array LEA_NAME =
 {
     "lea"
 };
 
-static const char* ADDROF_NAME[] =
+static constexpr std::array ADDROF_NAME = 
 {
     "addrof"
 };
@@ -1093,10 +1088,10 @@ using AddrOf = AddrOpcode<take_addr_type,true,true,op_group::addrof>;
 template<typename op_type, op_group group>
 struct ImmThree
 {
-    op_type type;
+    op_type type{};
 
-    IrRegister dst;
-    IrRegister src;
+    IrRegister dst{};
+    IrRegister src{};
 
     u64 imm = 0;
 };
@@ -1105,8 +1100,8 @@ struct ImmThree
 template<typename op_type, op_group group>
 struct ImmTwoDst
 {
-    op_type type;
-    IrRegister dst;
+    op_type type{};
+    IrRegister dst{};
 
     u64 imm = 0;
 };
@@ -1116,15 +1111,15 @@ enum class imm_two_src
     cmp_flags_imm
 };
 
-static const char* IMM_TWO_SRC_NAMES[] =
+static constexpr std::array IMM_TWO_SRC_NAMES =
 {
     "cmp_flags_imm",
 };
 
 struct ImmTwoSrc
 {
-    imm_two_src type;
-    IrRegister src;
+    imm_two_src type{};
+    IrRegister src{};
 
     u64 imm = 0;
 };
@@ -1160,7 +1155,7 @@ enum class x86_fixed_type
 	smod,
 };
 
-const char* X86_FIXED_NAMES[] = 
+static constexpr std::array X86_FIXED_NAMES = 
 {
 	"lsl_x86",
 	"asr_x86",
@@ -1178,7 +1173,7 @@ enum class reg_two_src
     test
 };
 
-static const char* REG_TWO_SRC_NAMES[] = 
+static constexpr std::array REG_TWO_SRC_NAMES = 
 {
     "cmp_flags",
     "cmp_flags_float",
@@ -1223,7 +1218,7 @@ enum class unary_reg2_op
     cvt_fi
 };
 
-static const char* UNARY_REG_TWO_NAMES[] =
+static constexpr std::array UNARY_REG_TWO_NAMES = 
 {
     "mov",
     "movf",
@@ -1237,7 +1232,7 @@ enum class unary_reg1_op
     bitwise_not,
 };
 
-static const char* UNARY_REG_ONE_NAMES[] = 
+static constexpr std::array UNARY_REG_ONE_NAMES =
 {
     "not",
 };
@@ -1249,7 +1244,7 @@ enum class sign_extend_op
     sxw
 };
 
-const char* SIGN_EXTEND_NAMES[] =
+static constexpr std::array SIGN_EXTEND_NAMES = 
 {
     "sxb",
     "sxh",
@@ -1259,17 +1254,17 @@ const char* SIGN_EXTEND_NAMES[] =
 template<typename op_type,op_group group>
 struct UnaryReg2
 {
-    op_type type;
-    IrRegister dst;
-    IrRegister src;
+    op_type type{};
+    IrRegister dst{};
+    IrRegister src{};
 };
 
 
 template<typename op_type, op_group group>
 struct UnaryReg1
 {
-    op_type type;
-    IrRegister dst;
+    op_type type{};
+    IrRegister dst{};
 };
 
 enum class reg1_src_type
@@ -1277,7 +1272,7 @@ enum class reg1_src_type
     push
 };
 
-const char* REG_ONE_SRC_NAMES[] = 
+static constexpr std::array REG_ONE_SRC_NAMES = 
 {
     "push",
 };
@@ -1293,7 +1288,7 @@ enum class reg1_dst_type
     pop
 };
 
-const char* REG_ONE_DST_NAMES[] =
+static constexpr std::array REG_ONE_DST_NAMES = 
 {
     "pop"
 };
@@ -1322,7 +1317,7 @@ struct Opcode
 {
     op_group group = op_group::directive;
 
-    Opcode(const Directive& value,opcode_state state) : group(op_group::directive), directive(value), state(state) {}
+    Opcode(const Directive& value,opcode_state state) : directive(value), state(state) {}
     Opcode(const BranchLabel& value,opcode_state state) : group(op_group::branch_label), branch_label(value), state(state) {}
     Opcode(const BranchCond& value,opcode_state state) : group(op_group::branch_cond), branch_cond(value), state(state) {}
     Opcode(const BranchCmp& value, opcode_state state) : group(op_group::branch_cmp), branch_cmp(value), state(state) {}
@@ -1362,7 +1357,7 @@ struct Opcode
     Opcode(const SetFromFlagGpr& value,opcode_state state) : group(op_group::set_from_flag_gpr), set_from_flag_gpr(value), state(state) {}
     Opcode(const X86Fixed& value,opcode_state state) : group(op_group::x86_fixed), x86_fixed(value), state(state) {}
 
-    Opcode() {}
+    Opcode() = default;
 
     union
     {

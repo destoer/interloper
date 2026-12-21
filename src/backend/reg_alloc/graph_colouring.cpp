@@ -86,7 +86,7 @@ ConstLoweredRegSpan graph_allocate_registers(GraphAlloc& alloc,Block& block,Opco
     graph_allocate_reg_span(alloc,block,node,ir_reg.dst_src,reg_arg_kind::dst_src,alloc.lowered_reg.dst_src);
     graph_allocate_reg_span(alloc,block,node,ir_reg.dst,reg_arg_kind::dst,alloc.lowered_reg.dst);
 
-    return alloc.lowered_reg;
+    return ConstLoweredRegSpan(alloc.lowered_reg);
 }
 
 
@@ -106,7 +106,7 @@ struct VariableGraphNode
     lowered_reg_t colour = REG_FREE;
     LocalRegSet adjacent_set;
     Array<LocalSlot> adjacent_list; 
-    LocalSlot slot;
+    LocalSlot slot{};
 };
 
 struct VariableGraph
@@ -246,7 +246,7 @@ void simplify_prune_nodes(VariableGraph& graph, GraphAlloc& alloc)
                 continue;
             }
 
-            auto& file = get_register_file(alloc,node.slot);
+            auto& file = get_register_file(alloc,RegSlot(node.slot));
 
             // Add to list of nodes that are ignored if it has a degree less than max
             // this means that when we re add it, we should have a colour spare.
@@ -321,7 +321,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
         // If we cant colour the node mark it as one we need to spill.
         if(node.colour == FFS_EMPTY)
         {
-            log_reg(alloc,"%r is being spilled\n",RegSlot(node.slot));
+            logln_reg(alloc,"{} is being spilled",node.slot);
             node.colour = REG_FREE;
 
             add(graph.to_spill_set,slot);
@@ -330,7 +330,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
 
         else
         {
-            log_reg(alloc,"%r allocated to %s\n",RegSlot(node.slot),reg_name(alloc.arch,node.colour));
+            logln_reg(alloc,"{} allocated to {}\n",node.slot,reg_name(alloc.arch,node.colour));
         }
     }
 
@@ -393,7 +393,7 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
         {
             auto& reg = reg_from_local(alloc.local,node.slot);
             // TODO: For now we are always allocating for the entire range.
-            RegAllocation alloc = {node.colour,0x0,0xffff'ffff};
+            RegAllocation alloc = {.reg=node.colour,.start=0x0,.end=U32_MAX};
             push_var(reg.global_alloc,alloc);
         }
     }

@@ -12,7 +12,7 @@ void add_defer(Interloper& itl, DeferNode* defer)
 
 Option<itl_error> type_check_defer(Interloper& itl, Function& func, AstNode* stmt)
 {
-    DeferNode* defer = (DeferNode*)stmt;
+    auto* defer = reinterpret_cast<DeferNode*>(stmt);
     add_defer(itl,defer);
 
     return type_check_stmt(itl,func,defer->stmt);

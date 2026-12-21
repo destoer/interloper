@@ -117,7 +117,7 @@ bool match_builtin_type(Parser& parser)
 builtin_type builtin_type_from_tok(const Token& tok)
 {
     // compute builtin type idx 
-    return builtin_type(s32(tok.type) - s32(token_type::u8));
+    return builtin_type(static_cast<s32>(tok.type) - static_cast<s32>(token_type::u8));
 }
 
 
@@ -157,7 +157,7 @@ Result<ConstSpan<Token>,parse_error> scan_colon_stmt(Parser& parser, const Strin
     return parser_error(parser,parse_error::malformed_stmt,start_span[0],"%s %s is not terminated by a ;",type.buf, name.buf);     
 }
 
-Result<ConstSpan<Token>,parse_error> scan_brace_stmt(Parser& parser, const String& type, const String& name, const ConstSpan<Token>& start_span)
+Result<ConstSpan<Token>,parse_error> scan_brace_stmt(Parser& parser, const String& type, const String& name, ConstSpan<Token> start_span)
 {
     s32 brace_depth = 0;
     const auto& start = start_span[0];
@@ -238,7 +238,7 @@ ParserResult parse_ret(Parser& parser, const Token& t)
         {
             return *term_err;
         }
-        return (AstNode*)ast_ret(parser,t);
+        return reinterpret_cast<AstNode*>(ast_ret(parser,t));
     }
 
     RetNode* ret_node = ast_ret(parser,t);
@@ -259,13 +259,13 @@ ParserResult parse_ret(Parser& parser, const Token& t)
     // Detect struct return
     if(count(ret_node->expr) == 1 && ret_node->expr[0]->type == ast_type::struct_initializer)
     {
-        auto initializer = (StructInitializerNode*)ret_node->expr[0];
+        auto initializer = reinterpret_cast<StructInitializerNode*>(ret_node->expr[0]);
         initializer->is_return = true;
-        return (AstNode*)initializer;
+        return reinterpret_cast<AstNode*>(initializer);
     }
 
 
-    return (AstNode*)ret_node;
+    return reinterpret_cast<AstNode*>(ret_node);
     
 }
 
@@ -424,7 +424,7 @@ ParserResult statement(Parser &parser)
                 return *block_err;
             }
 
-            return (AstNode*)block_node;
+            return reinterpret_cast<AstNode*>(block_node);
         }
 
         // assume one cond for now
@@ -468,7 +468,7 @@ ParserResult statement(Parser &parser)
 
         default:
         {
-            return parser_error(parser,parse_error::unexpected_token,t,"statement: unexpected token '%s' : %d",tok_name(t.type),u32(t.type));
+            return parser_error(parser,parse_error::unexpected_token,t,"statement: unexpected token '%s' : %d",tok_name(t.type),static_cast<u32>(t.type));
         }
     }
 
@@ -891,9 +891,9 @@ Option<parse_error> parse_top_level_token(Interloper& itl, Parser& parser, FileQ
                 return decl_res.error();
             }
 
-            DeclNode* decl = (DeclNode*)decl_res.value();
+            auto* decl = reinterpret_cast<DeclNode*>(decl_res.value());
 
-            GlobalDeclNode* const_decl = (GlobalDeclNode*)ast_global_decl(parser,decl,parser.ctx.cur_file,parser.ctx.cur_namespace,t);
+            auto* const_decl = ast_global_decl(parser,decl,parser.ctx.cur_file,parser.ctx.cur_namespace,t);
 
             push_var(itl.constant_decl,const_decl);
             break; 
@@ -908,9 +908,9 @@ Option<parse_error> parse_top_level_token(Interloper& itl, Parser& parser, FileQ
                 return decl_res.error();
             }
 
-            DeclNode* decl = (DeclNode*)decl_res.value();
+            auto* decl = reinterpret_cast<DeclNode*>(*decl_res);
 
-            GlobalDeclNode* global_decl = (GlobalDeclNode*)ast_global_decl(parser,decl,parser.ctx.cur_file,parser.ctx.cur_namespace,t);
+            auto* global_decl = ast_global_decl(parser,decl,parser.ctx.cur_file,parser.ctx.cur_namespace,t);
 
             push_var(itl.global_decl,global_decl);
             break; 
@@ -944,7 +944,7 @@ Option<parse_error> parse_top_level_token(Interloper& itl, Parser& parser, FileQ
 
             else
             {
-                return parser_error(parser,parse_error::unexpected_token,t,"unexpected top level token '%s' : (%d)",tok_name(t.type),u32(t.type));
+                return parser_error(parser,parse_error::unexpected_token,t,"unexpected top level token '%s' : (%d)",tok_name(t.type),static_cast<u32>(t.type));
             }
 
             break;
@@ -984,14 +984,14 @@ Option<parse_error> parse_file(Interloper& itl,const String& file, const String&
     const u32 cur = count(itl.file_tokens);
     resize_end(itl.file_tokens,1);
 
-    const s32 lines = tokenize(file,filename,&parser.alloc->string_allocator,itl.file_tokens[cur]);
-    if(lines < 0)
+    const auto lines_opt = tokenize(file,filename,&parser.alloc->string_allocator,itl.file_tokens[cur]);
+    if(!lines_opt)
     {
         itl.first_error_code = itl_error::lexer_error;
         return parse_error::lexer_error;
     }
     
-    itl.lines += lines;
+    itl.lines += lines_opt.value();
 
     // Give it a complete file span
     parser.ctx.tokens = make_const_span(itl.file_tokens[cur],0 , count(itl.file_tokens[cur]));
@@ -1052,7 +1052,7 @@ Option<parse_error> parse_type_def(Parser& parser, TypeDef* type_def)
                 return parse_res.error();
             }
 
-            type_def->decl.root = (AstNode*)parse_res.value();
+            type_def->decl.root = parse_res.value();
             break;
         }
         
@@ -1069,7 +1069,7 @@ Option<parse_error> parse_type_def(Parser& parser, TypeDef* type_def)
                 return parse_res.error();
             }
 
-            type_def->decl.root = (AstNode*)parse_res.value();
+            type_def->decl.root = parse_res.value();
             break;
         }
     }
@@ -1079,32 +1079,7 @@ Option<parse_error> parse_type_def(Parser& parser, TypeDef* type_def)
 
 Option<parse_error> parse(Interloper& itl, const String& initial_filename)
 {
-    const char *itl_path = nullptr;
-
-    if(file_exists("interloper"))
-    {
-        char buffer[256];
-        if(!getcwd(buffer,sizeof(buffer)))
-        {
-            fprintf(stderr,"Could not find install dir env var INTERLOPER_INSTALL_DIR\n");
-            return parse_error::itl_error;
-        }
-
-        auto alloc_path = copy_string(itl.string_allocator,buffer);
-        itl_path = alloc_path.buf;
-    }
-
-    else
-    {
-        itl_path = getenv("INTERLOPER_INSTALL_DIR");
-
-        if(!itl_path)
-        {
-            fprintf(stderr,"Could not find install dir env var INTERLOPER_INSTALL_DIR\n");
-            return parse_error::itl_error;
-        }
-    }
-
+    const char *itl_path = find_itl_install_dir();
     itl.stl_path = cat_string(itl.string_allocator,itl_path,"/stl/");
 
     FileQueue queue;
@@ -1178,9 +1153,9 @@ Option<parse_error> parse(Interloper& itl, const String& initial_filename)
 }
 
 
-void print_depth(int depth)
+void print_depth(u32 depth)
 {
-    for(int i = 0; i < depth; i++)
+    for(u32 i = 0; i < depth; i++)
     { 
         printf(" -");
     }
@@ -1190,18 +1165,18 @@ void print_depth(int depth)
 void print_internal(Interloper& itl, const AstNode *root, int depth);
 
 template<typename T>
-void print_bin_oper(Interloper& itl, const ExprBinOperNode<T>* bin,const char* NAMES[], int depth)
+void print_bin_oper(Interloper& itl, const ExprBinOperNode<T>* bin,std::span<const char* const> NAMES, int depth)
 {
-    print_itl(itl,"%s %t",NAMES[u32(bin->oper)],bin->node.expr_type);
+    println_itl(itl,"{} {}",NAMES[u32(bin->oper)],bin->node.expr_type);
 
     print_internal(itl,bin->left,depth + 1);
     print_internal(itl,bin->right,depth + 1);
 }
 
 template<ast_type type>
-void print_unary(Interloper& itl, UnaryNode<type>* unary, const char* name, int depth)
+void print_unary(Interloper& itl, const UnaryNode<type>* unary, const char* name, int depth)
 {
-    print_itl(itl,"%s %t",name,unary->node.expr_type);
+    println_itl(itl,"{} {}",name,unary->node.expr_type);
     print_internal(itl,unary->expr,depth + 1);
 }
 
@@ -1221,129 +1196,6 @@ void print_if_stmt(Interloper& itl,const IfStmt& stmt, const char* name, int dep
     print_block(itl,stmt.block, depth + 2);
 }
 
-
-void vprint_itl(Interloper& itl, const String fmt, va_list args)
-{
-    // %S  String
-    // %s  string
-    // %x  hex
-    // %l  long hex 
-    // %d  int print
-    // %D  depth print
-    // %t  Type
-    // %n  Namespace
-    // %f  float
-
-    for(size_t i = 0; i < fmt.size; i++)
-    {
-        const char token = fmt[i];
-
-        if(token != '%')
-        {
-            putchar(token);
-            continue;
-        }
-
-        assert(i != fmt.size);
-
-        const char specifier = fmt[++i];
-        switch(specifier)
-        {
-            case 's':
-            {
-                const char* str = va_arg(args,char*);
-                printf("%s",str);
-                break;
-            }
-
-            case 'S':
-            {
-                const String str = va_arg(args,String);
-                printf("%s",str.buf);
-
-                break;
-            }
-
-            case 'x':
-            {
-                const u32 value = va_arg(args,u32);
-                printf("0x%x",value);
-                break;
-            }
-
-            case 'X':
-            {
-                const u64 value = va_arg(args,u64);
-                printf("0x%lx",value);
-                break;
-            }
-
-            case 'd':
-            {
-                const u32 value = va_arg(args,u32);
-                printf("%d",value);
-                break;
-            }
-
-            case 'l':
-            {
-                const u64 value = va_arg(args,u64);
-                printf("%ld",value);
-                break;
-            }
-
-            case 'D':
-            {
-                const u32 depth = va_arg(args,u32);
-                print_depth(depth);
-                break;
-            }
-
-
-            case 't':
-            {
-                const Type* type = va_arg(args,Type*);
-                if(type)
-                {
-                    printf("(%s)",type_name(itl,type).buf);
-                }
-                break;
-            }
-
-            case 'n':
-            {
-                const NameSpace* name_space = va_arg(args,NameSpace*);
-                if(name_space)
-                {
-                    printf("%s::",name_space->full_name.buf);
-                }
-
-                break;
-            }
-
-            case 'f':
-            {
-                const f64 value = va_arg(args,f64);
-                printf("%f",value);
-                break;
-            }
-
-            default: assert(false);
-        }
-    }
-}
-
-void print_itl(Interloper& itl, const String fmt, ...)
-{
-    va_list args;
-    va_start(args,fmt);
-
-    vprint_itl(itl,fmt,args);
-
-    putchar('\n');
-
-    va_end(args);
-}
 
 String named_symbol_name(Interloper& itl, const AstNode* node, const NamedSymbol& named_sym)
 {
@@ -1382,9 +1234,9 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
     {
         case ast_type::assign:
         {
-            printf("%s\n",AST_INFO[u32(root->type)].name);
+            printf("%s\n",AST_INFO[static_cast<u32>(root->type)].name);
 
-            auto equal = (AssignNode*)root;
+            auto equal = reinterpret_cast<const AssignNode*>(root);
             print_internal(itl,equal->left,depth + 1);
             print_internal(itl,equal->right,depth + 1);
             break;
@@ -1392,32 +1244,32 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::arith_bin:
         {
-            print_bin_oper(itl,(ArithBinNode*)root,ARITH_BIN_NAMES,depth);
+            print_bin_oper(itl,reinterpret_cast<const ArithBinNode*>(root),ARITH_BIN_NAMES,depth);
             break;
         }
 
         case ast_type::shift:
         {
-            print_bin_oper(itl,(ShiftNode*)root,SHIFT_NAMES,depth);
+            print_bin_oper(itl,reinterpret_cast<const ShiftNode*>(root),SHIFT_NAMES,depth);
             break;    
         }
 
 
         case ast_type::comparison:
         {
-            print_bin_oper(itl,(CmpNode*)root,CMP_NAMES,depth);
+            print_bin_oper(itl,reinterpret_cast<const CmpNode*>(root),CMP_NAMES,depth);
             break;
         }
 
         case ast_type::boolean_logic:
         {
-            print_bin_oper(itl,(BooleanLogicNode*)root,BOOLEAN_LOGIC_NAMES,depth);
+            print_bin_oper(itl,reinterpret_cast<const BooleanLogicNode*>(root),BOOLEAN_LOGIC_NAMES,depth);
             break;
         }
 
         case ast_type::symbol:
         {
-            SymbolNode* sym_node = (SymbolNode*)root;
+            auto* sym_node = reinterpret_cast<const SymbolNode*>(root);
             String name = "";
             switch(sym_node->type)
             {
@@ -1442,47 +1294,47 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
                 }
             }
 
-            print_itl(itl,"Symbol: %n%S %t",sym_node->name_space,name,sym_node->node.expr_type);
+            println_itl(itl,"Symbol: {}{} {}",sym_node->name_space,name,sym_node->node.expr_type);
             break;
         }
 
         case ast_type::generic_var:
         {
-            GenericVarNode* generic_var = (GenericVarNode*)root;
-            print_itl(itl,"Generic var: %S",generic_var->name);
+            auto* generic_var = reinterpret_cast<const GenericVarNode*>(root);
+            println_itl(itl,"Generic var: {}",generic_var->name);
             break;
         }
 
         case ast_type::enum_member:
         {
-            EnumMemberNode* member_node = (EnumMemberNode*)root;
-            print_itl(itl,"Enum member: %n%S:%S %t",member_node->name_space,member_node->name,member_node->member,member_node->node.expr_type);
+            auto* member_node = reinterpret_cast<const EnumMemberNode*>(root);
+            println_itl(itl,"Enum member: {}{}:{} {}",member_node->name_space,member_node->name,member_node->member,member_node->node.expr_type);
             break;
         }
 
         case ast_type::arith_unary:
         {
-            ArithUnaryNode* unary = (ArithUnaryNode*)root;
+            auto* unary = reinterpret_cast<const ArithUnaryNode*>(root);
 
-            print_itl(itl,"%s %t",ARITH_UNARY_NAMES[u32(unary->oper)],unary->node.expr_type);
+            println_itl(itl,"{} {}",ARITH_UNARY_NAMES[static_cast<u32>(unary->oper)],unary->node.expr_type);
             print_internal(itl,unary->expr,depth + 1);
             break;
         }
 
         case ast_type::type_operator:
         {
-            TypeOperatorNode* type = (TypeOperatorNode*)root;
+            auto* type = reinterpret_cast<const TypeOperatorNode*>(root);
 
-            printf("Type operator %s\n",TYPE_OPER_NAMES[u32(type->oper)]);
-            print_internal(itl,(AstNode*)type->type,depth + 1);
+            printf("Type operator %s\n",TYPE_OPER_NAMES[static_cast<u32>(type->oper)]);
+            print_internal(itl,reinterpret_cast<AstNode*>(type->type),depth + 1);
             break;
         }
 
         case ast_type::cast:
         {
-            CastNode* cast = (CastNode*)root;
+            auto* cast = reinterpret_cast<const CastNode*>(root);
             printf("Cast\n");
-            print_internal(itl,(AstNode*)cast->type, depth + 1);
+            print_internal(itl,reinterpret_cast<const AstNode*>(cast->type), depth + 1);
             print_internal(itl,cast->expr, depth + 1);
 
             break;
@@ -1490,22 +1342,22 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::builtin_access:
         {
-            BuiltinAccessNode* access = (BuiltinAccessNode*)root;
+            auto* access = reinterpret_cast<const BuiltinAccessNode*>(root);
             printf("Builtin access %s.%s\n",builtin_type_name(access->type),access->field.buf);
             break;
         }
 
         case ast_type::user_type_info:
         {
-            UserTypeInfoNode* type_info = (UserTypeInfoNode*)root;
-            print_itl(itl,"User type info %n%S.%S",type_info->name_space,type_info->type_name,type_info->member_name);
+            auto* type_info = reinterpret_cast<const UserTypeInfoNode*>(root);
+            println_itl(itl,"User type info {}{}.{}",type_info->name_space,type_info->type_name,type_info->member_name);
             break;
         }
 
 
         case ast_type::designated_initializer_list:
         {
-            DesignatedListNode* list = (DesignatedListNode*)root;
+            auto* list = reinterpret_cast<const DesignatedListNode*>(root);
 
             for(const auto& initializer: list->initializer)
             {
@@ -1518,8 +1370,8 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::struct_initializer:
         {
-            StructInitializerNode* initializer = (StructInitializerNode*)root;
-            print_itl(itl,"Struct initializer %s %n%S",initializer->is_return? "return" : "",
+            auto* initializer = reinterpret_cast<const StructInitializerNode*>(root);
+            println_itl(itl,"Struct initializer {} {}{}",initializer->is_return? "return" : "",
                 initializer->type_info.name_space,initializer->type_info.name);
             print_internal(itl,initializer->initializer, depth + 1);
             break;
@@ -1527,7 +1379,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::defer:
         {
-            DeferNode* defer = (DeferNode*)root;
+            auto* defer = reinterpret_cast<const DeferNode*>(root);
             puts("Defer ");
             print_internal(itl,defer->stmt, depth + 1);
 
@@ -1536,13 +1388,13 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::sizeof_t:
         {
-            print_unary(itl,(SizeOfNode*)root,"sizeof",depth);
+            print_unary(itl,reinterpret_cast<const SizeOfNode*>(root),"sizeof",depth);
             break;
         }
 
         case ast_type::cast_ref:
         {
-            print_unary(itl,(CastRefNode*)root,"cast_ref",depth);
+            print_unary(itl,reinterpret_cast<const CastRefNode*>(root),"cast_ref",depth);
             break;
         }
 
@@ -1560,14 +1412,14 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::value:
         {
-            ValueNode* value = (ValueNode*)root;
-            print_itl(itl,"Value %X (%s) %t",value->value, builtin_type_name(value->type),value->node.expr_type);
+            auto* value = reinterpret_cast<const ValueNode*>(root);
+            println_itl(itl,"Value {} ({}) {}",value->value, builtin_type_name(value->type),value->node.expr_type);
             break;
         }
 
         case ast_type::float_t:
         {
-            FloatNode* float_node = (FloatNode*)root;
+            auto* float_node = reinterpret_cast<const FloatNode*>(root);
             printf("Float %f\n",float_node->value);
             break;
         }
@@ -1580,26 +1432,26 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::deref:
         {
-            print_unary(itl,(DerefNode*)root,"deref",depth);
+            print_unary(itl,reinterpret_cast<const DerefNode*>(root),"deref",depth);
             break;
         }
 
         case ast_type::addrof:
         {
-            print_unary(itl,(AddrOfNode*)root,"addrof",depth);
+            print_unary(itl,reinterpret_cast<const AddrOfNode*>(root),"addrof",depth);
             break;
         }
 
         case ast_type::string:
         {
-            StringNode* string = (StringNode*)root;
+            auto* string = reinterpret_cast<const StringNode*>(root);
             printf("String literal %s\n",string->string.buf);
             break;
         }
 
         case ast_type::initializer_list:
         {
-            InitializerListNode* list = (InitializerListNode*)root;
+            auto* list = reinterpret_cast<const InitializerListNode*>(root);
 
             printf("Initializer list\n");
             for(AstNode* init : list->list)
@@ -1612,7 +1464,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::block:
         {
-            BlockNode* block = (BlockNode*)root;
+            auto* block = reinterpret_cast<const BlockNode*>(root);
             printf("Block\n");
             print_block(itl,&block->block, depth);
             break;
@@ -1620,14 +1472,14 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::type:
         {
-            TypeNode* type = (TypeNode*)root;
+            auto* type = reinterpret_cast<const TypeNode*>(root);
 
             const b32 is_const = type->flags & TYPE_CONST_FLAG;
-            print_itl(itl,"%ntype %s %S %t",type->name_space,is_const? "const" : "",type->name,type->node.expr_type);
+            println_itl(itl,"{}type {} {} {}",type->name_space,is_const? "const" : "",type->name,type->node.expr_type);
 
             for(const auto& compound : type->compound)
             {
-                print_itl(itl,"%DCompound: %s",depth + 1, COMPOUND_TYPE_NAMES[u32(compound.type)]);
+                println_itl(itl,"{}Compound: {}",Depth(depth + 1), COMPOUND_TYPE_NAMES[static_cast<u32>(compound.type)]);
 
                 if(compound.type == compound_type::arr_fixed_size)
                 {
@@ -1637,27 +1489,27 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
             if(type->func_type)
             {
-                print_internal(itl,(AstNode*)type->func_type,depth + 1);
+                print_internal(itl,reinterpret_cast<const AstNode*>(type->func_type),depth + 1);
             }
             break;
         }
 
         case ast_type::type_alias:
         {
-            AliasNode* alias = (AliasNode*)root;
+            auto* alias = reinterpret_cast<const AliasNode*>(root);
             printf("Type alias %s\n",alias->name.buf);
-            print_internal(itl,(AstNode*)alias->type, depth + 1);
+            print_internal(itl,reinterpret_cast<const AstNode*>(alias->type), depth + 1);
             break;
         }
 
         case ast_type::struct_t:
         {
-            StructNode* struct_node = (StructNode*)root;
+            auto* struct_node = reinterpret_cast<const StructNode*>(root);
             printf("Struct %s %x\n",struct_node->name.buf,struct_node->attr_flags);
 
             for(DeclNode* member : struct_node->members)
             {
-                print_internal(itl,(AstNode*)member, depth + 1);
+                print_internal(itl,reinterpret_cast<const AstNode*>(member), depth + 1);
             }
 
             break;
@@ -1665,13 +1517,12 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::enum_t:
         {
-            EnumNode* enum_node = (EnumNode*)root;
+            auto* enum_node = reinterpret_cast<const EnumNode*>(root);
             printf("Enum %s %x\n",enum_node->name.buf,enum_node->attr_flags);
 
             for(const auto& member : enum_node->member)
             {
-                print_depth(depth + 1);
-                printf("Member %s\n",member.name.buf);
+                println_itl(itl,"{} Member {}",Depth(depth + 1),member.name);
                 if(member.initializer)
                 {
                     print_internal(itl,member.initializer, depth + 2);
@@ -1680,7 +1531,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
             if(enum_node->type)
             {
-                print_internal(itl,(AstNode*)enum_node->type, depth + 1);
+                print_internal(itl,reinterpret_cast<const AstNode*>(enum_node->type), depth + 1);
             }
 
             break;
@@ -1688,13 +1539,13 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::decl:
         {
-            DeclNode* decl = (DeclNode*)root;
+            auto* decl = reinterpret_cast<const DeclNode*>(root);
             const auto name = named_symbol_name(itl,root,decl->sym);
             
             const b32 is_const = decl->flags & TYPE_CONST_FLAG;
-            print_itl(itl,"%sDecl %S",is_const? "const ": "",name);
+            println_itl(itl,"{}Decl {}",is_const? "const ": "",name);
 
-            print_internal(itl,(AstNode*)decl->type, depth + 1);
+            print_internal(itl,reinterpret_cast<const AstNode*>(decl->type), depth + 1);
 
             if(decl->expr)
             {
@@ -1705,7 +1556,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::global_decl:
         {
-            GlobalDeclNode* global_decl = (GlobalDeclNode*)root;
+            auto* global_decl = reinterpret_cast<const GlobalDeclNode*>(root);
 
             if(global_decl->name_space)
             {
@@ -1717,16 +1568,16 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
                 printf("Global decl\n");
             }
 
-            print_internal(itl,(AstNode*)global_decl->decl, depth + 1);
+            print_internal(itl,reinterpret_cast<const AstNode*>(global_decl->decl), depth + 1);
             break;
         }
 
         case ast_type::auto_decl:
         {
-            AutoDeclNode* auto_decl = (AutoDeclNode*)root;
+            auto* auto_decl = reinterpret_cast<const AutoDeclNode*>(root);
             const auto name = named_symbol_name(itl,root,auto_decl->sym);
 
-            print_itl(itl,"Auto decl %S",name);
+            println_itl(itl,"Auto decl {}",name);
             
             print_internal(itl,auto_decl->expr, depth + 1);
             break;
@@ -1734,7 +1585,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::function_call:
         {
-            FuncCallNode* func_call = (FuncCallNode*)root;
+            auto* func_call = reinterpret_cast<const FuncCallNode*>(root);
             printf("Function call\n");
             print_internal(itl,func_call->expr, depth + 1);
             
@@ -1748,9 +1599,9 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::tuple_assign:
         {
-            TupleAssignNode* tuple = (TupleAssignNode*)root;
+            auto* tuple = reinterpret_cast<const TupleAssignNode*>(root);
             printf("Tuple assign %s\n",tuple->auto_decl? "auto" : "");
-            print_internal(itl,(AstNode*)tuple->func_call, depth + 1);
+            print_internal(itl,reinterpret_cast<const AstNode*>(tuple->func_call), depth + 1);
             
             for(const TupleAssignSymbol& sym : tuple->symbols)
             {
@@ -1762,8 +1613,8 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::struct_access:
         {
-            StructAccessNode* struct_access = (StructAccessNode*)root;
-            print_itl(itl,"Struct access %t",struct_access->node.expr_type);
+            auto* struct_access = reinterpret_cast<const StructAccessNode*>(root);
+            println_itl(itl,"Struct access {}",struct_access->node.expr_type);
 
             print_internal(itl,struct_access->expr, depth + 1);
 
@@ -1776,7 +1627,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
                 else
                 {
-                    print_itl(itl,"%D Access member: %S %t",depth + 2,member.name,member.expr_type);
+                    println_itl(itl,"{} Access member: {} %t",Depth(depth + 2),member.name,member.expr_type);
                 }
             }
 
@@ -1785,7 +1636,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::index:
         {
-            IndexNode* index_node = (IndexNode*)root;
+            auto* index_node = reinterpret_cast<const IndexNode*>(root);
 
             printf("Index %s\n",index_node->name.buf);
             
@@ -1799,10 +1650,10 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::slice:
         {
-            SliceNode* slice = (SliceNode*)root;
+            auto* slice = reinterpret_cast<const SliceNode*>(root);
 
             const auto name = named_symbol_name(itl,root,slice->sym);
-            print_itl(itl,"Slice %S",name);
+            println_itl(itl,"Slice {}",name);
 
             if(slice->lower)
             {
@@ -1820,7 +1671,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
         case ast_type::for_iter:
         {
             printf("For iter\n");
-            ForIterNode* for_iter = (ForIterNode*)root;
+            auto* for_iter = reinterpret_cast<const ForIterNode*>(root);
 
             print_internal(itl,for_iter->initializer, depth + 1);
             print_internal(itl,for_iter->cond, depth + 1);
@@ -1832,11 +1683,11 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::for_range:
         {
-            ForRangeNode* for_range = (ForRangeNode*)root;
+            auto* for_range = reinterpret_cast<const ForRangeNode*>(root);
             const auto name_one = named_symbol_name(itl,root,for_range->sym_one);
             const auto name_two = named_symbol_name(itl,root,for_range->sym_two);
 
-            print_itl(itl,"For [%s%S,  %S]",for_range->flags & RANGE_FOR_TAKE_POINTER? "@" : "",name_one,name_two);
+            println_itl(itl,"For [{}{}, {}]",for_range->flags & RANGE_FOR_TAKE_POINTER? "@" : "",name_one,name_two);
             print_internal(itl,for_range->cond, depth + 1);
             print_block(itl,&for_range->block, depth + 2);
             break;
@@ -1844,7 +1695,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::switch_t:
         {
-            SwitchNode* switch_node = (SwitchNode*)root;
+            auto* switch_node = reinterpret_cast<const SwitchNode*>(root);
             printf("Switch\n");
 
             print_internal(itl,switch_node->expr, depth + 1);
@@ -1868,7 +1719,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::if_t:
         {
-            IfNode* if_node = (IfNode*)root;
+            auto* if_node = reinterpret_cast<const IfNode*>(root);
             printf("If stmt\n");
 
             print_if_stmt(itl,if_node->if_stmt,"If", depth);
@@ -1887,7 +1738,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::while_t:
         {
-            WhileNode* while_node = (WhileNode*)root;
+            auto* while_node = reinterpret_cast<const WhileNode*>(root);
 
             printf("While\n");
             print_internal(itl,while_node->expr, depth + 1);
@@ -1897,41 +1748,41 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::const_assert:
         {
-            print_unary(itl,(ConstAssertNode*)root,"Const assert", depth);
+            print_unary(itl,reinterpret_cast<const ConstAssertNode*>(root),"Const assert", depth);
             break;
         }
 
         case ast_type::function:
         {
-            FuncNode* func = (FuncNode*)root;
+            auto* func = reinterpret_cast<const FuncNode*>(root);
 
             printf("Function %s(%x), va_args: %s\n",func->name.buf,func->attr.flags,func->args_name.buf);
             
             if(func->generic)
             {
-                print_itl(itl,"%D Generic",depth + 1);
+                println_itl(itl,"{} Generic",Depth(depth + 1));
                 for(const auto& generic : func->generic)
                 {
                     if(generic.constraint != constraint_type::type)
                     {
-                        print_itl(itl,"%D %S(%s): %t",depth + 2, generic.name,CONSTRAINT_NAMES[u32(generic.constraint)],generic.type);
+                        println_itl(itl,"{} {}({}): {}",Depth(depth + 2), generic.name,CONSTRAINT_NAMES[static_cast<u32>(generic.constraint)],generic.type);
                     }
 
                     else
                     {
-                        print_itl(itl,"%D %S(%s)",depth + 2, generic.name,CONSTRAINT_NAMES[u32(generic.constraint)]);
+                        println_itl(itl,"{} {}({})",Depth(depth + 2), generic.name,CONSTRAINT_NAMES[static_cast<u32>(generic.constraint)]);
                     }
                 }
 
-                print_internal(itl,(AstNode*)func->generic_call, depth + 2);
+                print_internal(itl,reinterpret_cast<const AstNode*>(func->generic_call), depth + 2);
             }
 
             if(func->args)
             {
-                print_itl(itl,"%D Args", depth + 1);
+                println_itl(itl,"{} Args", Depth(depth + 1));
                 for(DeclNode* decl : func->args)
                 {
-                    print_internal(itl,(AstNode*)decl, depth + 2);
+                    print_internal(itl,reinterpret_cast<const AstNode*>(decl), depth + 2);
                 }
             }
 
@@ -1939,18 +1790,18 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
             if(func->return_type)
             {
-                print_itl(itl,"%D Return type", depth + 1);
+                println_itl(itl,"{} Return type", Depth(depth + 1));
                 for(const FuncReturnVar& var : func->return_type)
                 {
                     if(!var.name)
                     {
-                        print_internal(itl,(AstNode*)var.type, depth + 2);
+                        print_internal(itl,reinterpret_cast<const AstNode*>(var.type), depth + 2);
                     }
 
                     else
                     {
-                        print_itl(itl,"%D%S",depth,var.name);
-                        print_internal(itl,(AstNode*)var.type, depth + 3);
+                        println_itl(itl,"{}{}",Depth(depth),var.name);
+                        print_internal(itl,reinterpret_cast<const AstNode*>(var.type), depth + 3);
                     }
                 }
             }
@@ -1960,7 +1811,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
         case ast_type::ret:
         {
-            RetNode* ret = (RetNode*)root;
+            auto* ret = reinterpret_cast<const RetNode*>(root);
             printf("Ret\n");
 
             for(AstNode* expr : ret->expr)

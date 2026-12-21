@@ -37,7 +37,7 @@ enum class [[nodiscard]] itl_error
     generic,
 };
 
-static const char* ERROR_NAME[] = 
+static constexpr std::array ERROR_NAME = 
 {
     "parse error",
     "lexer error",

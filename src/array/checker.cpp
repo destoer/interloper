@@ -4,7 +4,7 @@ TypeResult type_check_pointer_index(Interloper& itl, IndexNode* index, PointerTy
 {
     if(ptr_type->type.flags & TYPE_CONST_STRUCT_ARG_FLAG)
     {
-        return compile_error(itl,itl_error::pointer_type_error,"Cannot index struct value reference %t",(Type*)ptr_type);
+        return compile_error(itl,itl_error::pointer_type_error,"Cannot index struct value reference {}",ptr_type);
     }
 
     if(ptr_type->pointer_kind == pointer_type::nullable)
@@ -29,7 +29,7 @@ TypeResult type_check_pointer_index(Interloper& itl, IndexNode* index, PointerTy
 
     if(!is_integer(subscript_type))
     {
-        return compile_error(itl,itl_error::int_type_error,"Expected integral expr for pointer subscript got %t",subscript_type);
+        return compile_error(itl,itl_error::int_type_error,"Expected integral expr for pointer subscript got {}",subscript_type);
     }
 
     return ptr_type->contained_type;
@@ -54,7 +54,7 @@ TypeResult type_check_array_index_internal(Interloper& itl, IndexNode* index,Arr
         const auto subscript_type = *subscript_res;
         if(!is_integer(subscript_type))
         {
-            return compile_error(itl,itl_error::int_type_error,"Expected integral expr for array subscript got %t",subscript_type);
+            return compile_error(itl,itl_error::int_type_error,"Expected integral expr for array subscript got {}",subscript_type);
         }
 
         const bool last_index = i == indexes - 1;
@@ -68,7 +68,7 @@ TypeResult type_check_array_index_internal(Interloper& itl, IndexNode* index,Arr
             {
                 if(subscript_value >= array_type->size)
                 {
-                    return compile_error(itl,itl_error::out_of_bounds,"Array subscript(%d) [%d] is out of bounds for array of size %d",
+                    return compile_error(itl,itl_error::out_of_bounds,"Array subscript({}) [{}] is out of bounds for array of size {}",
                         i,subscript_value,array_type->size);
                 }
             }
@@ -83,12 +83,12 @@ TypeResult type_check_array_index_internal(Interloper& itl, IndexNode* index,Arr
         // goto next subscript
         else if(!is_array(array_type->contained_type))
         {
-            return compile_error(itl,itl_error::out_of_bounds,"Out of bounds indexing for array %S (%d:%d)",index->name,i,indexes);  
+            return compile_error(itl,itl_error::out_of_bounds,"Out of bounds indexing for array {} ({}:{})",index->name,i,indexes);  
         }
 
         else
         {
-            array_type = (ArrayType*)index_arr(array_type);
+            array_type = reinterpret_cast<ArrayType*>(index_arr(array_type));
         }
     }
 
@@ -102,31 +102,31 @@ TypeResult type_check_index_internal(Interloper& itl, IndexNode* index, Type* ty
         case type_class::array_t:
         {
             index->type = index_type::array;
-            return type_check_array_index_internal(itl,index,(ArrayType*)type);
+            return type_check_array_index_internal(itl,index,reinterpret_cast<ArrayType*>(type));
         }
 
         case type_class::pointer_t:
         {
             index->type = index_type::pointer;
-            return type_check_pointer_index(itl,index,(PointerType*)type);
+            return type_check_pointer_index(itl,index,reinterpret_cast<PointerType*>(type));
         }
 
         default:
         {
-            return compile_error(itl,itl_error::array_type_error,"Expected array or pointer for index got %t",type);        
+            return compile_error(itl,itl_error::array_type_error,"Expected array or pointer for index got {}",type);        
         }
     }
 }
 
 TypeResult type_check_array_index(Interloper& itl, AstNode* expr)
 {
-    IndexNode* index = (IndexNode*)expr;
+    auto* index = reinterpret_cast<IndexNode*>(expr);
 
     const auto arr_ptr = get_sym(itl.symbol_table,index->name);
 
     if(!arr_ptr)
     {
-        return compile_error(itl,itl_error::undeclared,"Array '%S' used before declaration",index->name);     
+        return compile_error(itl,itl_error::undeclared,"Array '{}' used before declaration",index->name);     
     }
 
     const auto arr = *arr_ptr;
@@ -140,14 +140,14 @@ Option<itl_error> type_check_array_initializer(Interloper& itl, InitializerListN
 
 Option<itl_error> type_check_nested_array_initializer(Interloper& itl, InitializerListNode* init_list, ArrayType* type)
 {
-    ArrayType* next_arr = (ArrayType*)type->contained_type;
+    auto* next_arr = reinterpret_cast<ArrayType*>(type->contained_type);
 
     const u32 size = type->size;
     const u32 node_len = count(init_list->list);
 
     if(size != node_len)
     {
-        return compile_error(itl,itl_error::missing_initializer,"array %t expects %d initializers got %d",type,size,node_len);
+        return compile_error(itl,itl_error::missing_initializer,"array %t expects {} initializers got {}",type,size,node_len);
     }        
 
     for(AstNode* node: init_list->list)
@@ -158,7 +158,7 @@ Option<itl_error> type_check_nested_array_initializer(Interloper& itl, Initializ
         {
             case ast_type::initializer_list:
             {
-                const auto traverse_err = type_check_array_initializer(itl,(InitializerListNode*)node,next_arr);
+                const auto traverse_err = type_check_array_initializer(itl,reinterpret_cast<InitializerListNode*>(node),next_arr);
                 if(traverse_err)
                 {
                     return traverse_err;
@@ -225,7 +225,7 @@ Option<itl_error> type_check_array_initializer(Interloper& itl, InitializerListN
     {
         if(node->type == ast_type::initializer_list)
         {
-            const auto init_err = type_check_initializer_list(itl,base_type,(InitializerListNode*)node);
+            const auto init_err = type_check_initializer_list(itl,base_type,reinterpret_cast<InitializerListNode*>(node));
             if(init_err)
             {
                 return init_err;
@@ -255,7 +255,7 @@ Option<itl_error> type_check_slice_bound(Interloper& itl, AstNode* bound)
 
     if(!is_integer(index))
     {
-        return compile_error(itl,itl_error::array_type_error,"Expected integer for slice bound got %t",index);   
+        return compile_error(itl,itl_error::array_type_error,"Expected integer for slice bound got {}",index);   
     }
 
     return option::none;
@@ -286,25 +286,25 @@ TypeResult type_check_array_slice(Interloper& itl, ArrayType* ltype, SliceNode* 
     // If array type is not runtime size make it!
     if(!is_runtime_size(ltype))
     {
-        auto copy_arr_type = (ArrayType*)copy_type(itl,(Type*)ltype);
+        auto copy_arr_type = reinterpret_cast<ArrayType*>(copy_type(itl,reinterpret_cast<Type*>(ltype)));
         copy_arr_type->size = RUNTIME_SIZE;
 
-        return (Type*)copy_arr_type;
+        return reinterpret_cast<Type*>(copy_arr_type);
     }
 
-    return (Type*)ltype;
+    return reinterpret_cast<Type*>(ltype);
 }
 
 TypeResult type_check_array_slice_expr(Interloper& itl, AstNode* expr)
 {
-    SliceNode* slice = (SliceNode*)expr;
+    auto* slice = reinterpret_cast<SliceNode*>(expr);
 
     const auto arr_name = slice->sym.name;
     const auto arr_ptr = get_sym(itl.symbol_table,arr_name);
 
     if(!arr_ptr)
     {
-        return compile_error(itl,itl_error::undeclared,"Array '%S' used before declaration",arr_name);      
+        return compile_error(itl,itl_error::undeclared,"Array '{}' used before declaration",arr_name);      
     }
 
     const auto sym = *arr_ptr;
@@ -313,23 +313,21 @@ TypeResult type_check_array_slice_expr(Interloper& itl, AstNode* expr)
 
     if(!is_array(sym.type))
     {
-        return compile_error(itl,itl_error::array_type_error,"Expected array or pointer for slice got %t",sym.type);       
+        return compile_error(itl,itl_error::array_type_error,"Expected array or pointer for slice got {}",sym.type);       
     }
 
-    return type_check_array_slice(itl,(ArrayType*)sym.type,slice);
+    return type_check_array_slice(itl,reinterpret_cast<ArrayType*>(sym.type),slice);
 }
 
-TypeResult type_check_string(Interloper& itl, AstNode* expr)
+TypeResult type_check_string(Interloper& itl, [[maybe_unused]] AstNode* expr)
 {
-    UNUSED(expr);
     return itl.const_string_type;
 }
 
-Option<itl_error> type_check_const_assert(Interloper& itl, Function& func, AstNode* stmt)
+Option<itl_error> type_check_const_assert(Interloper& itl, [[maybe_unused]] Function& func, AstNode* stmt)
 {
-    UNUSED(func);
 
-    ConstAssertNode* assert_node = (ConstAssertNode*)stmt;
+    auto* assert_node = reinterpret_cast<ConstAssertNode*>(stmt);
     const auto res = type_check_expr(itl,assert_node->expr);
     if(!res)
     {
@@ -340,7 +338,7 @@ Option<itl_error> type_check_const_assert(Interloper& itl, Function& func, AstNo
     const auto type = *res;
     if(!is_bool(type) || !known_gpr_node(assert_node->expr))
     {
-        return compile_error(itl,itl_error::bool_type_error,"Const assert expression is not a compile time bool %t",type);
+        return compile_error(itl,itl_error::bool_type_error,"Const assert expression is not a compile time bool {}",type);
     }
 
     const bool pass = assert_node->expr->known_value.gpr;

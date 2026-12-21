@@ -44,7 +44,7 @@ RegSlot load_arr_len(Interloper& itl,Function& func,const TypedReg& reg)
         return load_addr_gpr_res(itl,func,addr_slot);
     }
 
-    ArrayType* array_type = (ArrayType*)reg.type;
+    auto* array_type = reinterpret_cast<ArrayType*>(reg.type);
 
     return mov_imm_res(itl,func,array_type->size);   
 }
@@ -59,7 +59,7 @@ RegSlot load_arr_len(Interloper& itl,Function& func,const TypedAddr& src)
         return load_addr_gpr_res(itl,func,addr_copy);
     }
 
-    ArrayType* array_type = (ArrayType*)src.type;
+    auto* array_type = reinterpret_cast<ArrayType*>(src.type);
     return mov_imm_res(itl,func,array_type->size);   
 }
 

@@ -51,7 +51,7 @@ void print_lowered_reg(const Disass& disass, lowered_reg_t reg)
     if(is_raw_special_reg(reg))
     {
         const u32 idx = reg - SPECIAL_REG_START;
-        printf("%s",SPECIAL_REG_NAMES[idx].buf);
+        printf("%s",SPECIAL_REG_NAMES[idx]);
         return;
     }
 
@@ -159,21 +159,116 @@ void vprint_disass(const Opcode& opcode, const Disass& disass, const String& fmt
     }
 }
 
-void print_disass(const Opcode& opcode, const Disass& disass, const String fmt, ...)
+
+// Base case just print the string
+void print_disass([[maybe_unused]] const Disass& disass, [[maybe_unused]] const Opcode& opcode, const String& fmt)
 {
-    va_list args;
-    va_start(args,fmt);
+    printf("%s",fmt.buf);
+}
 
-    vprint_disass(opcode,disass,fmt,args);
+template <typename Param>
+void print_specifier_disass([[maybe_unused]] const Disass& disass, [[maybe_unused]] const Opcode& opcode, const Param& parameter)
+{
+    // TODO: Is there a way to avoid repeating this, with the ITL template
+    // i.e an internal function that we can continue the chain on
+    if constexpr(std::is_integral_v<Param>)
+    {
+        if constexpr(sizeof(Param) > sizeof(u32))
+        {
+            printf("0x%lx",parameter);
+        }
 
-    va_end(args);
+        else
+        {
+            printf("0x%x",parameter);
+        }
+    }
+
+    else if constexpr(std::is_same_v<Param,String>)
+    {
+        printf("%s",parameter.buf);
+    }
+
+    else if constexpr(std::is_convertible_v<Param,const char*>)
+    {
+        printf("%s",parameter);
+    }
+
+    else if constexpr(std::is_same_v<Param,f64>)
+    {
+        printf("%f",parameter);
+    }
+
+    else if constexpr(std::is_same_v<Param,IrRegister>)
+    {
+        if(opcode.state == opcode_state::lowered)
+        {
+            print_lowered_reg(disass,parameter.reg);
+        }
+
+        else
+        {
+            print_ir_reg(disass,parameter.ir);
+        }
+    }
+
+    else if constexpr(std::is_same_v<Param,PoolSlot>)
+    {
+        printf("%d",parameter.handle);
+    }
+
+    else if constexpr(std::is_same_v<Param,LabelSlot>)
+    {
+        const String& name = disass.table.label_lookup[parameter.handle].name;
+        printf("%s",name.buf);        
+    }
+
+    else
+    {
+        static_assert(false);
+    }
+}
+
+template <typename Param, typename ...Params>
+void print_disass(const Disass& disass, const Opcode& opcode, const String& fmt, const Param& parameter, Params... parameters)
+{
+    size_t i = 0;
+    for(i = 0; i < fmt.size; i++)
+    {
+        // NOTE: We rely on the null term here for peeking to be legal.
+        if(fmt[i] == '{' && fmt[i + 1] == '}')
+        {
+            print_specifier_disass(disass,opcode, parameter);
+            i += 2;
+            break;
+        }
+
+        else
+        {
+            putchar(fmt[i]);
+        }
+    }
+
+    // Recursive on the next arg
+    if(i != fmt.size)
+    {
+        String copy = string_offset(fmt,i);
+        print_disass(disass,opcode, copy, parameters...);
+    }
+}
+
+template <typename ...Params>
+void println_disass(const Disass& disass, const Opcode& opcode, const String& fmt, Params... parameters)
+{
+    print_disass(disass,opcode,fmt,std::forward<Params>(parameters)...);
+    putchar('\n');
 }
 
 
 void disass_directive(const Opcode& opcode, const Disass& disass)
 {
     const auto& directive = opcode.directive;
-    printf("%s",DIRECTIVE_NAMES[u32(directive.type)]);
+    printf("%s",DIRECTIVE_NAMES[static_cast<u32>(directive.type)]);
 
     if(directive.size != 0)
     {
@@ -227,46 +322,46 @@ void disass_directive(const Opcode& opcode, const Disass& disass)
 void disass_mov_gpr_imm(const Opcode& opcode, const Disass& disass)
 {
     auto& mov = opcode.mov_gpr_imm;
-    print_disass(opcode,disass,"mov %r, %x\n",mov.dst,mov.imm);
+    println_disass(disass,opcode,"mov {}, {}",mov.dst,mov.imm);
 }
 
 void disass_mov_fpr_imm(const Opcode& opcode, const Disass& disass)
 {
     auto& mov = opcode.mov_fpr_imm;
-    print_disass(opcode,disass,"movf %r, %f\n",mov.dst,mov.imm);
+    println_disass(disass,opcode,"movf {}, {}",mov.dst,mov.imm);
 }
 
 
 void disass_branch_label(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_label;
-    print_disass(opcode,disass,"%s %a\n",BRANCH_NAMES[u32(branch.type)],branch.label);
+    println_disass(disass,opcode,"{} {}",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.label);
 }
 
 void disass_branch_reg(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_reg;
-    print_disass(opcode,disass,"%s %r\n",BRANCH_NAMES[u32(branch.type)],branch.src);
+    println_disass(disass,opcode,"{} {}",BRANCH_NAMES[static_cast<u32>(branch.type)],branch.src);
 }
 
 
 template<typename type,op_group group>
-void disass_unary_reg2(const Opcode& opcode, const Disass& disass, const UnaryReg2<type,group>& unary, const char* names[])
+void disass_unary_reg2(const Opcode& opcode, const Disass& disass, const UnaryReg2<type,group>& unary, std::span<const char* const> names)
 {
-    print_disass(opcode,disass,"%s %r, %r\n",names[u32(unary.type)],unary.dst,unary.src);
+    println_disass(disass,opcode,"{} {}, {}",names[u32(unary.type)],unary.dst,unary.src);
 }
 
 template<typename type,op_group group>
-void disass_unary_reg1(const Opcode& opcode, const Disass& disass, const UnaryReg1<type,group>& unary, const char* names[])
+void disass_unary_reg1(const Opcode& opcode, const Disass& disass, const UnaryReg1<type,group>& unary, std::span<const char* const> names)
 {
-    print_disass(opcode,disass,"%s %r\n",names[u32(unary.type)],unary.dst);
+    println_disass(disass,opcode,"{} {}",names[u32(unary.type)],unary.dst);
 }
 
 template<typename type, const bool IS_LOAD, const bool IS_STRUCT,op_group group>
-void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<type,IS_LOAD,IS_STRUCT,group>& addr_op, const char* names[])
+void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<type,IS_LOAD,IS_STRUCT,group>& addr_op, std::span<const char* const> names)
 {
-    IrRegister base;
-    IrRegister index;
+    IrRegister base{};
+    IrRegister index{};
     u32 offset = 0;
     u32 scale = 0;
 
@@ -293,18 +388,18 @@ void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<ty
     }
 
 
-    print_disass(opcode,disass,"%s %r, [%r",names[u32(addr_op.type)],addr_op.v1,base);
+    print_disass(disass,opcode,"{} {}, [{}",names[u32(addr_op.type)],addr_op.v1,base);
 
     if(!is_null)
     {
         if(scale == 1)
         {
-            print_disass(opcode,disass," + %r",index);
+            print_disass(disass,opcode," + {}",index);
         }
 
         else
         {
-            print_disass(opcode,disass," + (%r * %x)",index,scale);
+            print_disass(disass,opcode," + ({} * {})",index,scale);
         }
     }
 
@@ -319,77 +414,77 @@ void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<ty
 void disass_branch_cond(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cond;
-    print_disass(opcode,disass,"%s %a, %r\n",BRANCH_COND_NAMES[u32(branch.type)],branch.label,branch.src);
+    println_disass(disass,opcode,"{} {}, {}",BRANCH_COND_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src);
 }
 
 
 void disass_branch_cmp(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp;
-    print_disass(opcode,disass,"%s %a, %r, %r\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label,branch.v1,branch.v2);
+    println_disass(disass,opcode,"{} {}, {}, {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.v1,branch.v2);
 }
 
 void disass_branch_cmp_imm(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp_imm;
-    print_disass(opcode,disass,"%s %a, %r, %x\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label,branch.src,branch.imm);
+    println_disass(disass,opcode,"{} {}, {}, {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label,branch.src,branch.imm);
 }
 
 void disass_branch_cmp_flag(const Opcode& opcode, const Disass& disass)
 {
     auto& branch = opcode.branch_cmp_flag;
-    print_disass(opcode,disass,"%s %a\n",BRANCH_CMP_NAMES[u32(branch.type)],branch.label);
+    println_disass(disass,opcode,"{} {}",BRANCH_CMP_NAMES[static_cast<u32>(branch.type)],branch.label);
 }
 
 template<typename type,op_group group>
-void disass_reg3(const Opcode& opcode, const Disass& disass,const RegThree<type,group>& reg, const char* names[])
+void disass_reg3(const Opcode& opcode, const Disass& disass,const RegThree<type,group>& reg, std::span<const char* const> names)
 {
-    print_disass(opcode,disass,"%s %r, %r, %r\n",names[u32(reg.type)],reg.dst,reg.v1,reg.v2);
+    println_disass(disass,opcode,"{} {}, {}, {}",names[u32(reg.type)],reg.dst,reg.v1,reg.v2);
 }
 
 template<typename type,op_group group>
-void disass_reg2_dst(const Opcode& opcode, const Disass& disass,const RegTwoDst<type,group>& reg, const char* names[])
+void disass_reg2_dst(const Opcode& opcode, const Disass& disass,const RegTwoDst<type,group>& reg, std::span<const char* const> names)
 {
-    print_disass(opcode,disass,"%s %r, %r\n",names[u32(reg.type)],reg.dst,reg.src);
+    println_disass(disass,opcode,"{} {}, {}",names[u32(reg.type)],reg.dst,reg.src);
 }
 
 void disass_reg2_src(const Opcode& opcode, const Disass& disass,const RegTwoSrc& reg)
 {
-    print_disass(opcode,disass,"%s %r, %r\n",REG_TWO_SRC_NAMES[u32(reg.type)],reg.v1,reg.v2);
+    println_disass(disass,opcode,"{} {}, {}",REG_TWO_SRC_NAMES[static_cast<u32>(reg.type)],reg.v1,reg.v2);
 }
 
 void disass_reg1_src(const Opcode& opcode, const Disass& disass,const RegOneSrc& reg)
 {
-    print_disass(opcode,disass,"%s %r\n",REG_ONE_SRC_NAMES[u32(reg.type)],reg.src);
+    println_disass(disass,opcode,"{} {}",REG_ONE_SRC_NAMES[static_cast<u32>(reg.type)],reg.src);
 }
 
 void disass_reg1_dst(const Opcode& opcode, const Disass& disass,const RegOneDst& reg)
 {
-    print_disass(opcode,disass,"%s %r\n",REG_ONE_DST_NAMES[u32(reg.type)],reg.dst);
+    println_disass(disass,opcode,"{} {}",REG_ONE_DST_NAMES[static_cast<u32>(reg.type)],reg.dst);
 }
 
 template<typename type,op_group group>
-void disass_imm3(const Opcode& opcode, const Disass& disass,const ImmThree<type,group>& imm, const char* names[])
+void disass_imm3(const Opcode& opcode, const Disass& disass,const ImmThree<type,group>& imm, std::span<const char* const> names)
 {
-    print_disass(opcode,disass,"%s %r, %r, %x\n",names[u32(imm.type)],imm.dst,imm.src,imm.imm);
+    println_disass(disass,opcode,"{} {}, {}, {}",names[u32(imm.type)],imm.dst,imm.src,imm.imm);
 }
 
 template<typename type,op_group group>
-void disass_imm2_dst(const Opcode& opcode, const Disass& disass,const ImmTwoDst<type,group>& imm, const char* names[])
+void disass_imm2_dst(const Opcode& opcode, const Disass& disass,const ImmTwoDst<type,group>& imm, std::span<const char* const> names)
 {
-    print_disass(opcode,disass,"%s %r, %x\n",names[u32(imm.type)],imm.dst,imm.imm);
+    println_disass(disass,opcode,"{} {}, {}",names[u32(imm.type)],imm.dst,imm.imm);
 }
 
 void disass_imm2_src(const Opcode& opcode, const Disass& disass,const ImmTwoSrc& imm)
 {
-    print_disass(opcode,disass,"%s %r, %x\n",IMM_TWO_SRC_NAMES[u32(imm.type)],imm.src,imm.imm);
+    println_disass(disass,opcode,"{} {}, {}",IMM_TWO_SRC_NAMES[static_cast<u32>(imm.type)],imm.src,imm.imm);
 }
 
 void disass_opcode(const Opcode& opcode, const Disass& disass)
 {
     switch(opcode.group)
     {
-        case op_group::implicit: printf("%s\n",IMPLICIT_NAMES[u32(opcode.implicit.type)]); break;
+        case op_group::implicit: printf("%s\n",IMPLICIT_NAMES[static_cast<u32>(opcode.implicit.type)]); break;
         case op_group::branch_cond: disass_branch_cond(opcode,disass); break;
         case op_group::branch_cmp: disass_branch_cmp(opcode,disass); break;
         case op_group::branch_cmp_imm: disass_branch_cmp_imm(opcode,disass); break;
@@ -445,7 +540,7 @@ void dump_ir(Interloper& itl,Function &func,SymbolTable& table)
         
         for(const OpcodeNode& node : block.list)
         {
-            printf("\t");
+            printf("    ");
             disass_opcode(node.value,disass);
         }
     }

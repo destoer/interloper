@@ -7,7 +7,7 @@ OpcodeNode* lower_x86_cond_branch_ir(Block& block, OpcodeNode* node)
 
     const auto cmp_type = cond == branch_cond_type::eqz? cmp_sign_op::eq : cmp_sign_op::ne;
 
-    node->value = Opcode(BranchCmpFlag { cmp_type,label }, opcode_state::ir);
+    node->value = Opcode(BranchCmpFlag { .type=cmp_type,.label=label }, opcode_state::ir);
 
     const auto test = Opcode(make_reg2_src(slot,slot,reg_two_src::test),opcode_state::ir);
     node = insert_at(block.list,node,test);
@@ -23,7 +23,7 @@ OpcodeNode* lower_x86_branch_cmp_ir(Block& block, OpcodeNode* node)
     const auto cond = branch.type;
     const auto label = branch.label;
 
-    node->value = Opcode(BranchCmpFlag { cond,label }, opcode_state::ir);
+    node->value = Opcode(BranchCmpFlag { .type=cond,.label=label }, opcode_state::ir);
 
     const auto cmp = Opcode(make_reg2_src(v1,v2,reg_two_src::cmp_flags_gpr),opcode_state::ir);
     node = insert_at(block.list,node,cmp);
@@ -40,7 +40,7 @@ OpcodeNode* lower_x86_branch_cmp_imm_ir(Block& block, OpcodeNode* node)
     const auto cond = branch.type;
     const auto label = branch.label;
 
-    node->value = Opcode(BranchCmpFlag { cond,label }, opcode_state::ir);
+    node->value = Opcode(BranchCmpFlag { .type=cond,.label=label }, opcode_state::ir);
 
     const auto cmp = Opcode(make_imm2_src(src,imm,imm_two_src::cmp_flags_imm),opcode_state::ir);
     node = insert_at(block.list,node,cmp);

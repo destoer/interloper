@@ -11,7 +11,7 @@ const ConstIrRegSpan blank_ir_reg_span(IrRegSpan& reg)
     reg.src.size = 0;
     reg.dst_src.size = 0;
 
-    return reg;
+    return ConstIrRegSpan(reg);
 }
 
 const ConstLoweredRegSpan blank_lowered_reg_span(LoweredRegSpan& reg)
@@ -20,7 +20,7 @@ const ConstLoweredRegSpan blank_lowered_reg_span(LoweredRegSpan& reg)
     reg.src.size = 0;
     reg.dst_src.size = 0;
 
-    return reg;
+    return ConstLoweredRegSpan(reg);
 }
 
 // NOTE: these are the bottom level emitter only use directly if you need to gen code yourself
@@ -97,17 +97,17 @@ ConstIrRegSpan opcode_ir_reg_span(const Opcode& opcode, IrRegSpan& reg)
     // If we have lowered this opcode then there are no IR registers.
     if(opcode.state == opcode_state::lowered)
     {
-        return reg;
+        return ConstIrRegSpan(reg);
     }
 
     switch(opcode.group)
     {
-        case op_group::implicit: return reg; 
-        case op_group::branch_label: return reg; 
+        case op_group::implicit: return ConstIrRegSpan(reg); 
+        case op_group::branch_label: return ConstIrRegSpan(reg); 
         case op_group::branch_reg: return branch_reg_span(opcode.branch_reg,reg);
         case op_group::branch_cmp: return branch_cmp_reg_span(opcode.branch_cmp,reg);
         case op_group::branch_cmp_imm: return branch_cmp_imm_reg_span(opcode.branch_cmp_imm,reg);
-        case op_group::branch_cmp_flag: return reg;
+        case op_group::branch_cmp_flag: return ConstIrRegSpan(reg);
         case op_group::branch_cond: return branch_cond_reg_span(opcode.branch_cond,reg);
         case op_group::directive: return directive_reg_span(opcode.directive,reg); 
         case op_group::mov_gpr_imm: return mov_gpr_imm_reg_span(opcode.mov_gpr_imm,reg); 
@@ -143,7 +143,7 @@ ConstIrRegSpan opcode_ir_reg_span(const Opcode& opcode, IrRegSpan& reg)
         case op_group::x86_fixed: return reg2_dst_reg_span(opcode.x86_fixed,reg);
     }
 
-    return reg;
+    return ConstIrRegSpan(reg);
 }
 
 

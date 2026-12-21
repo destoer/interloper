@@ -118,7 +118,7 @@ SymSlot add_symbol_reg(Interloper& itl,RegTable* local, Symbol& sym, reg_segment
         case reg_segment::local:
         {
             LocalSlot local_slot = {count(local->registers)};
-            push_var(local->registers,make_reg_sym(itl,local_slot,sym,flags));
+            push_var(local->registers,make_reg_sym(itl,RegSlot(local_slot),sym,flags));
             sym.local = local;
             break;
         }
@@ -128,7 +128,7 @@ SymSlot add_symbol_reg(Interloper& itl,RegTable* local, Symbol& sym, reg_segment
         {
             GlobalSlot global = {count(table.global.registers)};
 
-            auto reg = make_reg_sym(itl,global,sym,flags);
+            auto reg = make_reg_sym(itl,RegSlot(global),sym,flags);
             reserve_global_alloc(itl,reg);
             reg.segment = segment;
             
@@ -190,7 +190,7 @@ Result<SymSlot,itl_error> add_symbol(Interloper &itl,RegTable* local,reg_segment
     auto& sym_table = itl.symbol_table;
     if(symbol_exists(itl.symbol_table,name))
     {
-        return compile_error(itl,itl_error::redeclaration,"symbol '%S' is already declared",name);
+        return compile_error(itl,itl_error::redeclaration,"symbol '{}' is already declared",name);
     }
 
     auto sym = make_sym(itl,name,type);
@@ -210,7 +210,7 @@ Result<SymSlot,itl_error> add_global(Interloper& itl,const String &name, Type *t
 {
     if(symbol_exists(itl.symbol_table,name))
     {
-        return compile_error(itl,itl_error::redeclaration,"symbol '%S' is already declared",name);
+        return compile_error(itl,itl_error::redeclaration,"symbol '{}' is already declared",name);
     }
 
     auto sym = make_sym(itl,name,type);
@@ -310,12 +310,12 @@ String alloc_name_space_name(ArenaAllocator& allocator,const String& name_space,
 
 TypedReg typed_reg(const Symbol& sym)
 {
-    return TypedReg{sym.reg_slot,sym.type};
+    return TypedReg{.slot=sym.reg_slot,.type=sym.type};
 }
 
 TypedAddr typed_addr_from_reg(const TypedReg& reg, u32 offset)
 {
-    return TypedAddr{make_pointer_addr(reg.slot,offset),reg.type};
+    return TypedAddr{.addr_slot=make_pointer_addr(reg.slot,offset),.type=reg.type};
 }
 
 TypedAddr typed_addr(const Symbol& sym)
@@ -323,10 +323,10 @@ TypedAddr typed_addr(const Symbol& sym)
     // A fixed array is not a real struct so we have to lie.
     if(is_fixed_array(sym.type))
     {
-        return TypedAddr{make_pointer_addr(sym.reg_slot,0),sym.type};
+        return TypedAddr{.addr_slot=make_pointer_addr(sym.reg_slot,0),.type=sym.type};
     }
 
-    return TypedAddr{make_struct_addr(sym.reg_slot,0),sym.type};
+    return TypedAddr{.addr_slot=make_struct_addr(sym.reg_slot,0),.type=sym.type};
 }
 
 Reg& reg_from_global(SymbolTable& symbol_table, GlobalSlot slot)
@@ -366,7 +366,7 @@ RegResult symbol(Interloper &itl, SymbolNode* sym_node)
     const auto sym_ptr = get_sym_internal(itl.symbol_table,sym_node->name,sym_node->name_space);
     if(!sym_ptr)
     {
-        return compile_error(itl,itl_error::undeclared,"Symbol '%n%S' used before declaration",sym_node->name_space,sym_node->name);
+        return compile_error(itl,itl_error::undeclared,"Symbol '{}{}' used before declaration",sym_node->name_space,sym_node->name);
     }
 
     const auto &sym = *sym_ptr;

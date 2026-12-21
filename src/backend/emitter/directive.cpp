@@ -28,7 +28,7 @@ ConstIrRegSpan directive_reg_span(const Directive& directive, IrRegSpan& reg)
         }
     }
 
-    return reg;
+    return ConstIrRegSpan(reg);
 }
 
 DirectiveOperand make_reg_operand(RegSlot slot,ir_reg_type rtype)
@@ -90,7 +90,7 @@ DirectiveOperand make_label_operand(LabelSlot slot)
 
 DirectiveOperand make_spec_operand(spec_reg reg)
 {
-    return make_reg_operand(reg,ir_reg_type::directive);
+    return make_reg_operand(RegSlot(reg),ir_reg_type::directive);
 }
 
 DirectiveOperand make_pool_operand(PoolSlot slot)
@@ -107,7 +107,7 @@ Opcode make_directive_zero(directive_type type)
     Directive directive;
     directive.type = type;
 
-    return Opcode(directive,opcode_state::ir);
+    return {directive,opcode_state::ir};
 }
 
 
@@ -117,7 +117,7 @@ Opcode make_directive_one(directive_type type,const DirectiveOperand& v1)
     directive.type = type;
     directive.operand[directive.size++] = v1;
 
-    return Opcode(directive,opcode_state::ir);
+    return {directive,opcode_state::ir};
 }
 
 Opcode make_directive_two(directive_type type,const DirectiveOperand& v1,const DirectiveOperand& v2)
@@ -127,7 +127,7 @@ Opcode make_directive_two(directive_type type,const DirectiveOperand& v1,const D
     directive.operand[directive.size++] = v1;
     directive.operand[directive.size++] = v2;
 
-    return Opcode(directive,opcode_state::ir);
+    return {directive,opcode_state::ir};
 }
 
 Opcode make_directive_three(directive_type type,const DirectiveOperand& v1,const DirectiveOperand& v2, const DirectiveOperand& v3)
@@ -138,7 +138,7 @@ Opcode make_directive_three(directive_type type,const DirectiveOperand& v1,const
     directive.operand[directive.size++] = v2;
     directive.operand[directive.size++] = v3;
 
-    return Opcode(directive,opcode_state::ir);
+    return {directive,opcode_state::ir};
 }
 
 void emit_directive_reg1(Interloper& itl, Function& func, directive_type type, const DirectiveReg& reg)
@@ -181,13 +181,13 @@ void emit_directive_reg_set(Interloper& itl, Function& func, directive_type type
 
 void alloc_local_array(Interloper& itl, Function& func, RegSlot dst, const u64 size, const u64 count)
 {
-    const DirectiveReg dst_reg = {dst,ir_reg_type::dst};
+    const DirectiveReg dst_reg = {.slot=dst,.type=ir_reg_type::dst};
     emit_directive_reg_imm2(itl,func,directive_type::alloc_local_array,dst_reg,size,count);
 }
 
 void alloc_global_array(Interloper& itl, Function& func, RegSlot dst, const u64 alloc_idx)
 {
-    const DirectiveReg dst_reg = {dst,ir_reg_type::dst};
+    const DirectiveReg dst_reg = {.slot=dst,.type=ir_reg_type::dst};
     emit_directive_reg_imm1(itl,func,directive_type::alloc_global_array,dst_reg,alloc_idx);
 }
 
@@ -219,7 +219,7 @@ void lock_reg_set(Interloper& itl, Function& func, u64 set)
 
 void lock_reg(Interloper& itl, Function& func, spec_reg reg)
 {
-    const DirectiveReg v1 = {reg,ir_reg_type::directive};
+    const DirectiveReg v1 = {.slot=RegSlot(reg),.type=ir_reg_type::directive};
     emit_directive_reg1(itl,func,directive_type::lock_reg,v1);
 }
 
@@ -227,14 +227,14 @@ void lock_reg(Interloper& itl, Function& func, spec_reg reg)
 void push_arg(Interloper& itl, Function& func, ArgPass& pass, RegSlot src)
 {
     pass.arg_clean++;
-    const DirectiveReg v1 = {src,ir_reg_type::src};
+    const DirectiveReg v1 = {.slot=src,.type=ir_reg_type::src};
     emit_directive_reg1(itl,func,directive_type::push_arg,v1);
 }
 
 void push_float_arg(Interloper& itl, Function& func, ArgPass& pass, RegSlot src)
 {
     pass.arg_clean++;
-    const DirectiveReg v1 = {src,ir_reg_type::src};
+    const DirectiveReg v1 = {.slot=src,.type=ir_reg_type::src};
     emit_directive_reg1(itl,func,directive_type::push_float_arg,v1);
 }
 
@@ -247,7 +247,7 @@ Opcode make_reload_slot_to(RegSlot dst,RegSlot slot)
 
 void reload_slot(Interloper& itl, Function& func, const Reg& reg)
 {
-    const DirectiveReg v1 = {reg.reg_slot,ir_reg_type::dst};
+    const DirectiveReg v1 = {.slot=reg.reg_slot,.type=ir_reg_type::dst};
     emit_directive_reg1(itl,func,directive_type::reload_slot,v1);
 }
 
@@ -266,14 +266,14 @@ Opcode make_spill_slot(RegSlot slot)
 
 void spill_slot(Interloper& itl, Function& func, const Reg& reg)
 {
-    const DirectiveReg v1 = {reg.reg_slot,ir_reg_type::src};
+    const DirectiveReg v1 = {.slot=reg.reg_slot,.type=ir_reg_type::src};
     emit_directive_reg1(itl,func,directive_type::spill_slot,v1);
 }
 
 Opcode make_mov_unlock(RegSlot dst, spec_reg spec)
 {
-    const DirectiveReg v1 = {dst,ir_reg_type::dst};
-    const DirectiveReg v2 = {spec,ir_reg_type::src};
+    const DirectiveReg v1 = {.slot=RegSlot(dst),.type=ir_reg_type::dst};
+    const DirectiveReg v2 = {.slot=RegSlot(spec),.type=ir_reg_type::src};
     return make_directive_two(directive_type::mov_unlock,make_reg_operand(v1.slot,v1.type),make_reg_operand(v2.slot,v2.type));
 }
 
