@@ -216,6 +216,17 @@ void print(const Reg& reg)
 }
 
 
+void print_regm(u64 set);
+
+struct RegSet
+{
+    explicit RegSet(u64 set)
+    {
+        this->set = set;
+    }
+    u64 set;
+};
+
 void print_reg_name_internal(const Reg& reg,SymbolTable& table)
 {   
     if(!is_valid_slot(reg.sym_slot))
@@ -327,6 +338,11 @@ void log_reg_specifier([[maybe_unused]] GraphAlloc& alloc, const Param& paramete
     else if constexpr(std::is_same_v<Param,spec_reg>)
     {
         printf("%s",spec_reg_name(parameter));
+    }
+
+    else if constexpr(std::is_same_v<Param,RegSet>)
+    {
+        print_regm(parameter.set);
     }
 
     else
