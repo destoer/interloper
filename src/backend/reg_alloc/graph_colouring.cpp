@@ -397,4 +397,6 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
             push_var(reg.global_alloc,alloc);
         }
     }
+
+    clear_variable_graph(graph);
 }
