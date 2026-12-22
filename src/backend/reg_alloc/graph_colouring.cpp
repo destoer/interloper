@@ -330,7 +330,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
 
         else
         {
-            logln_reg(alloc,"{} allocated to {}\n",node.slot,reg_name(alloc.arch,node.colour));
+            logln_reg(alloc,"{} allocated to {}",node.slot,reg_name(alloc.arch,node.colour));
         }
     }
 
@@ -396,6 +396,23 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
             RegAllocation alloc = {.reg=node.colour,.start=0x0,.end=U32_MAX};
             push_var(reg.global_alloc,alloc);
         }
+    }
+
+    auto &entry = func.emitter.program[0];
+    OpcodeNode* node = entry.list.start;
+
+    // Run through the function and deal with any live vars on the stack
+    // TODO: There is a better way of loading these on demand.
+    for(u32 a = 0; a < count(func.sig.args_reg); a++)
+    {
+        if(is_set(func.sig.locked_args,a))
+        {
+            continue;
+        }
+
+        const auto reg = func.sig.args_reg[a];
+        const auto reload = make_reload_slot_to(reg,reg);
+        node = insert_after(entry.list,node,reload);
     }
 
     clear_variable_graph(graph);

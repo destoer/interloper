@@ -295,13 +295,13 @@ void allocate_registers(Interloper& itl,Function &func)
 
     log(alloc.print,"allocating registers for %s\n",func.name.buf);
 
+    setup_passing_constraints(func);
+
     graph_allocate(alloc,itl,func);
 
     // override with function stack alloc
     alloc.stack_only |= func.stack_alloc;
 
-    // Done after allocation pass to ensure these instructions are first!
-    setup_passing_constraints(func);
 
     if(itl.print_ir)
     {
