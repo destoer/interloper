@@ -409,7 +409,7 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
 
         const auto reg = func.sig.args_reg[a];
         const auto reload = make_reload_slot_to(reg,reg);
-        node = insert_after(entry.list,node,reload);
+        node = insert_at(entry.list,node,reload);
     }
 
     clear_variable_graph(graph);
