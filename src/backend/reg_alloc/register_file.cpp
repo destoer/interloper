@@ -105,10 +105,10 @@ void init_regs(GraphAlloc& alloc)
     // add_reg(alloc.gpr.local,x86_reg::rsi);
     // add_reg(alloc.gpr.local,x86_reg::rdi);
 
-    add_reg(alloc.gpr.local,x86_reg::r8);
-    add_reg(alloc.gpr.local,x86_reg::r9);
-    add_reg(alloc.gpr.local,x86_reg::r10);
-    add_reg(alloc.gpr.local,x86_reg::r11);
+    // add_reg(alloc.gpr.local,x86_reg::r8);
+    // add_reg(alloc.gpr.local,x86_reg::r9);
+    // add_reg(alloc.gpr.local,x86_reg::r10);
+    // add_reg(alloc.gpr.local,x86_reg::r11);
     add_reg(alloc.gpr.local,x86_reg::r12);
     add_reg(alloc.gpr.local,x86_reg::r13);
     add_reg(alloc.gpr.local,x86_reg::r14);
