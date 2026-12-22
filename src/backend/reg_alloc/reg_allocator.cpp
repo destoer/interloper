@@ -267,25 +267,6 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
     destroy_graph_alloc(alloc);
 }
 
-void setup_passing_constraints(Function& func)
-{
-    if(!func.sig.locked_regs)
-    {
-        return;
-    }
-
-    auto &entry = func.emitter.program[0];
-    const auto lock_set = make_directive_one(directive_type::lock_reg_set, make_reg_set_operand(func.sig.locked_regs));
-    
-    OpcodeNode* node = insert_at(entry.list,entry.list.start,lock_set);
-
-    // Setup calling convention
-    for(auto& fixed : func.sig.fixed_args)
-    {
-        const auto mov_unlock = make_mov_unlock(fixed.slot,fixed.spec);
-        node = insert_after(entry.list,node,mov_unlock);
-    }
-}
 
 void allocate_registers(Interloper& itl,Function &func)
 {
@@ -294,8 +275,6 @@ void allocate_registers(Interloper& itl,Function &func)
 
 
     log(alloc.print,"allocating registers for %s\n",func.name.buf);
-
-    setup_passing_constraints(func);
 
     graph_allocate(alloc,itl,func);
 

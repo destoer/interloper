@@ -350,9 +350,60 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
     return count(graph.to_spill_list) == 0;
 }
 
+void setup_passing_constraints(GraphAlloc& alloc, Function& func)
+{
+    insertion_type insert_type = insertion_type::before;
+
+    auto &entry = func.emitter.program[0];
+
+    OpcodeNode* node = entry.list.start;
+
+    // Deal with fixed registers
+    if(func.sig.locked_regs)
+    {
+        const auto lock_set = make_directive_one(directive_type::lock_reg_set, make_reg_set_operand(func.sig.locked_regs));
+        node = insert_at(entry.list,node,lock_set);
+
+        for(auto& fixed : func.sig.fixed_args)
+        {
+            const auto mov_unlock = make_mov_unlock(fixed.slot,fixed.spec);
+            node = insert_after(entry.list,node,mov_unlock);
+        }
+
+        insert_type = insertion_type::after;
+    }
+
+    if(alloc.stack_only)
+    {
+        return;
+    }
+
+    // Deal with loading any args off the stack into its register
+    // Run through the function args and deal with any live vars on the stack
+    // TODO: Is there a better way of avoiding a load if we are going to split the ranges?
+    for(u32 a = 0; a < count(func.sig.args_reg); a++)
+    {
+        if(is_set(func.sig.locked_args,a))
+        {
+            continue;
+        }
+
+        const auto reg = func.sig.args_reg[a];
+        auto& ir_reg = reg_from_slot(alloc,reg);
+
+        if(!stored_in_mem(ir_reg))
+        {
+            const auto reload = make_reload_slot_to(reg,reg);
+            node = insert_node(entry.list,node,reload,insert_type);
+        }
+    }
+}
+
 
 void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
 {
+    setup_passing_constraints(alloc,func);
+
     // Don't need to do pre computation for stack allocation
     if(alloc.stack_only)
     {
@@ -403,28 +454,6 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
             // TODO: For now we are always allocating for the entire range.
             RegAllocation alloc = {.reg=node.colour,.start=0x0,.end=U32_MAX};
             push_var(reg.global_alloc,alloc);
-        }
-    }
-
-    auto &entry = func.emitter.program[0];
-    OpcodeNode* node = entry.list.start;
-
-    // Run through the function and deal with any live vars on the stack
-    // TODO: There is a better way of loading these on demand.
-    for(u32 a = 0; a < count(func.sig.args_reg); a++)
-    {
-        if(is_set(func.sig.locked_args,a))
-        {
-            continue;
-        }
-
-        const auto reg = func.sig.args_reg[a];
-        auto& ir_reg = reg_from_slot(alloc,reg);
-
-        if(ir_reg.global_alloc)
-        {
-            const auto reload = make_reload_slot_to(reg,reg);
-            node = insert_at(entry.list,node,reload);
         }
     }
 
