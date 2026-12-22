@@ -103,6 +103,7 @@ ConstLoweredRegSpan graph_allocate_registers(GraphAlloc& alloc,Block& block,Opco
 
 struct VariableGraphNode
 {
+    b32 unallocated = false;
     lowered_reg_t colour = REG_FREE;
     LocalRegSet adjacent_set;
     Array<LocalSlot> adjacent_list; 
@@ -122,6 +123,7 @@ struct VariableGraph
 
     Array<u32> spill_cost;
     u32 spilled_registers = 0;
+    u32 in_memory = 0;
 };
 
 VariableGraph make_variable_graph(Function& func)
@@ -163,6 +165,15 @@ void build_interference_graph(VariableGraph& graph, ProgramRange& program)
     for(auto& node : graph.node)
     {
         auto& var = program.var[node.slot.handle];
+
+        // This node was never updated ignore it.
+        if(!var.range)
+        {
+            graph.in_memory += 1;
+            node.unallocated = true;
+            continue;
+        }
+
         for(auto& other : program.var)
         {
             if(other.slot == var.slot)
@@ -241,7 +252,7 @@ void simplify_prune_nodes(VariableGraph& graph, GraphAlloc& alloc)
         modified = false;
         for(auto& node : graph.node)
         {
-            if(contains(graph.to_colour_set,node.slot))
+            if(contains(graph.to_colour_set,node.slot) || node.unallocated)
             {
                 continue;
             }
@@ -271,17 +282,18 @@ void simplify(VariableGraph& graph, GraphAlloc& alloc)
         // If the there are variables still unqueued for colouring if means one has a higher degree than our available colours
         // and we may have to spill it, pick one and add it as a candidate.
         // we will not spill it yet as it may turn out some of its incident nodes share the same colour and we can colour it anyways.
-        if(count(graph.node) != count(graph.to_colour_list))
+        if((count(graph.node) - graph.in_memory) != count(graph.to_colour_list))
         {
             for(u32 v = 0; v < count(graph.spill_cost); v++)
             {
-                LocalSlot local = {v};
-                if(contains(graph.to_colour_set,local))
+                auto& node = graph.node[v];
+
+                if(contains(graph.to_colour_set,node.slot) || node.unallocated)
                 {
                     continue;
                 }
 
-                push_slot_to_colour(graph,local);
+                push_slot_to_colour(graph,node.slot);
                 break;
             }
             done = false;
@@ -359,7 +371,6 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
     {
         // Run liveness analysis and actually build the ranges
         ProgramRange program = find_program_ranges(itl,func);
-        
 
         build_interference_graph(graph,program);
         calc_spill_costs(graph,alloc);
@@ -408,8 +419,13 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
         }
 
         const auto reg = func.sig.args_reg[a];
-        const auto reload = make_reload_slot_to(reg,reg);
-        node = insert_at(entry.list,node,reload);
+        auto& ir_reg = reg_from_slot(alloc,reg);
+
+        if(ir_reg.global_alloc)
+        {
+            const auto reload = make_reload_slot_to(reg,reg);
+            node = insert_at(entry.list,node,reload);
+        }
     }
 
     clear_variable_graph(graph);
