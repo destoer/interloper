@@ -16,10 +16,11 @@ struct FileContext
 struct Symbol
 {
     String name;
-    Type* type;
+    Type* type = nullptr;
 
     RegSlot reg_slot;
     SymSlot sym_slot;
+    RegTable* local = nullptr;
 
     u32 arg_offset = NON_ARG;
     u32 references = 0;
@@ -142,6 +143,8 @@ struct Function
     b32 from_generic = false;
 
     FuncCall call_info;
+
+    b32 stack_alloc = false;
 };
 
 using FuncOverloadTable = Array<Function*>;

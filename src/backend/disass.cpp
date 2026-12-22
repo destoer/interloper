@@ -66,99 +66,6 @@ void print_lowered_reg(const Disass& disass, lowered_reg_t reg)
     
 }
 
-void vprint_disass(const Opcode& opcode, const Disass& disass, const String& fmt, va_list args)
-{
-    // %x  hex
-    // %f  float
-    // %r  register
-    // %p  pool
-    // %a  address
-    // %m  register set
-    // %s  string
-
-    for(size_t i = 0; i < fmt.size; i++)
-    {
-        const char token = fmt[i];
-
-        if(token != '%')
-        {
-            putchar(token);
-            continue;
-        }
-
-        assert(i != fmt.size);
-
-        const char specifier = fmt[++i];
-        switch(specifier)
-        {
-            case 'r':
-            {
-                const IrRegister reg = va_arg(args,IrRegister);
-
-                if(opcode.state == opcode_state::lowered)
-                {
-                    print_lowered_reg(disass,reg.reg);
-                }
-
-                else
-                {
-                    print_ir_reg(disass,reg.ir);
-                }
-                break;
-            }
-
-
-            // hex constant
-            case 'x':
-            {
-                const u64 imm = va_arg(args,u64);
-                printf("0x%lx",imm);
-                break;
-            }
-
-            case 'f':
-            {
-                const f64 decimal = va_arg(args,f64);
-                printf("%lf",decimal);
-                break;
-            }
-
-            case 'm':
-            {
-                const u64 imm = va_arg(args,u64);
-                print_regm(imm);
-                break;
-            }
-
-            // pool
-            case 'p':
-            {
-                const PoolSlot pool = va_arg(args,PoolSlot);
-                printf("%d",pool.handle);
-                break;
-            }
-
-            // address
-            case 'a':
-            {
-                const LabelSlot label = va_arg(args,LabelSlot);
-                const String& name = disass.table.label_lookup[label.handle].name;
-                printf("%s",name.buf);
-                break;
-            }
-
-            case 's':
-            {
-                const char* str = va_arg(args,const char*);
-                printf("%s",str);
-                break;
-            }
-
-            default: assert(false);
-        }
-    }
-}
-
 
 // Base case just print the string
 void print_disass([[maybe_unused]] const Disass& disass, [[maybe_unused]] const Opcode& opcode, const String& fmt)
@@ -531,6 +438,8 @@ void dump_ir(Interloper& itl,Function &func,SymbolTable& table)
     printf("%s:\n",func.name.buf);
     Disass disass =  Disass(table,func.local,itl.arch);
 
+    Array<Block> in_order = ordered_cfg(func);
+
     for(auto& block : func.emitter.program)
     {       
         const auto label = label_from_slot(table.label_lookup,block.label_slot);
@@ -542,6 +451,8 @@ void dump_ir(Interloper& itl,Function &func,SymbolTable& table)
             disass_opcode(node.value,disass);
         }
     }
+
+    destroy_arr(in_order);
 
     printf("\n");  
 }

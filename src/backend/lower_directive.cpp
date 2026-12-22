@@ -1,3 +1,8 @@
+load_type determine_load_type_from_reg_flags(u32 size, u32 flags);
+store_type determine_store_type_from_reg_flags(u32 size, u32 flags);
+Opcode make_load_struct(RegSlot dst, RegSlot base, load_type type);
+Opcode make_store_struct(RegSlot src, RegSlot base, store_type type);
+
 void lower_directive_regs(Directive& directive, const ConstLoweredRegSpan& regs)
 {
     u32 src = 0;
@@ -32,7 +37,7 @@ void lower_directive_regs(Directive& directive, const ConstLoweredRegSpan& regs)
 }
 
 
-OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc, [[maybe_unused]] Block& block, OpcodeNode* node)
+OpcodeNode* lower_directive_addr_pass(Interloper& itl, GraphAlloc& alloc,[[maybe_unused]] Block& block, OpcodeNode* node)
 {
     auto& directive = node->value.directive;
 
@@ -59,7 +64,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc, [[may
         case directive_type::spill:
         {
             RegSlot slot = directive.operand[1].ir_reg;
-            auto& reg = reg_from_slot(slot,alloc);
+            auto& reg = reg_from_slot(alloc,slot);
 
             const auto stack_offset = static_cast<s32>(directive.operand[2].imm);
             const lowered_reg_t src = directive.operand[0].reg;
@@ -86,7 +91,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc, [[may
             const lowered_reg_t dst = directive.operand[0].reg;
 
             RegSlot slot = directive.operand[1].ir_reg;
-            auto& reg = reg_from_slot(slot,alloc);
+            auto& reg = reg_from_slot(alloc,slot);
 
             const auto stack_offset = static_cast<s32>(directive.operand[2].imm);
             const auto [offset_reg,offset] = reg_offset(itl,reg,stack_offset);
@@ -127,7 +132,13 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, LinearAlloc& alloc, [[may
     return node->next;
 }
 
-OpcodeNode* lower_directive_reg_pass(Interloper& itl, LinearAlloc& alloc,Block& block, OpcodeNode* node)
+// Ignore ABI constraints, remove later.
+OpcodeNode* remove_ignore_abi(OpcodeList& list, OpcodeNode* node)
+{
+    return remove(list,node);
+}
+
+OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& block, OpcodeNode* node)
 {
     auto& directive = node->value.directive;
 
@@ -147,90 +158,11 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, LinearAlloc& alloc,Block& 
             return node->next;
         }
 
-        case directive_type::live_var:
-        {
-            const auto slot = directive.operand[0].ir_reg;
-            auto& ir_reg = reg_from_slot(slot,alloc);
-
-            // issue a reload
-            if(is_reg_locally_allocated(ir_reg))
-            {
-                reload_reg(alloc,block,node,slot,ir_reg.local_reg,insertion_type::before);
-            }
-
-            return remove(block.list,node);
-        }
-
-        case directive_type::lock_reg:
-        {
-            const auto reg = directive.operand[0].ir_reg;
-            lock_special_reg(alloc,block,node,reg.spec);
-
-            return remove(block.list,node);
-        }
-
-        case directive_type::mov_unlock:
-        {
-            const auto reg = directive.operand[1].ir_reg;
-            const auto dst = directive.operand[0].ir_reg;
-            unlock_special_reg(alloc,reg.spec);
-            node->value = mov_reg_ir(dst,reg,reg_type::gpr);
-
-            allocate_and_rewrite_opcode(alloc,block,node);
-            return node->next;
-        }
-
-        case directive_type::lock_reg_set:
-        {
-            const auto set = directive.operand[0].reg_set;
-
-            for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
-            {
-                if(is_set(set,r))
-                {
-                    lock_reg(alloc.gpr,r);
-                }
-            }
-
-            return remove(block.list,node);
-        }
-
-        case directive_type::unlock_reg_set:
-        {
-            const auto set = directive.operand[0].reg_set;
-
-            for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
-            {
-                if(is_set(set,r))
-                {
-                    unlock_reg(alloc.gpr,r);
-                }
-            }
-
-            return remove(block.list,node);
-        }
-
         case directive_type::load_func_addr:
         {
             // Just rewrite the dst for now
             allocate_and_rewrite_opcode(alloc,block,node);
             return node->next;
-        }
-        
-        case directive_type::reload_slot:
-        {
-            const auto slot = directive.operand[0].ir_reg;
-            reload_slot(alloc,block,node,slot);
-
-            return remove(block.list,node);
-        }
-
-        case directive_type::spill_slot:
-        {
-            const auto slot = directive.operand[0].ir_reg;
-            spill(alloc,block,node,slot,insertion_type::before);
-
-            return remove(block.list,node);
         }
 
         case directive_type::push_arg:
@@ -289,7 +221,7 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, LinearAlloc& alloc,Block& 
         case directive_type::alloc_slot:
         {
             const auto slot = directive.operand[0].ir_reg;
-            auto& reg = reg_from_slot(slot,alloc);
+            auto& reg = reg_from_slot(alloc,slot);
 
             const b32 force_lower = directive.operand[1].imm;
 
@@ -325,11 +257,87 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, LinearAlloc& alloc,Block& 
             break;
         }
 
+        case directive_type::unlock_reg_set:
+        {
+            if(alloc.stack_only)
+            {
+                return remove(block.list,node);
+            }
+
+            return remove_ignore_abi(block.list,node);
+        }
+
+        case directive_type::lock_reg_set:
+        {
+            if(alloc.stack_only)
+            {
+                return remove(block.list,node);
+            }
+
+            return remove_ignore_abi(block.list,node);
+        }
+
+        case directive_type::lock_reg:
+        {
+            if(alloc.stack_only)
+            {
+                return remove(block.list,node);
+            }
+
+            return remove_ignore_abi(block.list,node);
+        }
+
+        case directive_type::mov_unlock:
+        {
+            // In either case we need to rewrite the opcode.
+            // The register allocator should deal with the locks.
+            const auto reg = directive.operand[1].ir_reg;
+            const auto dst = directive.operand[0].ir_reg;
+            node->value = mov_reg_ir(dst,reg,reg_type::gpr);
+
+            allocate_and_rewrite_opcode(alloc,block,node);
+
+            return node->next;
+        }
+        
         case directive_type::spill_func_bounds:
         {
-            // clear our any caller saved regs
-            save_caller_saved_regs(alloc,block,node);
-            return remove(block.list,node);
+            if(alloc.stack_only)
+            {
+                return remove(block.list,node);
+            }
+
+            return remove_ignore_abi(block.list,node);
+        }
+
+        case directive_type::reload_slot_to:
+        {
+            // Sugar to a load struct
+            const auto dst = directive.operand[0].ir_reg;
+            const auto base = directive.operand[1].ir_reg;
+            const auto& ir_reg = reg_from_slot(alloc,base);
+
+            const auto load_type = determine_load_type_from_reg_flags(ir_reg.size,ir_reg.flags);
+
+            node->value = make_load_struct(dst,base,load_type);
+
+            // Rewrite the same node
+            return node;
+        }
+
+        case directive_type::spill_slot_to:
+        {
+            // Sugar a store struct
+            const auto src = directive.operand[0].ir_reg;
+            const auto base = directive.operand[1].ir_reg;
+            const auto& ir_reg = reg_from_slot(alloc,base);
+
+            const auto store_type = determine_store_type_from_reg_flags(ir_reg.size,ir_reg.flags);
+
+            node->value = make_store_struct(src,base,store_type);
+
+            // Rewrite the same node
+            return node;
         }
 
         default:

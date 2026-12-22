@@ -1,9 +1,10 @@
 #include <ir.h>
 #include <reg_alloc.h>
 
+
 void destroy_reg(Reg& ir_reg)
 {
-    destroy_arr(ir_reg.local_uses);
+    destroy_arr(ir_reg.global_alloc);
 }
 
 u32 gpr_count(u32 size)
@@ -208,16 +209,29 @@ void print(const Reg& reg)
 
     printf("offset: 0x%x\n",reg.offset);
 
-    printf("local reg: r%x\n",reg.local_reg);
-    printf("global reg: r%x\n",reg.global_reg);
-
-    printf("uses: %d\n",reg.cur_local_uses);
-    
-    for(u32 i = 0; i < count(reg.local_uses); i++)
+    for(auto& alloc: reg.global_alloc)
     {
-        printf("use[%d] -> %d\n",i,reg.local_uses[i]);
+        printf("global reg[%x,%x]: r%x\n",alloc.start,alloc.end,alloc.reg);
     }
 }
+
+
+void print_reg_name_internal(const Reg& reg,SymbolTable& table)
+{   
+    if(!is_valid_slot(reg.sym_slot))
+    {
+        const auto reg_slot = reg.reg_slot;
+        printf("t%d",reg.reg_slot.kind == reg_kind::local? reg_slot.local.handle : reg_slot.global.handle);
+    }
+
+    else
+    {
+        auto& sym = sym_from_slot(table,reg.sym_slot);
+        printf("%s",sym.name.buf);
+    }
+}
+
+
 
 const char* spec_reg_name(spec_reg reg)
 {
@@ -251,6 +265,148 @@ const char* reg_name(arch_target arch, u32 reg)
     return nullptr;
 }
 
+void print_reg_name(GraphAlloc& alloc, RegSlot slot)
+{
+    switch(slot.kind)
+    {
+        case reg_kind::spec:
+        {
+            printf("%s",spec_reg_name(slot.spec));
+            break;
+        }
+
+        case reg_kind::local:
+        case reg_kind::global:
+        {
+            const auto &reg = reg_from_slot(*alloc.table,alloc.local,slot);
+            print_reg_name_internal(reg,*alloc.table);
+            break;
+        }
+    }
+}
+
+// Base case just print the string
+void log_reg([[maybe_unused]] GraphAlloc& alloc, const String& fmt)
+{
+    printf("%s",fmt.buf);
+}
+
+template <typename Param>
+void log_reg_specifier([[maybe_unused]] GraphAlloc& alloc, const Param& parameter)
+{
+    // TODO: Is there a way to avoid repeating this, with the ITL template
+    // i.e an internal function that we can continue the chain on
+    if constexpr(std::is_integral_v<Param>)
+    {
+        if constexpr(sizeof(Param) > sizeof(u32))
+        {
+            printf("0x%lx",parameter);
+        }
+
+        else
+        {
+            printf("0x%x",parameter);
+        }
+    }
+
+    else if constexpr(std::is_convertible_v<Param,const char*>)
+    {
+        printf("%s",parameter);
+    }
+
+    else if constexpr(std::is_same_v<Param,RegSlot>)
+    {
+        print_reg_name(alloc,parameter);
+    }
+
+    else if constexpr(std::is_same_v<Param,LocalSlot>)
+    {
+        print_reg_name(alloc,RegSlot(parameter));
+    }
+
+    else if constexpr(std::is_same_v<Param,spec_reg>)
+    {
+        printf("%s",spec_reg_name(parameter));
+    }
+
+    else
+    {
+        static_assert(false);
+    }
+}
+
+template <typename Param, typename ...Params>
+void log_reg(GraphAlloc& alloc, const String& fmt, const Param& parameter, Params... parameters)
+{
+    if(!alloc.print)
+    {
+        return;
+    }
+
+    size_t i = 0;
+    for(i = 0; i < fmt.size; i++)
+    {
+        // NOTE: We rely on the null term here for peeking to be legal.
+        if(fmt[i] == '{' && fmt[i + 1] == '}')
+        {
+            log_reg_specifier(alloc, parameter);
+            i += 2;
+            break;
+        }
+
+        else
+        {
+            putchar(fmt[i]);
+        }
+    }
+
+    // Recursive on the next arg
+    if(i != fmt.size)
+    {
+        String copy = string_offset(fmt,i);
+        log_reg(alloc, copy, parameters...);
+    }
+}
+
+template <typename ...Params>
+void logln_reg(GraphAlloc& alloc, const String& fmt, Params... parameters)
+{
+    if(!alloc.print)
+    {
+        return;
+    }
+
+    log_reg(alloc,fmt,std::forward<Params>(parameters)...);
+    putchar('\n');
+}
+
+template <typename ...Params>
+[[noreturn]]
+void panic_reg(GraphAlloc& alloc, const String& fmt, Params... parameters)
+{
+    // Override the print for this case
+    alloc.print = true;
+    log_reg(alloc,fmt,std::forward<Params>(parameters)...);
+    putchar('\n');
+    exit(1);
+}
+
+lowered_reg_t find_allocation(GraphAlloc& alloc, const Reg& reg, OpcodeNode* node)
+{
+    const auto pc = node->value.pc;
+
+    for(const auto& alloc: reg.global_alloc)
+    {
+        if(in_range(pc,alloc.start,alloc.end))
+        {
+            return alloc.reg;
+        }
+    }
+
+    panic_reg(alloc,"Cannot find allocation for register {}",reg.reg_slot);
+}
+
+
 RegSlot add_untyped_local_reg(Function& func, u32 size, u32 flags)
 {
     const LocalSlot tmp_slot = {count(func.local.registers)};
@@ -262,6 +418,12 @@ RegSlot add_untyped_local_reg(Function& func, u32 size, u32 flags)
     return reg_slot;
 }
 
+RegSlot copy_reg_unaliased(Function& func, const Reg& reg)
+{
+    const u32 copy_mask = REG_FLOAT | SIGNED_FLAG | CONST;
+
+    return add_untyped_local_reg(func,reg.size * reg.count, reg.flags & copy_mask);
+}
 
 RegSlot new_tmp(Function& func, u32 size)
 {
@@ -321,131 +483,6 @@ b32 is_callee_saved(arch_target arch,u32 reg_idx)
 }
 
 
-void print_reg_name_internal(const Reg& reg,SymbolTable& table)
-{   
-    if(!is_valid_slot(reg.sym_slot))
-    {
-        const auto reg_slot = reg.reg_slot;
-        printf("t%d",reg.reg_slot.kind == reg_kind::local? reg_slot.local.handle : reg_slot.global.handle);
-    }
-
-    else
-    {
-        auto& sym = sym_from_slot(table,reg.sym_slot);
-        printf("%s",sym.name.buf);
-    }
-}
-
-
-void print_reg_name(LinearAlloc& alloc, RegSlot slot)
-{
-    switch(slot.kind)
-    {
-        case reg_kind::spec:
-        {
-            printf("%s",spec_reg_name(slot.spec));
-            break;
-        }
-
-        case reg_kind::local:
-        case reg_kind::global:
-        {
-            const auto &reg = reg_from_slot(*alloc.table,alloc.local,slot);
-            print_reg_name_internal(reg,*alloc.table);
-            break;
-        }
-    }
-}
-
-// Base case just print the string
-void log_reg2([[maybe_unused]] LinearAlloc& alloc, const String& fmt)
-{
-    printf("%s",fmt.buf);
-}
-
-template <typename Param>
-void log_reg_specifier([[maybe_unused]] LinearAlloc& alloc, const Param& parameter)
-{
-    // TODO: Is there a way to avoid repeating this, with the ITL template
-    // i.e an internal function that we can continue the chain on
-    if constexpr(std::is_integral_v<Param>)
-    {
-        if constexpr(sizeof(Param) > sizeof(u32))
-        {
-            printf("0x%lx",parameter);
-        }
-
-        else
-        {
-            printf("0x%x",parameter);
-        }
-    }
-
-    else if constexpr(std::is_convertible_v<Param,const char*>)
-    {
-        printf("%s",parameter);
-    }
-
-    else if constexpr(std::is_same_v<Param,RegSlot>)
-    {
-        print_reg_name(alloc,parameter);
-    }
-
-    else if constexpr(std::is_same_v<Param,spec_reg>)
-    {
-        printf("%s",spec_reg_name(parameter));
-    }
-
-    else
-    {
-        static_assert(false);
-    }
-}
-
-template <typename Param, typename ...Params>
-void log_reg2(LinearAlloc& alloc, const String& fmt, const Param& parameter, Params... parameters)
-{
-    if(!alloc.print)
-    {
-        return;
-    }
-
-    size_t i = 0;
-    for(i = 0; i < fmt.size; i++)
-    {
-        // NOTE: We rely on the null term here for peeking to be legal.
-        if(fmt[i] == '{' && fmt[i + 1] == '}')
-        {
-            log_reg_specifier(alloc, parameter);
-            i += 2;
-            break;
-        }
-
-        else
-        {
-            putchar(fmt[i]);
-        }
-    }
-
-    // Recursive on the next arg
-    if(i != fmt.size)
-    {
-        String copy = string_offset(fmt,i);
-        log_reg2(alloc, copy, parameters...);
-    }
-}
-
-template <typename ...Params>
-void logln_reg(LinearAlloc& alloc, const String& fmt, Params... parameters)
-{
-    if(!alloc.print)
-    {
-        return;
-    }
-
-    log_reg2(alloc,fmt,std::forward<Params>(parameters)...);
-    putchar('\n');
-}
 
 struct AbiInfo
 {

@@ -982,7 +982,7 @@ Option<parse_error> parse_file(Interloper& itl,const String& file, const String&
     reset_parser(parser,filename);
 
     const u32 cur = count(itl.file_tokens);
-    resize(itl.file_tokens,cur + 1);
+    resize_end(itl.file_tokens,1);
 
     const auto lines_opt = tokenize(file,filename,&parser.alloc->string_allocator,itl.file_tokens[cur]);
     if(!lines_opt)
@@ -1627,7 +1627,7 @@ void print_internal(Interloper& itl,const AstNode *root, int depth)
 
                 else
                 {
-                    println_itl(itl,"{} Access member: {} %t",Depth(depth + 2),member.name,member.expr_type);
+                    println_itl(itl,"{} Access member: {} {}",Depth(depth + 2),member.name,member.expr_type);
                 }
             }
 

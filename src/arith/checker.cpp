@@ -1,3 +1,5 @@
+void mark_symbol_aliased(Interloper& itl, AstNode* expr);
+
 struct BinType
 {
     Type* ltype;
@@ -603,6 +605,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
     return make_builtin(itl,builtin_type::void_t);
 }
 
+
 TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
 {
     auto* addr = reinterpret_cast<AddrOfNode*>(expr);
@@ -618,6 +621,9 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
     {
         return res.error();
     }
+
+    // If we take an addr on a locally defined symbol then we need to mark it as aliased
+    mark_symbol_aliased(itl,addr->expr);
 
     auto type = *res;
     if(type->flags & TYPE_CONST_STRUCT_ARG_FLAG)

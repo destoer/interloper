@@ -1,3 +1,4 @@
+#include <math.h>
 
 Block make_block(LabelSlot label_slot,BlockSlot block_slot,ArenaAllocator* list_allocator)
 {
@@ -32,20 +33,23 @@ String label_name(SymbolTable& table,u32 slot)
     return make_string(*table.string_allocator,name,len);
 }
 
-BlockSlot new_basic_block(Interloper &itl,Function &func)
+BlockSlot new_basic_block(Function& func, SymbolTable& table, ArenaAllocator* list_allocator)
 {
-    const u32 label_count = count(itl.symbol_table.label_lookup);
+    const u32 label_count = count(table.label_lookup);
 
-
-    const LabelSlot label_slot = add_label(itl.symbol_table,label_name(itl.symbol_table,label_count));
-    const BlockSlot block_slot = new_block(&itl.list_allocator,func,label_slot);
+    const LabelSlot label_slot = add_label(table,label_name(table,label_count));
+    const BlockSlot block_slot = new_block(list_allocator,func,label_slot);
 
     // offset is the block slot until full resolution
-    itl.symbol_table.label_lookup[label_slot.handle].offset = block_slot.handle;
+    table.label_lookup[label_slot.handle].offset = block_slot.handle;
 
     return block_slot;   
 }
 
+BlockSlot new_basic_block(Interloper &itl,Function &func)
+{
+    return new_basic_block(func,itl.symbol_table,&itl.list_allocator);
+}
 
 
 BlockSlot block_from_idx(u32 v)
@@ -158,7 +162,7 @@ BlockSlot add_fall(Interloper& itl,Function& func)
     return exit;
 }
 
-void check_block_branch([[maybe_unused]] Interloper& itl,Function& func, BlockSlot& block_slot)
+void check_block_branch(Function& func, BlockSlot& block_slot)
 {
     auto& block = block_from_slot(func,block_slot);
     block.branch_count += 1;
@@ -179,7 +183,7 @@ void emit_cond_branch(Interloper& itl,Function& func, BlockSlot block,BlockSlot 
     // build links into the cfg 
     add_cond_exit(func,block,target,fall);
 
-    check_block_branch(itl,func,block);
+    check_block_branch(func,block);
 }
 
 void branch_nez(Interloper& itl,Function& func, BlockSlot block,BlockSlot target,BlockSlot fall, RegSlot reg_slot)
@@ -192,16 +196,18 @@ void branch_eqz(Interloper& itl,Function& func, BlockSlot block,BlockSlot target
     emit_cond_branch(itl,func,block,target,fall,reg_slot,branch_cond_type::eqz);
 }
 
-void emit_branch(Interloper& itl, Function& func, BlockSlot block,BlockSlot target)
+void emit_branch(Function& func, BlockSlot block_slot,BlockSlot target)
 {
     const auto& target_block = block_from_slot(func,target);
 
     const Opcode opcode = make_branch_label(branch_type::branch,target_block.label_slot);
-    emit_block_internal(itl,func,block,opcode);
-    add_block_exit(func,block,target);
-    add_branch_exit(func,block);
 
-    check_block_branch(itl,func,block);
+    auto& block = block_from_slot(func,block_slot);
+    append(block.list,opcode);
+    add_block_exit(func,block_slot,target);
+    add_branch_exit(func,block_slot);
+
+    check_block_branch(func,block_slot);
 }
 
 struct BlockWorkList
@@ -397,174 +403,16 @@ void connect_flow_graph(Function& func)
     destroy_block_worklist(work_list);
 }
 
-void handle_src_regs(Function& func, Block& block, ConstSpan<RegSlot> src_span)
+
+Array<Block> ordered_cfg(Function& func)
 {
-    for(const auto& src : src_span)
-    {
-        // Only interested in local registers
-        if(src.kind != reg_kind::local)
-        {
-            continue;
-        }
+    Array<Block> in_order = copy_array(func.emitter.program);
 
-        const auto local = src.local;
-        auto& ir_reg = reg_from_local(func,local);
+    // // Emit blocks in terms of increasing PC
+    // heap_sort(in_order,[](const Block& v1, const Block& v2)
+    // {
+    //     return v1.pc_start > v2.pc_start;
+    // });
 
-        // ir reg, that is not stored in memory
-        if(!stored_in_mem(ir_reg) && !contains(block.def,local))
-        {
-            // used as src, without a def -> use
-            add(block.use,local); 
-        }
-    }
-}
-
-
-void handle_dst_regs(Function& func, Block& block, const ConstSpan<RegSlot>& dst_span)
-{
-    for(const auto& dst : dst_span)
-    {
-        // Only interested in local registers
-        if(dst.kind != reg_kind::local)
-        {
-            continue;
-        }
-
-        const auto local = dst.local;
-        assert(local.handle < count(func.local.registers));
-        auto& ir_reg = reg_from_local(func,local);
-
-        // used as dst before use, def 
-        if(!stored_in_mem(ir_reg) && !contains(block.use,local))
-        {
-            add(block.def,local);
-        }
-    }
-}
-
-
-// TODO: would it be cheaper to do this inside the emitter?
-void compute_use_def(Interloper& itl,Function& func)
-{
-    // each block
-    for(auto& block : func.emitter.program)
-    {
-        block.live_in = make_local_reg_set(func.local);
-        block.live_out = make_local_reg_set(func.local);
-        block.def = make_local_reg_set(func.local);
-        block.use = make_local_reg_set(func.local);
-
-        // ignore empty blocks
-        if(!block.list.start)
-        {
-            continue;
-        }
-        
-        // run a pass on the block
-        for(const OpcodeNode& node : block.list)
-        {
-            const auto regs = opcode_ir_reg_span(node.value,itl.reg_span);
-
-            handle_src_regs(func,block,regs.src);
-            handle_src_regs(func,block,regs.dst_src);
-
-            handle_dst_regs(func,block,regs.dst);
-        }
-
-        // if block has a use of a var it must be an input
-        // computed here for speed rather than in liveness func
-        bit_set_union(block.live_in.bit_set,block.use.bit_set);        
-    }
-}
-
-BlockSlot find_last_reachable_block(Function& func)
-{
-    // Find last node that is reachable from the first node
-    const BlockSlot entry_slot = block_from_idx(0);
-    auto& entry_block = block_from_slot(func,entry_slot);
-
-    const auto bit_opt = bit_set_last(entry_block.links);
-    return block_from_idx(bit_opt.value());
-}
-
-void compute_var_live(Interloper& itl, Function& func)
-{
-    // empty function we are done!!
-    if(!count(func.emitter.program))
-    {
-        return;
-    }
-
-    // first compute a use def chain for each block
-    compute_use_def(itl,func);
-
-    const auto last_reachable_block = find_last_reachable_block(func);
-
-    // run a liveness pass
-    BlockWorkList work_list = make_block_worklist(func);
-
-    // backprop until we get no changes to account for loops!
-    b32 modified = true;
-
-    while(modified)
-    {
-        modified = false;
-        reset_block_worklist(work_list,last_reachable_block);
-
-        // run pass on cur block
-        while(work_list.to_visit)
-        {
-            const BlockSlot cur = pop(work_list.to_visit);
-            auto& block = block_from_slot(func,cur);
-
-            // used as a use -> input
-            // NOTE: computed above in use def for speed 
-            // as it will not change from propagation
-            // set_union(block.input,block.use);
-
-            // input of exit -> output
-            for(const auto& block_slot : block.exit)
-            {
-                const auto& exit = block_from_slot(func,block_slot);
-                modified |= bit_set_union(block.live_out.bit_set,exit.live_in.bit_set);
-            }
-
-            // finally if there is no def for an output 
-            // then it must be an input (the value must arise somewhere)  
-            modified |= bit_set_difference(block.live_in.bit_set,block.live_out.bit_set,block.def.bit_set);
-
-            append_worklist(work_list,block.entry);
-            append_worklist(work_list,block.exit);
-        }
-    }
-
-    destroy_block_worklist(work_list);
-
-
-    if(itl.print_ir)
-    {
-        dump_cfg(itl,func);
-    }
-}
-
-void destroy_block_use_def(Block& block)
-{
-    destroy_local_reg_set(block.def);
-    destroy_local_reg_set(block.use);
-}
-
-void destroy_block_liveness(Block& block)
-{
-    destroy_local_reg_set(block.live_in);
-    destroy_local_reg_set(block.live_out);
-}
-
-void destroy_liveness_info(Function& func)
-{
-    for(auto& block : func.emitter.program)
-    {
-        destroy_block_use_def(block);
-        destroy_block_liveness(block);
-        destroy_bit_set(block.links);
-    }
+    return in_order;
 }

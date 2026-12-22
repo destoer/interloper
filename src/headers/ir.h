@@ -48,6 +48,13 @@ static_assert(MACHINE_REG_SIZE >= 3);
 
 static constexpr lowered_reg_t REG_FREE = 0xffff'ffff;
 
+struct RegAllocation
+{
+    lowered_reg_t reg = REG_FREE;
+    u32 start = U32_MAX;
+    u32 end = U32_MAX;
+};
+
 struct Reg
 {
     // Where is this register allocated
@@ -69,19 +76,16 @@ struct Reg
     // where is the current offset for its section?
     u32 offset = 0;
 
-    // Where is this register globally allocated if at all
-    lowered_reg_t global_reg = REG_FREE;
-    // Where does this register reside in the current block?
-    lowered_reg_t local_reg = REG_FREE;
+    // Where is this register globally allocated for each range
+    Array<RegAllocation> global_alloc;
 
     // Registers that it has fixed interactions with
     // Attempt to allocate register into here to avoid shuffles.
-    u32 hint = 0;
-
-    u32 cur_local_uses = 0;
-    Array<u32> local_uses;
+    u32 hint = REG_FREE;
 
     u32 flags = 0;
+
+    u32 spill_cost = 0;
 };
 
 struct RegTable
@@ -210,6 +214,8 @@ struct Block
     OpcodeList list;
     u32 branch_count = 0;
 
+    u32 loop_depth = 0;
+
     // Kept as centralized copies in the emitter sets
     u32 flags = 0;
 
@@ -231,6 +237,8 @@ struct Block
     LocalRegSet use;
 
     BitSet links;
+    u32 pc_start = 0;
+    u32 pc_end = 0;
 };
 
 void add_func_exit(Function& func, BlockSlot slot);

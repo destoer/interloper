@@ -238,27 +238,18 @@ void push_float_arg(Interloper& itl, Function& func, ArgPass& pass, RegSlot src)
     emit_directive_reg1(itl,func,directive_type::push_float_arg,v1);
 }
 
-
-void reload_slot(Interloper& itl, Function& func, const Reg& reg)
+Opcode make_reload_slot_to(RegSlot dst,RegSlot slot)
 {
-    if(stored_in_mem(reg))
-    {
-        return;
-    }
-
-    const DirectiveReg v1 = {.slot=reg.reg_slot,.type=ir_reg_type::directive};
-    emit_directive_reg1(itl,func,directive_type::reload_slot,v1);
+    const auto dst_operand = make_reg_operand(dst,ir_reg_type::dst);
+    const auto slot_operand = make_reg_operand(slot,ir_reg_type::directive);
+    return make_directive_two(directive_type::reload_slot_to,dst_operand,slot_operand);
 }
 
-void spill_slot(Interloper& itl, Function& func, const Reg& reg)
+Opcode make_spill_slot_to(RegSlot src,RegSlot slot)
 {
-    if(stored_in_mem(reg))
-    {
-        return;
-    }
-
-    const DirectiveReg v1 = {.slot=reg.reg_slot,.type=ir_reg_type::directive};
-    emit_directive_reg1(itl,func,directive_type::spill_slot,v1);
+    const auto src_operand = make_reg_operand(src,ir_reg_type::src);
+    const auto slot_operand = make_reg_operand(slot,ir_reg_type::directive);
+    return make_directive_two(directive_type::spill_slot_to,src_operand,slot_operand);
 }
 
 Opcode make_mov_unlock(RegSlot dst, spec_reg spec)

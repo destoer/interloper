@@ -4,7 +4,7 @@ Option<itl_error> access_struct_member(Interloper& itl, Type* ltype, AccessMembe
 
     if(!member_opt)
     {
-        return compile_error(itl,itl_error::undeclared,"No such member {} for type %t",name,ltype);
+        return compile_error(itl,itl_error::undeclared,"No such member {} for type {}",name,ltype);
     }
 
     const auto member = member_opt.value();

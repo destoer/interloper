@@ -1113,12 +1113,18 @@ void cqo(AsmEmitter& emitter)
 
 void udiv_x86(AsmEmitter& emitter, x86_reg src)
 {
+    // mov rdx, 0
+    mov_imm(emitter,x86_reg::rdx,0);
+
     // udiv r64
     emit_arith_fixed(emitter,src,6);
 }
 
 void sdiv_x86(AsmEmitter& emitter, x86_reg src)
 {
+    // cqo
+    cqo(emitter);
+
     // idiv r64
     emit_arith_fixed(emitter,src,7);
 }
@@ -1906,7 +1912,10 @@ void emit_func(Interloper& itl, Function& func)
 {
     const u32 func_idx = add_func(itl.asm_emitter,func);
 
-    for(auto& block : func.emitter.program)
+    
+    Array<Block> in_order = ordered_cfg(func);
+
+    for(auto& block : in_order)
     {
         // store cur relative offset to finalise later
         write_cur_rel_offset(itl,block.label_slot);
@@ -1916,6 +1925,8 @@ void emit_func(Interloper& itl, Function& func)
             emit_opcode(itl.asm_emitter,node.value);
         }
     }
+
+    destroy_arr(in_order);
 
     end_func(itl.asm_emitter,func_idx);
 }

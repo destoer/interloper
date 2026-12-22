@@ -1,15 +1,32 @@
+#include "backend/reg_alloc/register_file.cpp"
 #include "backend/lower_reg.cpp"
 
-void allocate_and_rewrite_opcode(LinearAlloc& alloc, Block& block, OpcodeNode* node)
+GraphAlloc make_graph_alloc(b32 print,b32 stack_only, b32 debug, RegTable local, SymbolTable* table,arch_target arch);
+void destroy_graph_alloc(GraphAlloc& alloc);
+ConstLoweredRegSpan graph_allocate_registers(GraphAlloc& alloc,Block& block,OpcodeNode* node, const ConstIrRegSpan& ir_reg);
+void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func);
+
+Reg& reg_from_slot(GraphAlloc& alloc, LocalSlot slot)
 {
-    const auto ir_span = opcode_ir_reg_span(node->value,alloc.ir_reg_span);
-    const auto lowered_reg_span = linear_allocate_registers(alloc,block,node,ir_span,alloc.lowered_reg_span);
+    return reg_from_local(alloc.local,slot);
+}
+
+Reg& reg_from_slot(GraphAlloc& alloc, RegSlot slot)
+{
+    return reg_from_slot(*alloc.table,alloc.local,slot);
+}
+
+
+void allocate_and_rewrite_opcode(GraphAlloc& alloc, Block& block, OpcodeNode* node)
+{
+    const auto ir_span = opcode_ir_reg_span(node->value,alloc.ir_reg);
+    const auto lowered_reg_span = graph_allocate_registers(alloc,block,node,ir_span);
 
     auto& opcode = node->value;
     lower_opcode(alloc,opcode,lowered_reg_span);
 }
 
-OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,[[maybe_unused]] Function &func, LinearAlloc& alloc, Block& block, OpcodeNode* node)
+OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,[[maybe_unused]] Function &func, GraphAlloc& alloc, Block& block, OpcodeNode* node)
 {
     const auto& opcode = node->value;
 
@@ -38,7 +55,7 @@ OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,[[maybe_unused]] Function &
     return node;
 }
 
-OpcodeNode* allocate_opcode_addr_pass([[maybe_unused]] Interloper& itl,[[maybe_unused]] Function &func, LinearAlloc& alloc, Block& block, OpcodeNode* node, const Opcode& stack_clean)
+OpcodeNode* allocate_opcode_addr_pass(Interloper& itl,[[maybe_unused]] Function &func, GraphAlloc& alloc, Block& block, OpcodeNode* node, const Opcode& stack_clean)
 {
     const auto& opcode = node->value;
 
@@ -126,45 +143,38 @@ OpcodeNode* allocate_opcode_addr_pass([[maybe_unused]] Interloper& itl,[[maybe_u
 }
 
 
-void allocation_reg_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
+void allocation_reg_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
 {
-    for(auto& block : func.emitter.program)
+    
+    for(u32 b = 0; b < count(func.emitter.program); b++)
     {
+        auto& block = func.emitter.program[b];
+
         log(alloc.print,"\nprocessing L%d:\n\n",block.label_slot.handle);
 
-        linear_setup_new_block(alloc,block);
 
         OpcodeNode *node = block.list.start;
-
+        
         while(node)
         {
-            clean_dead_regs(alloc);
-
             node = allocate_opcode_reg_pass(itl,func,alloc,block,node);
-            alloc.pc++;
-        }
 
-        clean_dead_regs(alloc);
-        correct_live_out(alloc,block);
+            // In a stack alloc we are actively using the allocation sets
+            // and we need to reset them every instruction
+            if(alloc.stack_only)
+            {
+                reset_register_files(alloc);
+            }
+        }
     }
 }
 
-void allocation_addr_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
+void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
 {
-    if(alloc.total_misplaced != 0)
-    {
-        log(alloc.print,"%s: Total misplaced %d\n",func.name.buf,alloc.total_misplaced);
-    }
-
     // Figure out how large a stack we need and put everything on it
     finish_stack_alloc(alloc);
 
     log(alloc.stack_alloc.print,"calling stack size: %d\n",func.sig.call_stack_size + GPR_SIZE);
-
-    if(alloc.print)
-    {
-        print_reg_alloc(alloc);
-    }
 
     auto& entry = func.emitter.program[0];
     const u32 SP = arch_sp(itl.arch);
@@ -254,7 +264,7 @@ void allocation_addr_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
         }
     }
 
-    destroy_linear_alloc(alloc);
+    destroy_graph_alloc(alloc);
 }
 
 void setup_passing_constraints(Function& func)
@@ -279,14 +289,19 @@ void setup_passing_constraints(Function& func)
 
 void allocate_registers(Interloper& itl,Function &func)
 {
-    auto alloc = make_linear_alloc(itl.print_reg_allocation,itl.stack_alloc,itl.debug,func.local,&itl.symbol_table,itl.arch);
+    auto alloc = make_graph_alloc(itl.print_reg_allocation,itl.stack_alloc,itl.debug,
+        func.local,&itl.symbol_table,itl.arch);
+
 
     log(alloc.print,"allocating registers for %s\n",func.name.buf);
 
-    linear_allocate(alloc,itl,func);
-
-    // Done after allocation pass to ensure these instructions are first!
     setup_passing_constraints(func);
+
+    graph_allocate(alloc,itl,func);
+
+    // override with function stack alloc
+    alloc.stack_only |= func.stack_alloc;
+
 
     if(itl.print_ir)
     {

@@ -1,18 +1,18 @@
 #include <interloper.h>
 
 #include "backend/pool.cpp"
-#include "backend/reg.cpp"
+#include "backend/reg_alloc/reg.cpp"
 #include "backend/emitter.cpp"
 #include "backend/cfg.cpp"
 #include "backend/asm.cpp"
 #include "backend/x86/asm.cpp"
+#include "backend/rewrite_opcode.cpp"
 
-#include "backend/stack_allocator.cpp"
+#include "backend/reg_alloc/stack_allocator.cpp"
 #include "backend/disass.cpp"
 #include "backend/lower_ir.cpp"
 #include "backend/x86/ir_x86.cpp"
-#include "backend/linear_alloc.cpp"
-#include "backend/reg_allocator.cpp"
+#include "backend/reg_alloc/graph_colouring.cpp"
 #include "backend/elf.cpp"
 #include "backend/intrin.cpp"
 #include "backend/memory.cpp"
@@ -33,7 +33,6 @@ TypedAddr index_arr(Interloper& itl, Function& func, IndexNode* index);
 #include "arith/compile.cpp"
 
 
-
 Option<itl_error> func_graph_pass(Interloper& itl, Function& func)
 {
     // if final block has no return and this is a void func insert one
@@ -47,12 +46,10 @@ Option<itl_error> func_graph_pass(Interloper& itl, Function& func)
         }
     }
 
+    correct_aliased_regs(itl,func);
+
     // connect up the cfg
     connect_flow_graph(func); 
-
-    // do liveness analysis
-    compute_var_live(itl,func);
-
 
     // now check a function exit is reachable from the entry block of the function
     // for a void func this should always be possible as everything should hit the bottom return
@@ -336,14 +333,26 @@ void compile_stmt_unk(Interloper& itl, [[maybe_unused]] Function& func, AstNode*
     compile_panic(itl,itl_error::invalid_expr,"[COMPILE]: Unknown statement: {}",AST_INFO[static_cast<u32>(node->type)].name);   
 }
 
-void compile_block(Interloper& itl, Function& func,AstBlock& block)
+void compile_block(Interloper& itl, Function& func,AstBlock& block, bool in_loop = false)
 {
+    const u32 old = itl.loop_depth;
+
+    if(in_loop)
+    {
+        itl.loop_depth += 1;
+    }
+
+    auto& ir_block = block_from_slot(func,cur_block(func));
+    ir_block.loop_depth = itl.loop_depth;
+
     for(AstNode* stmt : block.statement)
     {
         itl.ctx.expr = stmt;
         const auto& ast_info = AST_INFO[static_cast<u32>(stmt->type)];
         ast_info.compile_stmt(itl,func,stmt);
     }
+
+    itl.loop_depth = old;
 
     compile_defer(itl,func,block.defer_start,block.defer_end);
 }

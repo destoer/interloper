@@ -228,9 +228,9 @@ static constexpr u32 MAX_OPCODE_REGS = 8;
 
 struct IrRegSpanStorage
 {
-    std::array<RegSlot,MAX_OPCODE_REGS> src;
-    std::array<RegSlot,MAX_OPCODE_REGS> dst;
-    std::array<RegSlot,MAX_OPCODE_REGS> dst_src;
+    std::array<RegSlot,MAX_OPCODE_REGS> src = {};
+    std::array<RegSlot,MAX_OPCODE_REGS> dst = {};
+    std::array<RegSlot,MAX_OPCODE_REGS> dst_src = {};
 };
 
 struct IrRegSpan
@@ -722,7 +722,6 @@ static constexpr std::array OP_GROUP_NAMES =
     "branch_label",
     "branch_reg",
     "branch_cond",
-    "branch_cond_flag",
     "branch_cmp",
     "branch_cmp_imm",
     "branch_cmp_flag",
@@ -818,8 +817,8 @@ enum class directive_type
 {
     push_arg,
     push_float_arg,
-    reload_slot,
-    spill_slot,
+    reload_slot_to,
+    spill_slot_to,
     clean_args,
     lock_reg_set,
     unlock_reg_set,
@@ -832,7 +831,6 @@ enum class directive_type
     alloc_local_array,
     alloc_global_array,
     load_const_float,
-    live_var,
     spill,
     load,
     spill_func_bounds
@@ -842,8 +840,8 @@ static constexpr std::array DIRECTIVE_NAMES =
 {
     "push_arg",
     "push_float_arg",
-    "reload_slot",
-    "spill_slot",
+    "reload_slot_to",
+    "spill_slot_to",
     "clean_args",
     "lock_reg_set",
     "unlock_reg_set",
@@ -856,7 +854,6 @@ static constexpr std::array DIRECTIVE_NAMES =
     "alloc_local_array",
     "alloc_global_array",
     "load_const_float",
-    "live_var",
     "spill",
     "load",
     "spill_func_bounds"
@@ -1402,4 +1399,5 @@ struct Opcode
     };
 
     opcode_state state = opcode_state::ir;
+    u32 pc = 0;
 };
