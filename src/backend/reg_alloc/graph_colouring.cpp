@@ -377,13 +377,10 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
 
             // Now we have spilled rerun the entire process.
             clear_variable_graph(graph);
-
-            printf("Allocation of registers failed for %s\n",func.name.buf);
             return;
         }
     }
 
-    printf("Allocated registers for %s\n",func.name.buf);
 
 
     // Run through and assign the registers

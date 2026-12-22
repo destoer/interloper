@@ -115,7 +115,7 @@ void init_regs(GraphAlloc& alloc)
     add_reg(alloc.gpr.local,x86_reg::r15);
 
     // add sse regs
-    add_reg(alloc.fpr.local,x86_reg::xmm0);
+    // add_reg(alloc.fpr.local,x86_reg::xmm0);
     add_reg(alloc.fpr.local,x86_reg::xmm1);
     add_reg(alloc.fpr.local,x86_reg::xmm2);
     add_reg(alloc.fpr.local,x86_reg::xmm3);
