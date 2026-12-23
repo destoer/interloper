@@ -362,20 +362,5 @@ void find_program_ranges(Interloper& itl, Function& func, ProgramRange& program)
             // dst only regs have have a later pc
             update_regs_range(program,block,opcode.pc + 1,regs.dst);
         }
-        
-
-        // if its live out then consider it used in every exit of use
-        // TODO: We may want to optimize this with a bit set and?
-        for(const LocalSlot slot : block.live_out)
-        {
-            for(const BlockSlot exit: block.exit)
-            {
-                auto& exit_block = block_from_slot(func,exit);
-                if(contains(exit_block.use,slot))
-                {
-                    update_range(program,slot,block,exit_block.pc_start);
-                }
-            }
-        }
     }
 }
