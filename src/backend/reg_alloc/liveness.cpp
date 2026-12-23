@@ -37,6 +37,24 @@ ProgramRange make_linear_program(Function& func)
     return program;
 }
 
+void clear_linear_program(ProgramRange& program)
+{
+    for(auto& var : program.var)
+    {
+        destroy_arr(var.range);
+    }
+}
+
+void destroy_linear_program(ProgramRange& program)
+{
+    for(auto& var : program.var)
+    {
+        destroy_arr(var.range);
+    }
+
+    destroy_arr(program.var);
+}
+
 void number_cfg(Function& func)
 {
     u32 pc = 0;
@@ -318,10 +336,9 @@ void compute_var_live(Interloper& itl, Function& func)
 }
 
 
-ProgramRange find_program_ranges(Interloper& itl, Function& func)
+void find_program_ranges(Interloper& itl, Function& func, ProgramRange& program)
 {
-    ProgramRange program = make_linear_program(func);
-
+    clear_linear_program(program);
     compute_var_live(itl,func);
 
     // for each block
@@ -361,6 +378,4 @@ ProgramRange find_program_ranges(Interloper& itl, Function& func)
             }
         }
     }
-
-    return program;
 }

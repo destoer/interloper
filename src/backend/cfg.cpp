@@ -276,6 +276,8 @@ void connect_node(Function& func,BlockWorkList& work_list, BlockSlot slot)
     reset_block_worklist(work_list,slot);
     auto& block = block_from_slot(func,slot);
     
+    // Destroy any existing links
+    destroy_bit_set(block.links);
     block.links = make_bit_set(count(func.emitter.program));
 
     // while we still have unseen nodes

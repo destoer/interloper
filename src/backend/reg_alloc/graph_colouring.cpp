@@ -160,6 +160,25 @@ void clear_variable_graph(VariableGraph& graph)
     clear_arr(graph.to_spill_list);
 }
 
+void destroy_variable_graph(VariableGraph& graph)
+{
+    for(auto& node : graph.node)
+    {
+        destroy_local_reg_set(node.adjacent_set);
+        destroy_arr(node.adjacent_list);
+    }
+
+    destroy_arr(graph.node);
+    destroy_arr(graph.spill_cost);
+
+    destroy_local_reg_set(graph.to_colour_set);
+    destroy_arr(graph.to_colour_list);
+
+    destroy_local_reg_set(graph.to_spill_set);
+    destroy_arr(graph.to_spill_list);
+}
+
+
 void build_interference_graph(VariableGraph& graph, ProgramRange& program)
 {
     for(auto& node : graph.node)
@@ -427,11 +446,12 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
     bool done = false;
 
     VariableGraph graph = make_variable_graph(func);
+    ProgramRange program = make_linear_program(func);
 
     while(!done)
     {
         // Run liveness analysis and actually build the ranges
-        ProgramRange program = find_program_ranges(itl,func);
+        find_program_ranges(itl,func,program);
 
         build_interference_graph(graph,program);
         calc_spill_costs(graph,alloc);
@@ -448,7 +468,9 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
             func.stack_alloc = true;
 
             // Now we have spilled rerun the entire process.
-            clear_variable_graph(graph);
+            // clear_variable_graph(graph);
+            destroy_variable_graph(graph);
+            destroy_linear_program(program);
             return;
         }
     }
@@ -467,5 +489,6 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
         }
     }
 
-    clear_variable_graph(graph);
+    destroy_linear_program(program);
+    destroy_variable_graph(graph);
 }
