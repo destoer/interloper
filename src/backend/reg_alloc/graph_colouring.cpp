@@ -369,7 +369,7 @@ void setup_passing_constraints(GraphAlloc& alloc, Function& func)
             auto& reg = reg_from_slot(alloc,fixed.slot);
             
             // Ensure this is spilled instantly to the stack
-            if(reg.flags & ALIASED)
+            if(reg.flags & ALIASED && !alloc.stack_only)
             {
                 const auto spill = make_spill_slot_to(fixed.slot,fixed.slot);
                 node = insert_after(entry.list,node,spill);

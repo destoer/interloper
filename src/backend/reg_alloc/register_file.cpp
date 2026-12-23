@@ -196,7 +196,7 @@ lowered_reg_t reload_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlo
 
     insert_node(block.list,node,opcode,type);
 
-    assert(!is_mem_unallocated(ir_reg));
+    panic_reg_cond(is_mem_unallocated(ir_reg),alloc,"Register {} is unallocated for reload",slot);
 
     return reg;
 }

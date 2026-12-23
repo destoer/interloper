@@ -114,13 +114,10 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
         return func_def.func;
     }
 
-    Function func;
-    func.name = func_def.name;
-    func.root = func_def.root;
-    func.name_space = func_def.name_space;
+    // If we have a generic function deduce its arguments and check if it exists
+    Array<Generic> generic_overload;
 
-    // Handle generic functions.
-    if(func.root && func.root->generic)
+    if(func_def.root && func_def.root->generic)
     {
         // This is a forced type check as we have no calling context we do actually have an instantiation of the function.
         if(forced)
@@ -133,16 +130,13 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
             return compile_error(itl,itl_error::invalid_statement,"Generic function call {} has no calling context.",func_def.name);
         }
 
-        func.from_generic = true;
-        
-        const auto res = deduce_generic_func(itl,*func.root,func.name_space,func_call);
+        const auto res = deduce_generic_func(itl,*func_def.root,func_def.name_space,func_call);
         if(!res)
         {
             return res.error();
         }
-        
-
-        Array<Generic> generic_overload = *res;
+    
+        generic_overload = *res;
 
         // Scan and see if overload already exists
         if(func_def.generic_overload)
@@ -155,10 +149,36 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
                 return func;
             }
         }
+    }
 
+    auto* func_ptr = reinterpret_cast<Function*>(allocate(itl.func_table.arena,sizeof(Function)));
+    auto& func = *func_ptr;
+    func = {};
+        
+    if(!forced)
+    {
+        // mark it used
+        push_var(itl.func_table.used,func_ptr);
+    }
+
+    // Type checked only delete later after checking done
+    else
+    {
+        push_var(itl.func_table.unused,func_ptr);
+    }
+
+    func.name = func_def.name;
+    func.root = func_def.root;
+    func.name_space = func_def.name_space;
+
+    // Handle generic functions.
+    if(generic_overload)
+    {
+        func.from_generic = true;
         func.root = reinterpret_cast<FuncNode*>(copy_ast(itl,reinterpret_cast<AstNode*>(func.root)));
 
         func.root->generic = generic_overload;
+        func.call_info.generic = make_const_span(func.root->generic,0,count(func.root->generic));
         add_copy_data_pointer(itl,&func.root->generic.data);
 
         func.root->generic_call = func_call;
@@ -180,75 +200,50 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
 
         // TODO: Generate a full generic name
         func.name = cat_string(itl.string_allocator,func.name,overload_name); 
+
+        // Mark this overload as instanced
+        push_var(func_def.generic_overload,func_ptr);
     }
 
-    // parse in function signature on demand
-    else if(func.root)
+    // concrete function
+    else 
     {
-        const auto sig_err = parse_func_sig(itl,&func.local,func_def.name_space,func.sig,*func.root,func_sig_kind::function);
-        if(sig_err)
+        func_def.func = func_ptr;
+
+        if(func.root)
         {
-            return *sig_err;
+            const auto sig_err = parse_func_sig(itl,&func.local,func_def.name_space,func.sig,*func.root,func_sig_kind::function);
+            if(sig_err)
+            {
+                return *sig_err;
+            }
+
+            func.root->attr = func.sig.attribute;
         }
 
-        func.root->attr = func.sig.attribute;
-    }
+        // Dummy function
+        else
+        {
+            push_var(func.sig.return_type,make_builtin(itl,builtin_type::void_t));
 
-    // dummy func creation
-    else
-    {
-        push_var(func.sig.return_type,make_builtin(itl,builtin_type::void_t));
-
-        // create a dummy basic block
-        new_basic_block(itl,func);
+            // create a dummy basic block
+            new_basic_block(itl,func);
+        }
     }
 
     // add as a label as it this will be need to referenced by call instrs
     // in the ir to get the name back
     func.label_slot = add_label(itl.symbol_table,func.name);
 
-    // write back the slot
-    auto* func_ptr = reinterpret_cast<Function*>(allocate(itl.func_table.arena,sizeof(Function)));
-
     // Cache the call information for the func
     func.call_info.label_slot = func.label_slot;
     func.call_info.sig = func.sig;
     func.call_info.name = func.name;
     func.call_info.flags = 0;
+
     if(func.root)
     {
-        func.call_info.generic = make_const_span(func.root->generic,0,count(func.root->generic));
-    }
-
-    *func_ptr = func;
-
-    if(func.from_generic)
-    {
-        // Mark this overload as instanced
-        push_var(func_def.generic_overload,func_ptr);
-    }
-
-    else
-    {
-        // If this is an ordinary function mark it as concrete
-        func_def.func = func_ptr;
-    }
-
-    if(!forced)
-    {
-        // mark it used
-        push_var(itl.func_table.used,func_ptr);
-    }
-
-    // Type checked only delete later after checking done
-    else
-    {
-        push_var(itl.func_table.unused,func_ptr);
-    }
-
-    if(func_ptr->root)
-    {
-        const auto block_err = type_check_function(itl,*func_ptr);
+        const auto block_err = type_check_function(itl,func);
         if(block_err)
         {
             return *block_err;

@@ -407,6 +407,17 @@ void panic_reg(GraphAlloc& alloc, const String& fmt, Params... parameters)
     exit(1);
 }
 
+template <typename ...Params>
+void panic_reg_cond(bool cond, GraphAlloc& alloc, const String& fmt, Params... parameters)
+{
+    if(!cond)
+    {
+        return;
+    }
+
+    panic_reg(alloc,fmt,std::forward<Params>(parameters)...);
+}
+
 lowered_reg_t find_allocation(GraphAlloc& alloc, const Reg& reg, OpcodeNode* node)
 {
     const auto pc = node->value.pc;
