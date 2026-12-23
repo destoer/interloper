@@ -391,7 +391,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 TypeResult compute_known_float_arith(Interloper& itl, ArithBinNode* bin)
@@ -545,7 +545,7 @@ u64 compute_known_unary_arith(ArithUnaryNode* unary)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
@@ -799,5 +799,5 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
         }
     }
 
-    assert(false);
+    unreachable();
 }

@@ -27,6 +27,8 @@ const Symbol& sym_from_slot(const SymbolTable &table, SymSlot slot)
     return table.sym_lookup[slot.handle]; 
 }
 
+const char* spec_reg_name(spec_reg reg);
+
 Reg& reg_from_slot(SymbolTable &table,RegTable& local, const RegSlot& slot)
 {
     switch(slot.kind)
@@ -44,10 +46,9 @@ Reg& reg_from_slot(SymbolTable &table,RegTable& local, const RegSlot& slot)
         // These don't have registers backing them
         default:
         {
-            assert(false);
+            crash_and_burn("Attempt to access special register as slot %s",spec_reg_name(slot.spec));
         }
     }
-
 }
 
 Reg& reg_from_slot(SymbolTable &table,Function& func, const RegSlot& slot)

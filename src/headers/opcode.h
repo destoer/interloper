@@ -221,7 +221,7 @@ inline bool operator == (const RegSlot& v1, const RegSlot &v2)
         case reg_kind::spec: return v1.spec == v2.spec;
     }
 
-    assert(false);
+    unreachable();
 }
 
 static constexpr u32 MAX_OPCODE_REGS = 8;
@@ -527,7 +527,7 @@ inline shift_op shift_type_to_op(shift_type type, bool sign)
         case shift_type::left: return shift_op::lsl; 
     }
 
-    assert(false);
+    unreachable();
 }
 
 static constexpr std::array SHIFT_NAMES = 

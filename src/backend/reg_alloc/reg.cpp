@@ -495,7 +495,7 @@ b32 is_callee_saved(arch_target arch,u32 reg_idx)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 
@@ -573,7 +573,8 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
                     return x86_reg::rsp;
                 }
             }
-            assert(false);
+
+            break;
         }
 
 
@@ -586,7 +587,8 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
                     return x86_reg::rax;
                 }
             }
-            assert(false);
+
+            break;
         }
 
         case spec_reg::rv_fpr: 
@@ -598,7 +600,8 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
                     return x86_reg::xmm0;
                 }
             }
-            assert(false);
+
+            break;
         }
 
 
@@ -625,7 +628,6 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
                     return x86_reg::rdi;
                 }
             }
-            assert(false);
             break;
         }
 
@@ -638,13 +640,14 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
                     return x86_reg::rsi;
                 }
             }
-            assert(false);
             break;
         }
 
 
         default: crash_and_burn("unhandled special reg %x\n",static_cast<u32>(spec)); 
-    }    
+    }
+    
+    unreachable();
 }
 
 spec_reg return_reg_from_type(const Type* type)
@@ -693,7 +696,7 @@ std::pair<u32,lowered_reg_t> reg_offset(Interloper& itl,const Reg& ir_reg, u32 s
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 

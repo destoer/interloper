@@ -191,7 +191,7 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
     );
 
     // RA is callee saved
-    const u32 CALLEE_FPR_SAVED_MASK = (1 << arch_frv(alloc.arch));
+    [[maybe_unused]] const u32 CALLEE_FPR_SAVED_MASK = (1 << arch_frv(alloc.arch));
 
     // we dont want to save these on start
     if(func.name != "start")
@@ -208,7 +208,8 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
             frame_offset += 1;
         }
 
-        alloc.fpr.saved_set = alloc.fpr.used_set & ~(CALLEE_FPR_SAVED_MASK);
+        // TODO: We are going to save all regs for now as we are not sure of side effects.
+        alloc.fpr.saved_set = alloc.fpr.used_set /*& /~(CALLEE_FPR_SAVED_MASK)*/;
 
         // return addr + saved regs + call stack
         const u32 call_align = frame_offset + popcount(alloc.gpr.saved_set) + popcount(alloc.fpr.saved_set) + (func.sig.call_stack_size / GPR_SIZE);

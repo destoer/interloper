@@ -344,6 +344,7 @@ ConstDataResult read_const_data(Interloper& itl, Type* type, PoolSlot slot, u32 
     }
 
     assert(false);
+    return {};
 }
 
 ConstDataResult read_const_sym(Interloper& itl, Symbol& sym)

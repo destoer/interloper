@@ -14,7 +14,7 @@ RegisterFile& get_register_file(GraphAlloc& alloc, reg_type rtype)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 RegisterFile& get_register_file(GraphAlloc& alloc, Reg& reg)
@@ -214,7 +214,6 @@ void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u3
     auto& ir_reg = reg_from_slot(alloc,slot);
     auto& regs = get_register_file(alloc,ir_reg);
 
-    const u32 size = ir_reg.size * ir_reg.count;
 
     if(ir_reg.segment == reg_segment::constant)
     {
@@ -224,7 +223,7 @@ void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u3
     }
 
     // TODO: handle if structs aren't always in memory
-    assert(size <= GPR_SIZE);
+    assert(ir_reg.size * ir_reg.count <= GPR_SIZE);
 
     // we have not spilled this value on the stack yet we need to actually allocate its position
 

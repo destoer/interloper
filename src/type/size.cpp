@@ -46,7 +46,8 @@ u32 type_size(Interloper& itl,const Type *type)
 
         case type_class::tuple_t:
         {
-            assert(false);
+            crash_and_burn("Tried to get size of a tuple");
+            return 0;
         }
 
         case type_class::builtin_t:
@@ -56,7 +57,7 @@ u32 type_size(Interloper& itl,const Type *type)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 

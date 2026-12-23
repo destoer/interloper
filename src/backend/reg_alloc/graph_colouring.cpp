@@ -65,7 +65,7 @@ lowered_reg_t graph_allocate_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 void graph_allocate_reg_span(GraphAlloc& alloc,Block& block,OpcodeNode* node, const ConstSpan<RegSlot>& regs, 

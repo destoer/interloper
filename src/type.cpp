@@ -194,7 +194,7 @@ ConstValueResult access_type_info(Interloper& itl,const TypeDecl& type_decl, con
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 TypeResult access_type_info(Interloper& itl, Function& func, RegSlot dst_slot, const TypeDecl& type_decl, const String& member_name)

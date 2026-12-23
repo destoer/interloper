@@ -369,8 +369,7 @@ b32 plain_type_equal(const Type* ltype, const Type* rtype)
 
         default:
         {
-            assert(false);
-            break;
+            unimplemented("Plain type equal for %d",static_cast<u32>(ltype->kind));
         }
     }
 }

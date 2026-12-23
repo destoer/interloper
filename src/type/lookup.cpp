@@ -90,7 +90,11 @@ Type* copy_type(Interloper& itl, const Type* type)
             return reinterpret_cast<Type*>(copy);
         }
 
-        case type_class::tuple_t: assert(false); break;
+        case type_class::tuple_t: 
+        {
+            unimplemented("Cannot copy tuple");
+            return nullptr;
+        }
 
         case type_class::builtin_t:
         {
@@ -98,7 +102,7 @@ Type* copy_type(Interloper& itl, const Type* type)
         }
     }
 
-    assert(false);    
+    unreachable();
 }
 
 Result<TypeDecl*,itl_error> lookup_type(Interloper& itl,const TypeLookupInfo& info)
@@ -214,7 +218,7 @@ Type* make_base_type(Interloper& itl, u32 type_idx, type_kind kind, u32 flags)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 // TODO: this is more restrictive than required atm
