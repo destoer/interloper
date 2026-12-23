@@ -366,6 +366,16 @@ void setup_passing_constraints(GraphAlloc& alloc, Function& func)
 
         for(auto& fixed : func.sig.fixed_args)
         {
+            auto& reg = reg_from_slot(alloc,fixed.slot);
+            
+            // Ensure this is spilled instantly to the stack
+            if(reg.flags & ALIASED)
+            {
+                const auto spill = make_spill_slot_to(fixed.slot,fixed.slot);
+                node = insert_after(entry.list,node,spill);
+                continue;
+            }
+
             const auto mov_unlock = make_mov_unlock(fixed.slot,fixed.spec);
             node = insert_after(entry.list,node,mov_unlock);
         }
