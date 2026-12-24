@@ -321,6 +321,8 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& b
 
             node->value = make_load_struct(dst,base,load_type);
 
+            logln_reg(alloc,"Reloading {} <- {}",dst,base);
+
             // Rewrite the same node
             return node;
         }
@@ -335,6 +337,8 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& b
             const auto store_type = determine_store_type_from_reg_flags(ir_reg.size,ir_reg.flags);
 
             node->value = make_store_struct(src,base,store_type);
+            
+            logln_reg(alloc,"Spilling {} -> {}",src,base);
 
             // Rewrite the same node
             return node;
