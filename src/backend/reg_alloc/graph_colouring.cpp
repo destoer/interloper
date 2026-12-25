@@ -110,6 +110,12 @@ struct VariableGraphNode
     LocalSlot slot{};
 };
 
+struct SpillCost
+{
+    LocalSlot slot = {INVALID_HANDLE};
+    u32 cost = 0;
+};
+
 struct VariableGraph
 {
     Array<VariableGraphNode> node;
@@ -121,7 +127,7 @@ struct VariableGraph
     LocalRegSet to_spill_set;
     Array<LocalSlot> to_spill_list;
 
-    Array<u32> spill_cost;
+    Array<SpillCost> spill_cost;
     u32 spilled_registers = 0;
     u32 in_memory = 0;
 };
@@ -197,23 +203,30 @@ void build_interference_graph(VariableGraph& graph, ProgramRange& program)
 
 void calc_spill_costs(VariableGraph& graph, GraphAlloc& alloc)
 {
-    for(size_t v = 0; v < count(graph.node); v++)
+    for(u32 v = 0; v < count(graph.node); v++)
     {
+        graph.spill_cost[v].slot = {v};
         const auto& ir_reg = reg_from_local(alloc.local,graph.node[v].slot);
+        // Cost is maximum if already spilled
+        if(is_spilled(ir_reg))
+        {
+            graph.spill_cost[v].cost = U32_MAX;
+            continue;
+        }
 
         // Total access according to loop depth / degree of node
         const u32 degree = count(graph.node[v].adjacent_list);
-        graph.spill_cost[v] = ir_reg.spill_cost;
+        graph.spill_cost[v].cost = ir_reg.spill_cost;
 
         if(degree > 1)
         {
-            graph.spill_cost[v] /= degree;
+            graph.spill_cost[v].cost /= degree;
         }
     }
 
-    heap_sort(graph.spill_cost,[](const u32& v1, const u32& v2)
+    heap_sort(graph.spill_cost,[](const SpillCost& v1, const SpillCost& v2)
     {
-        return v1 > v2;
+        return v1.cost > v2.cost;
     });
 }
 
@@ -290,7 +303,8 @@ void simplify(VariableGraph& graph, GraphAlloc& alloc)
         {
             for(u32 v = 0; v < count(graph.spill_cost); v++)
             {
-                auto& node = graph.node[v];
+                const auto& spill_cost = graph.spill_cost[v];
+                auto& node = graph.node[spill_cost.slot.handle];
 
                 if(contains(graph.to_colour_set,node.slot) || node.unallocated)
                 {
