@@ -438,14 +438,14 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
         return;
     }
 
-    // First we need a flat view of the program, so we can build variable ranges.
-    // This only needs to be done once as all spill code will be inserted on odd boundaries.
-    number_cfg(func);
-
     bool done = false;
 
     while(!done)
     {
+        // First we need a flat view of the program, so we can build variable ranges.
+        // TODO: Do this once by adding spill code on odd boundaries.
+        number_cfg(func);
+
         VariableGraph graph = make_variable_graph(func);
         ProgramRange program = make_linear_program(func);
 
