@@ -37,14 +37,6 @@ ProgramRange make_linear_program(Function& func)
     return program;
 }
 
-void clear_linear_program(ProgramRange& program)
-{
-    for(auto& var : program.var)
-    {
-        destroy_arr(var.range);
-    }
-}
-
 void destroy_linear_program(ProgramRange& program)
 {
     for(auto& var : program.var)
@@ -338,7 +330,6 @@ void compute_var_live(Interloper& itl, Function& func)
 
 void find_program_ranges(Interloper& itl, Function& func, ProgramRange& program)
 {
-    clear_linear_program(program);
     compute_var_live(itl,func);
 
     // for each block

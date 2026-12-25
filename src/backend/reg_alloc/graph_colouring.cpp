@@ -145,21 +145,6 @@ VariableGraph make_variable_graph(Function& func)
     return graph;
 }
 
-void clear_variable_graph(VariableGraph& graph)
-{
-    for(auto& node : graph.node)
-    {
-        clear_local_reg_set(node.adjacent_set);
-        clear_arr(node.adjacent_list);
-    }
-
-    clear_local_reg_set(graph.to_colour_set);
-    clear_arr(graph.to_colour_list);
-
-    clear_local_reg_set(graph.to_spill_set);
-    clear_arr(graph.to_spill_list);
-}
-
 void destroy_variable_graph(VariableGraph& graph)
 {
     for(auto& node : graph.node)
@@ -445,11 +430,11 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
 
     bool done = false;
 
-    VariableGraph graph = make_variable_graph(func);
-    ProgramRange program = make_linear_program(func);
-
     while(!done)
     {
+        VariableGraph graph = make_variable_graph(func);
+        ProgramRange program = make_linear_program(func);
+
         // Run liveness analysis and actually build the ranges
         find_program_ranges(itl,func,program);
 
@@ -462,33 +447,42 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
 
         if(!done)
         {
-            // We have items to spill so actually rattle through and spill them.
-            // TODO: We likely don't have to spill everything.
-            // NOTE: for now in this case we will just mark the ENTIRE function for stack allocation and move on.
-            func.stack_alloc = true;
+            // TODO: Do we have to spill everything?
+            for(auto& spill : graph.to_spill_list)
+            {
+                auto& ir_reg = reg_from_local(alloc.local,spill);
+                ir_reg.flags |= SPILLED;
+                logln_reg(alloc,"Rewriting as spill {}",spill);
+            }
+
+            correct_aliased_regs(itl,func);
+            // This has been invalidated recopy it
+            alloc.local = func.local;
 
             // Now we have spilled rerun the entire process.
-            // clear_variable_graph(graph);
+            // TODO: Look at preserving and extending these arrays
             destroy_variable_graph(graph);
             destroy_linear_program(program);
-            return;
+
+            continue;
         }
-    }
 
-
-
-    // Run through and assign the registers
-    for(const auto& node : graph.node)
-    {
-        if(node.colour != REG_FREE)
+        else
         {
-            auto& reg = reg_from_local(alloc.local,node.slot);
-            // TODO: For now we are always allocating for the entire range.
-            RegAllocation alloc = {.reg=node.colour,.start=0x0,.end=U32_MAX};
-            push_var(reg.global_alloc,alloc);
+            // Run through and assign the registers
+            for(const auto& node : graph.node)
+            {
+                if(node.colour != REG_FREE)
+                {
+                    auto& reg = reg_from_local(alloc.local,node.slot);
+                    // TODO: For now we are always allocating for the entire range.
+                    RegAllocation alloc = {.reg=node.colour,.start=0x0,.end=U32_MAX};
+                    push_var(reg.global_alloc,alloc);
+                }
+            }
+
+            destroy_linear_program(program);
+            destroy_variable_graph(graph);
         }
     }
-
-    destroy_linear_program(program);
-    destroy_variable_graph(graph);
 }

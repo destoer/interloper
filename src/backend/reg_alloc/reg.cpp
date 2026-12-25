@@ -85,6 +85,11 @@ b32 is_aliased(const Reg& reg)
     return reg.flags & ALIASED;
 }
 
+b32 is_spilled(const Reg& reg)
+{
+    return reg.flags & (ALIASED | SPILLED);
+}
+
 b32 stored_in_mem(const Reg& reg)
 {
     return reg.flags & STORED_IN_MEM;

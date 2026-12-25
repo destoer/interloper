@@ -235,14 +235,11 @@ bool rewrite_aliased_span(Interloper& itl, Function& func, Block& block, OpcodeN
 
         auto& reg = reg_from_slot(itl.symbol_table,func, slot);
 
-        if(!is_aliased(reg))
+        if(is_spilled(reg))
         {
-            continue;
+            modified = true;
+            rewrite_spill_span_arg(func,block,node,reg,&rewritten[arg],kind);
         }
-
-        modified = true;
-
-        rewrite_spill_span_arg(func,block,node,reg,&rewritten[arg],kind);
     }
 
     return modified;

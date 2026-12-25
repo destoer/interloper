@@ -225,7 +225,7 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
 
     const u32 save_count = popcount(alloc.gpr.saved_set) + popcount(alloc.fpr.saved_set);
 
-    logln_reg(alloc,"saved registers: {} ({}) ({})",save_count,RegSet(alloc.gpr.saved_set),RegSet(alloc.fpr.saved_set));
+    logln_reg(alloc,"saved registers: {} {} {}",save_count,RegSet(alloc.gpr.saved_set),RegSet(alloc.fpr.saved_set));
 
 
     alloc_args(func,alloc,itl.symbol_table,GPR_SIZE * save_count);
@@ -278,10 +278,6 @@ void allocate_registers(Interloper& itl,Function &func)
     log(alloc.print,"allocating registers for %s\n",func.name.buf);
 
     graph_allocate(alloc,itl,func);
-
-    // override with function stack alloc
-    alloc.stack_only |= func.stack_alloc;
-
 
     if(itl.print_ir)
     {
