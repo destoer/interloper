@@ -108,6 +108,12 @@ static constexpr u32 LOCATION_GLOBAL = 0xfffffffe;
 static constexpr u32 SPECIAL_REG_START = 0x7000'0000;
 
 // These constants are large so they cant be confused with any legitimate register
+// NOTE: Only the following instructions are allowed to hold this
+/*
+    directives
+    load/store (segment and sp only)
+    mov
+*/
 enum class spec_reg
 {
     // generic
