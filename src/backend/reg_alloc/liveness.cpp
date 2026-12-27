@@ -358,5 +358,10 @@ void find_program_ranges(Interloper& itl, Function& func, ProgramRange& program)
             // dst only regs have have a later pc
             update_regs_range(program,block,opcode.pc + 1,regs.dst);
         }
+
+        for(const LocalSlot slot : block.live_out)
+        {
+            update_range(program,slot,block,block.pc_end);
+        }
     }
 }
