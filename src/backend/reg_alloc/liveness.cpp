@@ -70,7 +70,7 @@ void number_cfg(Function& func)
 
 bool variable_range_overlaps(const VariableRange& v1, const VariableRange& v2)
 {
-    return in_range(v1.start,v2.start,v2.end) || in_range(v2.start,v1.start,v2.end);
+    return v1.start <= v2.end && v1.end >= v2.start;
 }
 
 bool variable_ranges_overlap(const VariableLive& var, const VariableLive& other)
