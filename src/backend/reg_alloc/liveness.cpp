@@ -92,7 +92,7 @@ bool variable_ranges_overlap(const VariableLive& var, const VariableLive& other)
 void collapse_ranges(VariableLive& variable)
 {
     // TODO: There will be more efficient ways to do this
-    for(u32 r = 0; r < count(variable.range) - 1; r++)
+    for(u32 r = 0; r < count(variable.range) - 1; )
     {
         auto& cur = variable.range[r];
         auto& next = variable.range[r + 1];
@@ -102,6 +102,11 @@ void collapse_ranges(VariableLive& variable)
             cur.end = max(cur.end,next.end);
             cur.start = min(cur.start,next.start);
             remove_out_of_place(variable.range,r+1);
+        }
+
+        else
+        {
+            r++;
         }
     }
 }
