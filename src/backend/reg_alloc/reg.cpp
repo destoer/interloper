@@ -31,7 +31,7 @@ b32 pending_stack_allocation(Reg& reg)
 
 b32 is_stored_in_mem(Reg& reg)
 {
-    return reg.flags & (STORED_IN_MEM | ALIASED);
+    return reg.flags & (STORED_IN_MEM | ALIASED | SPILLED);
 }
 
 // NOTE: this only works for structs, vars, not arrays
