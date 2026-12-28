@@ -42,7 +42,7 @@ struct Label
 
     // NOTE: holds final label after asm pass
     // before this it holds a block slot associated with it
-    u32 offset{};  
+    u32 offset = U32_MAX;  
 };
 
 
@@ -205,7 +205,7 @@ struct FunctionTable
     ArenaAllocator arena;
 };
 
-Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def, FuncCallNode* func_call = nullptr, bool forced = false);
+Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def, FuncCallNode* func_call = nullptr);
 
 b32 func_exists(Interloper& itl, const String& name, const String& name_space);
 

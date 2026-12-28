@@ -30,9 +30,6 @@ struct LocalRegisterFile
 {
     // what registers are we currently allowed to use?
     u32 free_set = 0;
-
-    // What registers are current fixed in place?
-    u32 locked_set = 0xffff'ffff;
 };
 
 struct RegisterFile

@@ -8,6 +8,9 @@ ConstValueResult type_check_const_int_expression(Interloper& itl, AstNode* node)
 void store_ptr(Interloper &itl,Function& func,RegSlot src_slot,RegSlot ptr,u32 offset,u32 size, b32 is_float);
 void compile_move(Interloper &itl, Function &func, const TypedReg& dst, const TypedReg& src);
 
+
+void lock_return_register(Interloper& itl, Function& func, const FuncSig& sig);
+
 // NOTE: This only handles gpr sized returns, and does not handle hidden args
 void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, const std::span<const TypedReg>& regs, RegSlot dst_slot)
 {
@@ -56,6 +59,8 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
     }
 
     const u32 arg_clean = pass_args(itl,func,pass);
+
+    lock_return_register(itl,func,func_call.sig);
 
     call(itl,func,func_call.label_slot);
     clean_args(itl,func,arg_clean); 

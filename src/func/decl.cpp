@@ -106,7 +106,7 @@ Option<itl_error> type_check_function(Interloper& itl, Function& func)
 }
 
 
-Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def, FuncCallNode* func_call, bool forced)
+Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def, FuncCallNode* func_call)
 {
     // have finalised this func
     if(func_def.func)
@@ -120,7 +120,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
     if(func_def.root && func_def.root->generic)
     {
         // This is a forced type check as we have no calling context we do actually have an instantiation of the function.
-        if(forced)
+        if(itl.forced_func_check && !func_call)
         {
             return nullptr;
         }
@@ -155,7 +155,7 @@ Result<Function*,itl_error> finalise_func(Interloper& itl, FunctionDef& func_def
     auto& func = *func_ptr;
     func = {};
         
-    if(!forced)
+    if(!itl.forced_func_check)
     {
         // mark it used
         push_var(itl.func_table.used,func_ptr);

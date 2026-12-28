@@ -185,7 +185,7 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
 
     // RA is callee saved
     const u32 CALLEE_GPR_SAVED_MASK = (
-        1 << arch_rv(alloc.arch) | 
+        1 << arch_rv(alloc.arch) |
         1 << special_reg_to_reg(alloc.arch,spec_reg::a1) |
         1 << special_reg_to_reg(alloc.arch,spec_reg::a2)
     );

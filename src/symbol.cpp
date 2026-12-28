@@ -233,7 +233,7 @@ LabelSlot add_label(SymbolTable &sym_table,const String &name)
 {
     Label label;
     label.name = copy_string(*sym_table.string_allocator,name);
-    label.offset = 0;
+    label.offset = U32_MAX;
 
     const u32 handle = count(sym_table.label_lookup);
 

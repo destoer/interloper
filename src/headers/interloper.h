@@ -16,6 +16,8 @@ struct Interloper
 {
     Array<u8> program;
 
+    bool forced_func_check = false;
+
     u32 error_count = 0;
     // NOLINTNEXTLINE
     u32 max_error_count = 15;
@@ -94,9 +96,6 @@ struct Interloper
 
     DeferNode* cur_defer_node = nullptr;
     Array<DeferNode*> defer_stack;
-
-
-
 
     // targeting info
     arch_target arch = arch_target::x86_64_t;

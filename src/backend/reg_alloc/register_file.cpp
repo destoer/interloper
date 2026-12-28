@@ -30,20 +30,6 @@ RegisterFile& get_register_file(GraphAlloc& alloc, RegSlot slot)
 }
 
 
-void lock_reg(LocalRegisterFile& regs, u32 reg)
-{
-    regs.locked_set = set_bit(regs.locked_set,reg);
-}
-
-void unlock_reg(LocalRegisterFile& regs, u32 reg)
-{
-    regs.locked_set = deset_bit(regs.locked_set,reg);
-}
-
-bool is_locked(LocalRegisterFile& regs,u32 reg)
-{
-    return is_set(regs.locked_set,reg);
-}
 
 void remove_reg(LocalRegisterFile& regs, u32 reg)
 {
@@ -58,7 +44,6 @@ void free_reg(LocalRegisterFile& regs,u32 reg)
 void add_reg(LocalRegisterFile& regs, x86_reg reg)
 {
     free_reg(regs,static_cast<u32>(reg));
-    unlock_reg(regs,static_cast<u32>(reg));
 }
 
 void mark_used(RegisterFile& regs, u32 reg)
@@ -102,12 +87,12 @@ void init_regs(GraphAlloc& alloc)
         add_reg(alloc.gpr.local,x86_reg::rbp);
     }
 
-    // add_reg(alloc.gpr.local,x86_reg::rsi);
-    // add_reg(alloc.gpr.local,x86_reg::rdi);
+    add_reg(alloc.gpr.local,x86_reg::rsi);
+    add_reg(alloc.gpr.local,x86_reg::rdi);
 
-    // add_reg(alloc.gpr.local,x86_reg::r8);
-    // add_reg(alloc.gpr.local,x86_reg::r9);
-    // add_reg(alloc.gpr.local,x86_reg::r10);
+    add_reg(alloc.gpr.local,x86_reg::r8);
+    add_reg(alloc.gpr.local,x86_reg::r9);
+    add_reg(alloc.gpr.local,x86_reg::r10);
     // add_reg(alloc.gpr.local,x86_reg::r11);
     add_reg(alloc.gpr.local,x86_reg::r12);
     add_reg(alloc.gpr.local,x86_reg::r13);
@@ -168,7 +153,7 @@ u32 find_free_register(u32 set, u32 used, u32 pref)
 
 u32 alloc_reg(RegisterFile& file, LocalRegisterFile& local, u32 pref)
 {
-    const u32 reg = find_free_register(local.free_set & ~local.locked_set,file.used_set,pref);
+    const u32 reg = find_free_register(local.free_set,file.used_set,pref);
 
     if(reg != FFS_EMPTY)
     {
@@ -183,7 +168,7 @@ u32 alloc_reg(RegisterFile& file, LocalRegisterFile& local, u32 pref)
 LocalRegisterFile make_local_reg_file(RegisterFile& file)
 {
     // TODO: Deal with locks
-    LocalRegisterFile local = {.free_set=file.free_set_full, .locked_set=0x0};
+    LocalRegisterFile local = {.free_set=file.free_set_full};
 
     return local;
 }

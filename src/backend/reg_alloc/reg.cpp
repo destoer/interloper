@@ -499,23 +499,6 @@ bool is_local_reg(const Reg &reg)
     return !is_aliased(reg) && is_local(reg) && !stored_in_mem(reg);
 }
 
-b32 is_callee_saved(arch_target arch,u32 reg_idx)
-{
-    switch(arch)
-    {
-        case arch_target::x86_64_t:
-        {
-            const auto reg = x86_reg(reg_idx);
-
-            return reg != x86_reg::rax && reg != x86_reg::rsp;
-        }
-    }
-
-    unreachable();
-}
-
-
-
 struct AbiInfo
 {
     lowered_reg_t gpr_rv;

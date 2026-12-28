@@ -108,6 +108,8 @@ struct VariableGraphNode
     LocalRegSet adjacent_set;
     Array<LocalSlot> adjacent_list; 
     LocalSlot slot{};
+    u64 fixed = 0;
+    u64 restricted = 0;
 };
 
 struct SpillCost
@@ -143,6 +145,8 @@ VariableGraph make_variable_graph(Function& func)
         auto& node = graph.node[n];
         node.adjacent_set = make_local_reg_set(func.local);
         node.slot = {n};
+        auto& ir_reg = reg_from_local(func.local,node.slot);
+        node.fixed = ir_reg.fixed;
     }
 
     graph.to_colour_set = make_local_reg_set(func.local);
@@ -192,10 +196,20 @@ void build_interference_graph(VariableGraph& graph, ProgramRange& program)
             }
 
             // TODO: Can add a edge to the other node here for speed
-            if(variable_ranges_overlap(var,other))
+            if(live_ranges_overlap(var.range,other.range))
             {
                 add(node.adjacent_set,other.slot);
                 push_var(node.adjacent_list,other.slot);
+            }
+        }
+
+        // If this variable overlaps with a point where a register is restricted
+        // then it cannot use it.
+        for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
+        {
+            if(live_ranges_overlap(var.range,program.fixed[i]))
+            {
+                node.restricted |= (1 << i);
             }
         }
     }
@@ -331,10 +345,15 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
 
         auto& node = graph.node[slot.handle];
 
+        u64 restricted = 0;
+
         // Look at all its adjacent nodes deallocate any used colours
         for(auto& adjacent_slot : node.adjacent_list)
         {
             const auto& adjacent = graph.node[adjacent_slot.handle];
+
+            // If we need fixed registers in any adjacent node then none of them get it
+            restricted |= node.fixed & adjacent.fixed;
 
             if(adjacent.colour != REG_FREE && !contains(graph.to_spill_set,slot))
             {
@@ -342,7 +361,10 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
             }
         }
 
-        // TODO: Deal with locked registers for IR setting.
+        // Remove restricted registers from allocation.
+        local.free_set &= ~(restricted | node.restricted);
+
+        // TODO: Any that are fixed at this PC should not be allocated.
 
         // Finally allocate and colour this node.
         // TODO: There is probably a more clever way of coloring this.

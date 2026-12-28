@@ -1,8 +1,12 @@
 
-struct VariableRange
+struct LiveRange
 {
     u32 start = U32_MAX;
     u32 end = 0;
+};
+
+struct VariableRange : LiveRange
+{
     BlockSlot block_slot = {INVALID_HANDLE};
 };
 
@@ -16,7 +20,9 @@ struct VariableLive
 struct ProgramRange
 {
     Array<VariableLive> var;
+    std::array<Array<LiveRange>,MACHINE_REG_SIZE> fixed;
 };
+
 
 enum class usage_type
 {
@@ -68,18 +74,26 @@ void number_cfg(Function& func)
     }
 }
 
-bool variable_range_overlaps(const VariableRange& v1, const VariableRange& v2)
+template <typename T>
+concept RangeLike = requires(T t) {
+    { t.start } -> std::same_as<u32&>;
+    { t.end } -> std::same_as<u32&>;
+};
+
+template<RangeLike T, RangeLike Y> 
+bool live_range_overlaps(const T& v1, const Y& v2)
 {
     return v1.start <= v2.end && v1.end >= v2.start;
 }
 
-bool variable_ranges_overlap(const VariableLive& var, const VariableLive& other)
+template<RangeLike T, RangeLike Y> 
+bool live_ranges_overlap(const Array<T>& var, const Array<Y>& other)
 {
-    for(const auto& range : var.range)
+    for(const auto& range : var)
     {
-        for(const auto& other_range: other.range)
+        for(const auto& other_range: other)
         {
-            if(variable_range_overlaps(range,other_range))
+            if(live_range_overlaps(range,other_range))
             {
                 return true;
             }
@@ -89,6 +103,7 @@ bool variable_ranges_overlap(const VariableLive& var, const VariableLive& other)
     return false;
 }
 
+
 void collapse_ranges(VariableLive& variable)
 {
     // TODO: There will be more efficient ways to do this
@@ -97,7 +112,7 @@ void collapse_ranges(VariableLive& variable)
         auto& cur = variable.range[r];
         auto& next = variable.range[r + 1];
 
-        if(variable_range_overlaps(cur,next))
+        if(live_range_overlaps(cur,next))
         {
             cur.end = max(cur.end,next.end);
             cur.start = min(cur.start,next.start);
@@ -332,6 +347,119 @@ void compute_var_live(Interloper& itl, Function& func)
     }
 }
 
+void start_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 start)
+{
+    const LiveRange range = {.start=start,.end=start};
+    push_var(program.fixed[reg],range);
+}
+
+void end_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 end)
+{
+    auto& range = program.fixed[reg];
+    range[count(range)-1].end = end;
+}
+
+void mark_fixed_use(Interloper& itl, Function& func, LocalSlot local, spec_reg spec)
+{
+    const auto reg = special_reg_to_reg(itl.arch,spec);
+    auto& ir_reg = reg_from_local(func.local,local);
+    ir_reg.fixed |= (1ULL << reg);
+}
+
+b32 is_fixed_at_pc(const ProgramRange& program, lowered_reg_t reg, u32 pc)
+{
+    // TODO: Binary search this
+    for(const auto& range: program.fixed[reg])
+    {
+        if(in_range(pc,range.start,range.end))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+void handle_directive_locks(Interloper& itl,  ProgramRange& program, const Opcode& opcode)
+{
+    const auto& directive = opcode.directive; 
+
+    switch(directive.type)
+    {
+        case directive_type::unlock_reg_set:
+        {
+            const auto reg_set = directive.operand[0].reg_set;
+            for(u64 i = 0; i < MACHINE_REG_SIZE; i++)
+            {
+                if(is_set(reg_set,i))
+                {
+                    end_fixed_range(program,i,opcode.pc);
+                }
+            }
+
+            break;
+        }
+
+        case directive_type::lock_reg_set:
+        {
+            const auto reg_set = directive.operand[0].reg_set;
+            for(u64 i = 0; i < MACHINE_REG_SIZE; i++)
+            {
+                if(is_set(reg_set,i))
+                {
+                    start_fixed_range(program,i,opcode.pc);
+                }
+            }
+
+            break;
+        }
+
+        case directive_type::lock_reg:
+        {
+            const auto reg = special_reg_to_reg(itl.arch,directive.operand[0].ir_reg.spec);
+            start_fixed_range(program,reg,opcode.pc);
+            
+            break;
+        }
+
+        case directive_type::mov_unlock:
+        {
+            const auto reg = special_reg_to_reg(itl.arch,directive.operand[1].ir_reg.spec);
+            end_fixed_range(program,reg,opcode.pc);
+            break;
+        }
+
+        case directive_type::mov_lock:
+        {
+            // This is locked AFTER the instruction
+            const auto reg = special_reg_to_reg(itl.arch,directive.operand[0].ir_reg.spec);
+            start_fixed_range(program,reg,opcode.pc + 1);
+            break;
+        }
+
+        default: break;
+    }
+}
+
+void handle_opcode_locks(Interloper& itl, [[maybe_unused]] Function& func, const Opcode& opcode, ProgramRange& program)
+{
+    switch(opcode.group)
+    {
+        case op_group::directive:
+        {
+            handle_directive_locks(itl,program,opcode);
+            break;
+        }
+        // case op_group::x86_fixed:
+        // {
+        //     update_x86_fixed_locks(itl,program,opcode.x86_fixed);
+        //     break;
+        // }
+
+        default: break;
+    }
+}
 
 void find_program_ranges(Interloper& itl, Function& func, ProgramRange& program)
 {
@@ -349,6 +477,7 @@ void find_program_ranges(Interloper& itl, Function& func, ProgramRange& program)
         for(const OpcodeNode& node : block.list)
         {
             const auto& opcode = node.value;
+            handle_opcode_locks(itl,func,opcode,program);
 
             const auto regs = opcode_ir_reg_span(opcode,itl.reg_span);
 

@@ -113,6 +113,7 @@ static constexpr u32 SPECIAL_REG_START = 0x7000'0000;
     directives
     load/store (segment and sp only)
     mov
+    x86_fixed
 */
 enum class spec_reg
 {
@@ -829,6 +830,7 @@ enum class directive_type
     lock_reg_set,
     unlock_reg_set,
     lock_reg,
+    mov_lock,
     mov_unlock,
     pool_addr,
     alloc_stack,
@@ -839,7 +841,6 @@ enum class directive_type
     load_const_float,
     spill,
     load,
-    spill_func_bounds
 };
 
 static constexpr std::array DIRECTIVE_NAMES = 
@@ -852,6 +853,7 @@ static constexpr std::array DIRECTIVE_NAMES =
     "lock_reg_set",
     "unlock_reg_set",
     "lock",
+    "mov_lock",
     "mov_unlock",
     "pool_addr",
     "alloc_stack",
@@ -862,7 +864,6 @@ static constexpr std::array DIRECTIVE_NAMES =
     "load_const_float",
     "spill",
     "load",
-    "spill_func_bounds"
 };
 
 struct Directive

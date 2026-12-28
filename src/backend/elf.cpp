@@ -638,6 +638,7 @@ void rewrite_rel_label(Interloper& itl,Elf& elf,const LinkOpcode& link, LabelSlo
 
     // get the label and write in the relative addr
     const auto label = label_from_slot(itl.symbol_table.label_lookup,slot);
+    assert(label.offset != U32_MAX);
 
     const s64 label_addr = label.offset;
     const s64 instr_addr = (link.offset + asm_emitter.base_vaddr);

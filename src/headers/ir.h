@@ -87,6 +87,8 @@ struct Reg
     u32 flags = 0;
 
     u32 spill_cost = 0;
+
+    u64 fixed = 0;
 };
 
 struct RegTable
@@ -294,7 +296,6 @@ void cmp_ugt_imm(Interloper& itl, Function& func, RegSlot dst, RegSlot src, u64 
 
 void mov_imm(Interloper& itl, Function& func, RegSlot dst, u64 imm);
 
-void spill_func_bounds(Interloper& itl, Function& func);
 
 void spill_slot(Interloper& itl, Function& func, const Reg& reg);
 

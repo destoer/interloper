@@ -132,12 +132,6 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, GraphAlloc& alloc,[[maybe
     return node->next;
 }
 
-// Ignore ABI constraints, remove later.
-OpcodeNode* remove_ignore_abi(OpcodeList& list, OpcodeNode* node)
-{
-    return remove(list,node);
-}
-
 OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& block, OpcodeNode* node)
 {
     auto& directive = node->value.directive;
@@ -259,55 +253,40 @@ OpcodeNode* lower_directive_reg_pass(Interloper& itl, GraphAlloc& alloc,Block& b
 
         case directive_type::unlock_reg_set:
         {
-            if(alloc.stack_only)
-            {
-                return remove(block.list,node);
-            }
-
-            return remove_ignore_abi(block.list,node);
+            return remove(block.list,node);
         }
 
         case directive_type::lock_reg_set:
         {
-            if(alloc.stack_only)
-            {
-                return remove(block.list,node);
-            }
-
-            return remove_ignore_abi(block.list,node);
+            return remove(block.list,node);
         }
 
         case directive_type::lock_reg:
         {
-            if(alloc.stack_only)
-            {
-                return remove(block.list,node);
-            }
-
-            return remove_ignore_abi(block.list,node);
+            return remove(block.list,node);
         }
 
+        
         case directive_type::mov_unlock:
         {
-            // In either case we need to rewrite the opcode.
-            // The register allocator should deal with the locks.
             const auto reg = directive.operand[1].ir_reg;
             const auto dst = directive.operand[0].ir_reg;
-            node->value = mov_reg_ir(dst,reg,reg_type::gpr);
+            const auto& ir_reg = reg_from_slot(alloc,dst);
+            node->value = mov_reg_ir(dst,reg,ir_rtype(ir_reg));
 
             allocate_and_rewrite_opcode(alloc,block,node);
-
             return node->next;
         }
-        
-        case directive_type::spill_func_bounds:
-        {
-            if(alloc.stack_only)
-            {
-                return remove(block.list,node);
-            }
 
-            return remove_ignore_abi(block.list,node);
+        case directive_type::mov_lock:
+        {
+            const auto reg = directive.operand[0].ir_reg;
+            const auto src = directive.operand[1].ir_reg;
+            const auto& ir_reg = reg_from_slot(alloc,src);
+            node->value = mov_reg_ir(reg,src,ir_rtype(ir_reg));
+
+            allocate_and_rewrite_opcode(alloc,block,node);
+            return node->next;        
         }
 
         case directive_type::reload_slot_to:
