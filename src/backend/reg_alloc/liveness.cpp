@@ -364,9 +364,14 @@ void end_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 end)
     range[count(range)-1].end = end;
 }
 
-void mark_fixed_use(Interloper& itl, Function& func, LocalSlot local, spec_reg spec)
+void mark_fixed_use(Function& func, RegSlot slot, lowered_reg_t reg)
 {
-    const auto reg = special_reg_to_reg(itl.arch,spec);
+    if(slot.kind != reg_kind::local)
+    {
+        return;
+    }
+
+    const auto local = slot.local;
     auto& ir_reg = reg_from_local(func.local,local);
     ir_reg.fixed |= (1ULL << reg);
 }
@@ -386,7 +391,7 @@ b32 is_fixed_at_pc(const ProgramRange& program, lowered_reg_t reg, u32 pc)
 }
 
 
-void handle_directive_locks(Interloper& itl,  ProgramRange& program, const Opcode& opcode)
+void handle_directive_locks(Interloper& itl, Function& func, ProgramRange& program, const Opcode& opcode)
 {
     const auto& directive = opcode.directive; 
 
@@ -431,6 +436,7 @@ void handle_directive_locks(Interloper& itl,  ProgramRange& program, const Opcod
         case directive_type::mov_unlock:
         {
             const auto reg = special_reg_to_reg(itl.arch,directive.operand[1].ir_reg.spec);
+            mark_fixed_use(func,directive.operand[0].ir_reg,reg);
             end_fixed_range(program,reg,opcode.pc);
             break;
         }
@@ -439,6 +445,7 @@ void handle_directive_locks(Interloper& itl,  ProgramRange& program, const Opcod
         {
             // This is locked AFTER the instruction
             const auto reg = special_reg_to_reg(itl.arch,directive.operand[0].ir_reg.spec);
+            mark_fixed_use(func,directive.operand[1].ir_reg,reg);
             start_fixed_range(program,reg,opcode.pc + 1);
             break;
         }
@@ -468,7 +475,7 @@ void handle_branch_label(Interloper& itl,  ProgramRange& program, const Opcode& 
     add_fixed_range(program,abi.gpr_rv,opcode.pc,opcode.pc);
 }
 
-void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl,  ProgramRange& program, const Opcode& opcode)
+void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl, Function& func, ProgramRange& program, const Opcode& opcode)
 {
     const auto& fixed = opcode.x86_fixed;
     switch(fixed.type)
@@ -477,6 +484,7 @@ void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl,  ProgramRange& pro
         case x86_fixed_type::asr:
         case x86_fixed_type::lsr:
         {
+            mark_fixed_use(func,fixed.src.ir,x86_reg::rcx);
             add_fixed_range(program,x86_reg::rcx,opcode.pc,opcode.pc); 
             break;
         }
@@ -485,13 +493,13 @@ void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl,  ProgramRange& pro
     }
 }
 
-void handle_opcode_locks(Interloper& itl, [[maybe_unused]] Function& func, const Opcode& opcode, ProgramRange& program)
+void handle_opcode_locks(Interloper& itl, Function& func, const Opcode& opcode, ProgramRange& program)
 {
     switch(opcode.group)
     {
         case op_group::directive:
         {
-            handle_directive_locks(itl,program,opcode);
+            handle_directive_locks(itl,func,program,opcode);
             break;
         }
 
@@ -503,7 +511,7 @@ void handle_opcode_locks(Interloper& itl, [[maybe_unused]] Function& func, const
 
         case op_group::x86_fixed:
         {
-            handle_x86_fixed_locks(itl,program,opcode);
+            handle_x86_fixed_locks(itl,func,program,opcode);
             break;
         }
 
