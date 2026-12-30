@@ -506,7 +506,7 @@ struct AbiInfo
     lowered_reg_t sp;
     lowered_reg_t fp;
 
-    std::array<lowered_reg_t,MACHINE_REG_SIZE> gpr_args;
+    std::array<lowered_reg_t,MACHINE_REG_SIZE> gpr_arg;
     lowered_reg_t gpr_arg_count;
 };
 
@@ -518,7 +518,7 @@ static constexpr std::array ABI_INFO = std::to_array<AbiInfo>(
         .fpr_rv=x86_reg::xmm0,
         .sp=x86_reg::rsp,
         .fp=x86_reg::rbp,
-        .gpr_args={x86_reg::rdi,x86_reg::rsi},
+        .gpr_arg={x86_reg::rdi,x86_reg::rsi},
         .gpr_arg_count=2,
     }, 
 });

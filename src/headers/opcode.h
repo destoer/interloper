@@ -159,7 +159,6 @@ static constexpr u32 SPECIAL_REG_END = (SPECIAL_REG_START + SPECIAL_REG_SIZE) - 
 
 
 static constexpr u32 SPECIAL_REG_ARG_START = static_cast<u32>(spec_reg::a1);
-static constexpr u32 REGISTER_ARGS = 2;
 
 
 static constexpr std::array<const char*,SPECIAL_REG_SIZE> SPECIAL_REG_NAMES = 

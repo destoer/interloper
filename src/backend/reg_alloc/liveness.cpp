@@ -456,16 +456,16 @@ void handle_branch_label(Interloper& itl,  ProgramRange& program, const Opcode& 
         return;
     }
 
+    const auto& abi = get_abi_info(itl.arch);
+
     // Mark all arg regs as used
-    for(u32 a = 0; a < REGISTER_ARGS; a++)
+    for(u32 a = 0; a < abi.gpr_arg_count; a++)
     {
-        const auto spec = spec_reg(SPECIAL_REG_ARG_START + a);
-        const lowered_reg_t reg = special_reg_to_reg(itl.arch,spec);
-        add_fixed_range(program,reg,opcode.pc,opcode.pc);
+        add_fixed_range(program,abi.gpr_arg[a],opcode.pc,opcode.pc);
     }
 
     // And the return register
-    add_fixed_range(program,arch_rv(itl.arch),opcode.pc,opcode.pc);
+    add_fixed_range(program,abi.gpr_rv,opcode.pc,opcode.pc);
 }
 
 void handle_opcode_locks(Interloper& itl, [[maybe_unused]] Function& func, const Opcode& opcode, ProgramRange& program)

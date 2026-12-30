@@ -390,8 +390,9 @@ void add_sig_arg(Interloper& itl, RegTable* local, FuncSig& sig, const String& n
         add_var(itl.symbol_table,sym);
     }
 
+    const auto& abi = get_abi_info(itl.arch);
 
-    if(is_trivial_copy(type) && !is_float(type) && count(sig.pass_as_reg) < REGISTER_ARGS)
+    if(is_trivial_copy(type) && !is_float(type) && count(sig.pass_as_reg) < abi.gpr_arg_count)
     {
         const auto spec = spec_reg(SPECIAL_REG_ARG_START + sig.max_reg_pass);
         const u32 location = special_reg_to_reg(itl.arch,spec);
