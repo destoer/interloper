@@ -90,17 +90,6 @@ ConstLoweredRegSpan graph_allocate_registers(GraphAlloc& alloc,Block& block,Opco
 }
 
 
-
-
-// We don't want a two stage allocator here, this should handle allocation decisions for EVERY variable.
-// Along with spilling and loads, a big problem with the old allocator is that it has no insight
-// on very costly allocation decisions.
-// in the program and save the result including ones that can't be held in long term storage.
-// It should also have logging that leaves no step major undocumented.
-// First step is to build up the ranges and then the interference graph
-// Then we need to look at doing coloring.
-
-
 struct VariableGraphNode
 {
     b32 unallocated = false;
@@ -108,8 +97,8 @@ struct VariableGraphNode
     LocalRegSet adjacent_set;
     Array<LocalSlot> adjacent_list; 
     LocalSlot slot{};
-    u64 fixed = 0;
-    u64 restricted = 0;
+    u64 fixed_set = 0;
+    u64 held_set = 0;
 };
 
 struct SpillCost
@@ -146,7 +135,7 @@ VariableGraph make_variable_graph(Function& func)
         node.adjacent_set = make_local_reg_set(func.local);
         node.slot = {n};
         auto& ir_reg = reg_from_local(func.local,node.slot);
-        node.fixed = ir_reg.fixed;
+        node.fixed_set = ir_reg.fixed_set;
     }
 
     graph.to_colour_set = make_local_reg_set(func.local);
@@ -207,9 +196,9 @@ void build_interference_graph(VariableGraph& graph, ProgramRange& program)
         // then it cannot use it.
         for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
         {
-            if(live_ranges_overlap(var.range,program.fixed[i]))
+            if(live_ranges_overlap(var.range,program.held_range[i]))
             {
-                node.restricted |= (1 << i);
+                node.held_set |= (1 << i);
             }
         }
     }
@@ -345,7 +334,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
 
         auto& node = graph.node[slot.handle];
 
-        u64 restricted = 0;
+        u64 restricted_set = node.held_set;
 
         // Look at all its adjacent nodes deallocate any used colours
         for(auto& adjacent_slot : node.adjacent_list)
@@ -353,7 +342,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
             const auto& adjacent = graph.node[adjacent_slot.handle];
 
             // If we need fixed registers in any adjacent node then none of them get it
-            restricted |= node.fixed & adjacent.fixed;
+            restricted_set |= adjacent.fixed_set;
 
             if(adjacent.colour != REG_FREE && !contains(graph.to_spill_set,slot))
             {
@@ -361,14 +350,17 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
             }
         }
 
-        // Remove restricted registers from allocation.
-        local.free_set &= ~(restricted | node.restricted);
+        logln_reg(alloc,"For {} registers are free {} before restrictions {}",node.slot,RegSet(local.free_set),RegSet(restricted_set));
 
-        // TODO: Any that are fixed at this PC should not be allocated.
+        // Remove restricted registers from allocation.
+        // Any that are fixed at this PC should not be allocated.
+        local.free_set &= ~restricted_set;
+
 
         // Finally allocate and colour this node.
         // TODO: There is probably a more clever way of coloring this.
-        node.colour = alloc_reg(file,local,ir_reg.hint);
+        // Have a look at clique colouring.
+        node.colour = alloc_reg(file,local,node.fixed_set);
 
         // If we cant colour the node mark it as one we need to spill.
         if(node.colour == FFS_EMPTY)

@@ -405,10 +405,6 @@ void add_sig_arg(Interloper& itl, RegTable* local, FuncSig& sig, const String& n
         {
             add_symbol_reg(itl,local,sym,reg_segment::local);
             push_var(sig.args_reg,sym.reg_slot);
-
-            // Make symbol likely to be directly allocated
-            auto& ir_reg = reg_from_local(*local,sym.reg_slot.local);
-            ir_reg.hint = (1 << location);
         }
 
         // Note which args are fixed

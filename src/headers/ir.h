@@ -80,15 +80,11 @@ struct Reg
     // Where is this register globally allocated for each range
     Array<RegAllocation> global_alloc;
 
-    // Registers that it has fixed interactions with
-    // Attempt to allocate register into here to avoid shuffles.
-    u32 hint = REG_FREE;
-
     u32 flags = 0;
 
     u32 spill_cost = 0;
 
-    u64 fixed = 0;
+    u64 fixed_set = 0;
 };
 
 struct RegTable

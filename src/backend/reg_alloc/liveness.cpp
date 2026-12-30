@@ -20,7 +20,7 @@ struct VariableLive
 struct ProgramRange
 {
     Array<VariableLive> var;
-    std::array<Array<LiveRange>,MACHINE_REG_SIZE> fixed;
+    std::array<Array<LiveRange>,MACHINE_REG_SIZE> held_range;
 };
 
 
@@ -347,23 +347,6 @@ void compute_var_live(Interloper& itl, Function& func)
     }
 }
 
-void add_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 start, u32 end)
-{
-    const LiveRange range = {.start=start,.end=end};
-    push_var(program.fixed[reg],range);
-}
-
-void start_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 start)
-{
-    add_fixed_range(program,reg,start,start);
-}
-
-void end_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 end)
-{
-    auto& range = program.fixed[reg];
-    range[count(range)-1].end = end;
-}
-
 void mark_fixed_use(Function& func, RegSlot slot, lowered_reg_t reg)
 {
     if(slot.kind != reg_kind::local)
@@ -373,21 +356,24 @@ void mark_fixed_use(Function& func, RegSlot slot, lowered_reg_t reg)
 
     const auto local = slot.local;
     auto& ir_reg = reg_from_local(func.local,local);
-    ir_reg.fixed |= (1ULL << reg);
+    ir_reg.fixed_set |= (1ULL << reg);
 }
 
-b32 is_fixed_at_pc(const ProgramRange& program, lowered_reg_t reg, u32 pc)
+void add_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 start, u32 end)
 {
-    // TODO: Binary search this
-    for(const auto& range: program.fixed[reg])
-    {
-        if(in_range(pc,range.start,range.end))
-        {
-            return true;
-        }
-    }
+    const LiveRange range = {.start=start,.end=end};
+    push_var(program.held_range[reg],range);
+}
 
-    return false;
+void start_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 start)
+{
+    add_fixed_range(program,reg,start,start);
+}
+
+void end_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 end)
+{
+    auto& range = program.held_range[reg];
+    range[count(range)-1].end = end;
 }
 
 
@@ -436,7 +422,6 @@ void handle_directive_locks(Interloper& itl, Function& func, ProgramRange& progr
         case directive_type::mov_unlock:
         {
             const auto reg = special_reg_to_reg(itl.arch,directive.operand[1].ir_reg.spec);
-            mark_fixed_use(func,directive.operand[0].ir_reg,reg);
             end_fixed_range(program,reg,opcode.pc);
             break;
         }
@@ -475,7 +460,7 @@ void handle_branch_label(Interloper& itl,  ProgramRange& program, const Opcode& 
     add_fixed_range(program,abi.gpr_rv,opcode.pc,opcode.pc);
 }
 
-void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl, Function& func, ProgramRange& program, const Opcode& opcode)
+void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl, Function& func, [[maybe_unused]] ProgramRange& program, const Opcode& opcode)
 {
     const auto& fixed = opcode.x86_fixed;
     switch(fixed.type)
@@ -485,7 +470,6 @@ void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl, Function& func, Pr
         case x86_fixed_type::lsr:
         {
             mark_fixed_use(func,fixed.src.ir,x86_reg::rcx);
-            add_fixed_range(program,x86_reg::rcx,opcode.pc,opcode.pc); 
             break;
         }
 
