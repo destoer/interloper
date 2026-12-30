@@ -347,10 +347,15 @@ void compute_var_live(Interloper& itl, Function& func)
     }
 }
 
+void add_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 start, u32 end)
+{
+    const LiveRange range = {.start=start,.end=end};
+    push_var(program.fixed[reg],range);
+}
+
 void start_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 start)
 {
-    const LiveRange range = {.start=start,.end=start};
-    push_var(program.fixed[reg],range);
+    add_fixed_range(program,reg,start,start);
 }
 
 void end_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 end)
@@ -442,6 +447,27 @@ void handle_directive_locks(Interloper& itl,  ProgramRange& program, const Opcod
     }
 }
 
+
+void handle_branch_label(Interloper& itl,  ProgramRange& program, const Opcode& opcode)
+{
+    const auto& branch = opcode.branch_label;
+    if(branch.type != branch_type::call)
+    {
+        return;
+    }
+
+    // Mark all arg regs as used
+    for(u32 a = 0; a < REGISTER_ARGS; a++)
+    {
+        const auto spec = spec_reg(SPECIAL_REG_ARG_START + a);
+        const lowered_reg_t reg = special_reg_to_reg(itl.arch,spec);
+        add_fixed_range(program,reg,opcode.pc,opcode.pc);
+    }
+
+    // And the return register
+    add_fixed_range(program,arch_rv(itl.arch),opcode.pc,opcode.pc);
+}
+
 void handle_opcode_locks(Interloper& itl, [[maybe_unused]] Function& func, const Opcode& opcode, ProgramRange& program)
 {
     switch(opcode.group)
@@ -451,6 +477,13 @@ void handle_opcode_locks(Interloper& itl, [[maybe_unused]] Function& func, const
             handle_directive_locks(itl,program,opcode);
             break;
         }
+
+        case op_group::branch_label:
+        {
+            handle_branch_label(itl,program,opcode);
+            break;
+        }
+
         // case op_group::x86_fixed:
         // {
         //     update_x86_fixed_locks(itl,program,opcode.x86_fixed);

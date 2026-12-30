@@ -261,7 +261,7 @@ Function* create_dummy_func(Interloper& itl, const String& name)
     
     if(!finalise_func(itl,func_def))
     {
-        assert(false);
+        crash_and_burn("Could not create internal function %s",name.buf);
     }
 
     // get its new home
@@ -391,7 +391,7 @@ void add_sig_arg(Interloper& itl, RegTable* local, FuncSig& sig, const String& n
     }
 
 
-    if(is_trivial_copy(type) && !is_float(type) && count(sig.pass_as_reg) < 2)
+    if(is_trivial_copy(type) && !is_float(type) && count(sig.pass_as_reg) < REGISTER_ARGS)
     {
         const auto spec = spec_reg(SPECIAL_REG_ARG_START + sig.max_reg_pass);
         const u32 location = special_reg_to_reg(itl.arch,spec);
