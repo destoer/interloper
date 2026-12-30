@@ -76,7 +76,7 @@ void init_regs(GraphAlloc& alloc)
 
     // Restrict register usage for fixed args
     // add_reg(alloc.gpr.local,x86_reg::rax);
-    // add_reg(alloc.gpr.local,x86_reg::rcx);
+    add_reg(alloc.gpr.local,x86_reg::rcx);
     // add_reg(alloc.gpr.local,x86_reg::rdx);
 
     add_reg(alloc.gpr.local,x86_reg::rbx);

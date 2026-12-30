@@ -468,6 +468,23 @@ void handle_branch_label(Interloper& itl,  ProgramRange& program, const Opcode& 
     add_fixed_range(program,abi.gpr_rv,opcode.pc,opcode.pc);
 }
 
+void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl,  ProgramRange& program, const Opcode& opcode)
+{
+    const auto& fixed = opcode.x86_fixed;
+    switch(fixed.type)
+    {
+        case x86_fixed_type::lsl:
+        case x86_fixed_type::asr:
+        case x86_fixed_type::lsr:
+        {
+            add_fixed_range(program,x86_reg::rcx,opcode.pc,opcode.pc); 
+            break;
+        }
+
+        default: break;
+    }
+}
+
 void handle_opcode_locks(Interloper& itl, [[maybe_unused]] Function& func, const Opcode& opcode, ProgramRange& program)
 {
     switch(opcode.group)
@@ -484,11 +501,11 @@ void handle_opcode_locks(Interloper& itl, [[maybe_unused]] Function& func, const
             break;
         }
 
-        // case op_group::x86_fixed:
-        // {
-        //     update_x86_fixed_locks(itl,program,opcode.x86_fixed);
-        //     break;
-        // }
+        case op_group::x86_fixed:
+        {
+            handle_x86_fixed_locks(itl,program,opcode);
+            break;
+        }
 
         default: break;
     }
