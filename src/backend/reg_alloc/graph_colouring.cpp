@@ -123,23 +123,23 @@ struct VariableGraph
     u32 in_memory = 0;
 };
 
-VariableGraph make_variable_graph(Function& func)
+VariableGraph make_variable_graph(GraphAlloc& alloc)
 {
+    auto& local = alloc.local;
+
     VariableGraph graph;
-    resize(graph.node,count(func.local.registers));
-    resize(graph.spill_cost,(count(func.local.registers)));
+    resize(graph.node,count(local.registers));
+    resize(graph.spill_cost,count(local.registers));
 
     for(u32 n = 0; n < count(graph.node); n++)
     {
         auto& node = graph.node[n];
-        node.adjacent_set = make_local_reg_set(func.local);
+        node.adjacent_set = make_local_reg_set(local);
         node.slot = {n};
-        auto& ir_reg = reg_from_local(func.local,node.slot);
-        node.fixed_set = ir_reg.fixed_set;
     }
 
-    graph.to_colour_set = make_local_reg_set(func.local);
-    graph.to_spill_set = make_local_reg_set(func.local);
+    graph.to_colour_set = make_local_reg_set(local);
+    graph.to_spill_set = make_local_reg_set(local);
 
     return graph;
 }
@@ -163,7 +163,7 @@ void destroy_variable_graph(VariableGraph& graph)
 }
 
 
-void build_interference_graph(VariableGraph& graph, ProgramRange& program)
+void build_interference_graph(VariableGraph& graph,GraphAlloc& alloc, ProgramRange& program)
 {
     for(auto& node : graph.node)
     {
@@ -198,9 +198,13 @@ void build_interference_graph(VariableGraph& graph, ProgramRange& program)
         {
             if(live_ranges_overlap(var.range,program.held_range[i]))
             {
-                node.held_set |= (1 << i);
+                node.held_set |= (1ULL << i);
             }
         }
+
+        // Cache fixed set now we have run liveness analysis
+        auto& ir_reg = reg_from_local(alloc.local,node.slot);
+        node.fixed_set = ir_reg.fixed_set;
     }
 }
 
@@ -327,6 +331,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
     while(graph.to_colour_list)
     {
         const auto slot = pop(graph.to_colour_list);
+
         auto& ir_reg = reg_from_local(alloc.local,slot);
         auto& file = get_register_file(alloc,ir_reg);
 
@@ -335,6 +340,8 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
         auto& node = graph.node[slot.handle];
 
         u64 restricted_set = node.held_set;
+
+        logln_reg(alloc,"Attempting to allocate {} with register constraints {}",slot,RegSet(node.fixed_set));
 
         // Look at all its adjacent nodes deallocate any used colours
         for(auto& adjacent_slot : node.adjacent_list)
@@ -350,7 +357,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
             }
         }
 
-        logln_reg(alloc,"For {} registers are free {} before restrictions {}",node.slot,RegSet(local.free_set),RegSet(restricted_set));
+        logln_reg(alloc,"{} free {} restricted {}",slot,RegSet(local.free_set),RegSet(restricted_set));
 
         // Remove restricted registers from allocation.
         // Any that are fixed at this PC should not be allocated.
@@ -460,13 +467,13 @@ void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func)
         // TODO: Do this once by adding spill code on odd boundaries.
         number_cfg(func);
 
-        VariableGraph graph = make_variable_graph(func);
-        ProgramRange program = make_linear_program(func);
+        VariableGraph graph = make_variable_graph(alloc);
+        ProgramRange program = make_linear_program(alloc);
 
         // Run liveness analysis and actually build the ranges
-        find_program_ranges(itl,func,program);
+        find_program_ranges(itl,func,alloc,program);
 
-        build_interference_graph(graph,program);
+        build_interference_graph(graph,alloc,program);
         calc_spill_costs(graph,alloc);
 
         simplify(graph,alloc);

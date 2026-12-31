@@ -30,11 +30,11 @@ enum class usage_type
     def
 };
 
-ProgramRange make_linear_program(Function& func)
+ProgramRange make_linear_program(GraphAlloc& alloc)
 {
     ProgramRange program;
 
-    resize(program.var,count(func.local.registers));
+    resize(program.var,count(alloc.local.registers));
     for(u32 v = 0; v < count(program.var); v++)
     {
         program.var[v].slot = {v};
@@ -347,7 +347,7 @@ void compute_var_live(Interloper& itl, Function& func)
     }
 }
 
-void mark_fixed_use(Function& func, RegSlot slot, lowered_reg_t reg)
+void mark_fixed_use(GraphAlloc& alloc, RegSlot slot, lowered_reg_t reg)
 {
     if(slot.kind != reg_kind::local)
     {
@@ -355,8 +355,10 @@ void mark_fixed_use(Function& func, RegSlot slot, lowered_reg_t reg)
     }
 
     const auto local = slot.local;
-    auto& ir_reg = reg_from_local(func.local,local);
+    auto& ir_reg = reg_from_local(alloc.local,local);
     ir_reg.fixed_set |= (1ULL << reg);
+
+    logln_reg(alloc,"Marked fixed register {} {} <- {} {}",local.handle,slot,reg_name(alloc.arch,reg),RegSet(ir_reg.fixed_set));
 }
 
 void add_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 start, u32 end)
@@ -377,7 +379,7 @@ void end_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 end)
 }
 
 
-void handle_directive_locks(Interloper& itl, Function& func, ProgramRange& program, const Opcode& opcode)
+void handle_directive_locks(GraphAlloc& alloc, ProgramRange& program, const Opcode& opcode)
 {
     const auto& directive = opcode.directive; 
 
@@ -413,7 +415,7 @@ void handle_directive_locks(Interloper& itl, Function& func, ProgramRange& progr
 
         case directive_type::lock_reg:
         {
-            const auto reg = special_reg_to_reg(itl.arch,directive.operand[0].ir_reg.spec);
+            const auto reg = special_reg_to_reg(alloc.arch,directive.operand[0].ir_reg.spec);
             start_fixed_range(program,reg,opcode.pc);
             
             break;
@@ -421,7 +423,7 @@ void handle_directive_locks(Interloper& itl, Function& func, ProgramRange& progr
 
         case directive_type::mov_unlock:
         {
-            const auto reg = special_reg_to_reg(itl.arch,directive.operand[1].ir_reg.spec);
+            const auto reg = special_reg_to_reg(alloc.arch,directive.operand[1].ir_reg.spec);
             end_fixed_range(program,reg,opcode.pc);
             break;
         }
@@ -429,8 +431,8 @@ void handle_directive_locks(Interloper& itl, Function& func, ProgramRange& progr
         case directive_type::mov_lock:
         {
             // This is locked AFTER the instruction
-            const auto reg = special_reg_to_reg(itl.arch,directive.operand[0].ir_reg.spec);
-            mark_fixed_use(func,directive.operand[1].ir_reg,reg);
+            const auto reg = special_reg_to_reg(alloc.arch,directive.operand[0].ir_reg.spec);
+            mark_fixed_use(alloc,directive.operand[1].ir_reg,reg);
             start_fixed_range(program,reg,opcode.pc + 1);
             break;
         }
@@ -440,7 +442,7 @@ void handle_directive_locks(Interloper& itl, Function& func, ProgramRange& progr
 }
 
 
-void handle_branch_label(Interloper& itl,  ProgramRange& program, const Opcode& opcode)
+void handle_branch_label(GraphAlloc& alloc,  ProgramRange& program, const Opcode& opcode)
 {
     const auto& branch = opcode.branch_label;
     if(branch.type != branch_type::call)
@@ -448,7 +450,7 @@ void handle_branch_label(Interloper& itl,  ProgramRange& program, const Opcode& 
         return;
     }
 
-    const auto& abi = get_abi_info(itl.arch);
+    const auto& abi = get_abi_info(alloc.arch);
 
     // Mark all arg regs as used
     for(u32 a = 0; a < abi.gpr_arg_count; a++)
@@ -460,7 +462,7 @@ void handle_branch_label(Interloper& itl,  ProgramRange& program, const Opcode& 
     add_fixed_range(program,abi.gpr_rv,opcode.pc,opcode.pc);
 }
 
-void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl, Function& func, [[maybe_unused]] ProgramRange& program, const Opcode& opcode)
+void handle_x86_fixed_locks(GraphAlloc& alloc, [[maybe_unused]] ProgramRange& program, const Opcode& opcode)
 {
     const auto& fixed = opcode.x86_fixed;
     switch(fixed.type)
@@ -469,7 +471,7 @@ void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl, Function& func, [[
         case x86_fixed_type::asr:
         case x86_fixed_type::lsr:
         {
-            mark_fixed_use(func,fixed.src.ir,x86_reg::rcx);
+            mark_fixed_use(alloc,fixed.src.ir,x86_reg::rcx);
             break;
         }
 
@@ -477,25 +479,25 @@ void handle_x86_fixed_locks([[maybe_unused]] Interloper& itl, Function& func, [[
     }
 }
 
-void handle_opcode_locks(Interloper& itl, Function& func, const Opcode& opcode, ProgramRange& program)
+void handle_opcode_locks(GraphAlloc& alloc, const Opcode& opcode, ProgramRange& program)
 {
     switch(opcode.group)
     {
         case op_group::directive:
         {
-            handle_directive_locks(itl,func,program,opcode);
+            handle_directive_locks(alloc,program,opcode);
             break;
         }
 
         case op_group::branch_label:
         {
-            handle_branch_label(itl,program,opcode);
+            handle_branch_label(alloc,program,opcode);
             break;
         }
 
         case op_group::x86_fixed:
         {
-            handle_x86_fixed_locks(itl,func,program,opcode);
+            handle_x86_fixed_locks(alloc,program,opcode);
             break;
         }
 
@@ -503,7 +505,7 @@ void handle_opcode_locks(Interloper& itl, Function& func, const Opcode& opcode, 
     }
 }
 
-void find_program_ranges(Interloper& itl, Function& func, ProgramRange& program)
+void find_program_ranges(Interloper& itl, Function& func, GraphAlloc& alloc, ProgramRange& program)
 {
     compute_var_live(itl,func);
 
@@ -519,7 +521,7 @@ void find_program_ranges(Interloper& itl, Function& func, ProgramRange& program)
         for(const OpcodeNode& node : block.list)
         {
             const auto& opcode = node.value;
-            handle_opcode_locks(itl,func,opcode,program);
+            handle_opcode_locks(alloc,opcode,program);
 
             const auto regs = opcode_ir_reg_span(opcode,itl.reg_span);
 

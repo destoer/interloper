@@ -150,9 +150,6 @@ void allocation_reg_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
     {
         auto& block = func.emitter.program[b];
 
-        log(alloc.print,"\nprocessing L%d:\n\n",block.label_slot.handle);
-
-
         OpcodeNode *node = block.list.start;
         
         while(node)
