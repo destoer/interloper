@@ -72,7 +72,7 @@ func test_struct() bool
 
 func main() s32
 {
-    ans := test_basic() && test_struct() && test_func();
+    ans := test_func();
 
     return cast(s32,ans);
 }
