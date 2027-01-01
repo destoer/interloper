@@ -466,14 +466,8 @@ void handle_directive_locks(GraphAlloc& alloc, const Opcode& opcode)
 }
 
 
-void handle_branch_label(GraphAlloc& alloc,  const Opcode& opcode)
+void spill_func_bounds(GraphAlloc& alloc, const Opcode& opcode)
 {
-    const auto& branch = opcode.branch_label;
-    if(branch.type != branch_type::call)
-    {
-        return;
-    }
-
     const auto& abi = get_abi_info(alloc.arch);
 
     // TODO: Clean this up with a callee saved bitset.
@@ -495,6 +489,28 @@ void handle_branch_label(GraphAlloc& alloc,  const Opcode& opcode)
     // And the return register
     add_fixed_range(alloc.gpr,abi.gpr_rv,opcode.pc,opcode.pc);
     add_fixed_range(alloc.fpr,abi.fpr_rv,opcode.pc,opcode.pc);
+}
+
+void handle_branch_label(GraphAlloc& alloc,  const Opcode& opcode)
+{
+    const auto& branch = opcode.branch_label;
+    if(branch.type != branch_type::call)
+    {
+        return;
+    }
+
+    spill_func_bounds(alloc,opcode);
+}
+
+void handle_branch_reg(GraphAlloc& alloc,  const Opcode& opcode)
+{
+    const auto& branch = opcode.branch_reg;
+    if(branch.type != branch_type::call)
+    {
+        return;
+    }
+
+    spill_func_bounds(alloc,opcode);
 }
 
 void handle_x86_fixed_locks(GraphAlloc& alloc, const Opcode& opcode)
@@ -543,6 +559,12 @@ void handle_opcode_locks(GraphAlloc& alloc, const Opcode& opcode)
         case op_group::branch_label:
         {
             handle_branch_label(alloc,opcode);
+            break;
+        }
+
+        case op_group::branch_reg:
+        {
+            handle_branch_reg(alloc,opcode);
             break;
         }
 
