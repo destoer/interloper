@@ -89,18 +89,18 @@ void cvt_if(Interloper& itl, Function& func, RegSlot dst, RegSlot v1)
 }
 
 
-Opcode make_mov_reg_lowered_instr(lowered_reg_t dst, lowered_reg_t src, reg_type type)
+Opcode make_mov_reg_lowered_instr(LoweredReg dst, LoweredReg src, reg_type type)
 {
     UnaryReg2<unary_reg2_op,op_group::unary_reg2> unary{};
-    unary.dst.reg = dst;
-    unary.src.reg = src;
+    unary.dst.lower = dst;
+    unary.src.lower = src;
     unary.type = type == reg_type::gpr? unary_reg2_op::mov_gpr_reg : unary_reg2_op::mov_fpr_reg; 
 
     return {unary,opcode_state::lowered};
 }
 
 
-Opcode make_mov_gpr_lowered_instr(lowered_reg_t dst, lowered_reg_t src)
+Opcode make_mov_gpr_lowered_instr(LoweredReg dst, LoweredReg src)
 {
     return make_mov_reg_lowered_instr(dst,src,reg_type::gpr);
 }

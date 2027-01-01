@@ -38,7 +38,7 @@ void destroy_graph_alloc(GraphAlloc& alloc)
 }
 
 
-lowered_reg_t graph_allocate_var(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, reg_arg_kind arg_kind)
+LoweredReg graph_allocate_var(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, reg_arg_kind arg_kind)
 {
     if(alloc.stack_only)
     {
@@ -46,11 +46,11 @@ lowered_reg_t graph_allocate_var(GraphAlloc& alloc,Block& block,OpcodeNode* node
     }
 
     const auto& reg = reg_from_slot(alloc,slot);
-    return find_allocation(alloc,reg,node);
+    return LoweredReg(find_allocation(alloc,reg,node),ir_rtype(reg));
 }
 
 
-lowered_reg_t graph_allocate_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot reg, reg_arg_kind arg_kind)
+LoweredReg graph_allocate_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot reg, reg_arg_kind arg_kind)
 {
     switch(reg.kind)
     {
@@ -64,7 +64,7 @@ lowered_reg_t graph_allocate_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node
         // should have handled the constraints for us.
         case reg_kind::spec:
         {
-            return special_reg_to_reg(alloc.arch,reg.spec);
+            return LoweredReg(special_reg_to_reg(alloc.arch,reg.spec),spec_rtype(reg.spec));
         }
     }
 
@@ -72,7 +72,7 @@ lowered_reg_t graph_allocate_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node
 }
 
 void graph_allocate_reg_span(GraphAlloc& alloc,Block& block,OpcodeNode* node, const ConstSpan<RegSlot>& regs, 
-    reg_arg_kind arg_kind, Span<lowered_reg_t>& lowered)
+    reg_arg_kind arg_kind, Span<LoweredReg>& lowered)
 {
     for(auto& reg : regs)
     {
@@ -372,10 +372,10 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
         // Finally allocate and colour this node.
         // TODO: There is probably a more clever way of coloring this.
         // Have a look at clique colouring.
-        node.colour = alloc_reg(file,local,node.fixed_set);
+        const auto lower = alloc_reg(file,local,node.fixed_set);
 
         // If we cant colour the node mark it as one we need to spill.
-        if(node.colour == FFS_EMPTY)
+        if(lower.reg == FFS_EMPTY)
         {
             logln_reg(alloc,"{} is being spilled",node.slot);
             node.colour = REG_FREE;
@@ -386,6 +386,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
 
         else
         {
+            node.colour = lower.reg;
             logln_reg(alloc,"{} allocated to {}",node.slot,reg_name(alloc.arch,file.type,node.colour));
         }
     }

@@ -75,10 +75,10 @@ ArithImm2 make_arith_imm2(RegSlot dst, u64 imm,arith_bin_op type)
 }
 
 
-Opcode make_lowered_arith_imm2_instr(lowered_reg_t dst, u64 imm, arith_bin_op type)
+Opcode make_lowered_arith_imm2_instr(LoweredReg dst, u64 imm, arith_bin_op type)
 {;
     ArithImm2 instr;
-    instr.dst.reg = dst;
+    instr.dst.lower = dst;
     instr.imm = imm;
     instr.type = type;
 

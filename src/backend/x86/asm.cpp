@@ -1192,11 +1192,11 @@ void add_rip_rel_link(AsmEmitter& emitter, const Opcode& opcode)
 template<typename T, typename FUNC_PTR>
 void emit_load_store(AsmEmitter& emitter, const Opcode& opcode, const T& addr_op, FUNC_PTR func)
 {
-    const auto dst = addr_op.v1.reg;
-    auto addr = addr_op.addr.base;
+    const auto dst = addr_op.v1.lower.reg;
+    auto addr = addr_op.addr.base.reg;
 
     Option<x86_reg> index = option::none; 
-    auto raw_index = u32(addr_op.addr.index);
+    auto raw_index = u32(addr_op.addr.index.reg);
     
     if(raw_index != static_cast<u32>(spec_reg::null))
     {
@@ -1394,7 +1394,7 @@ void setfne(AsmEmitter& emitter, x86_reg dst)
 
 void emit_reg1_src(AsmEmitter& emitter, const RegOneSrc& reg1_src)
 {
-    const auto src = reg1_src.src.reg;
+    const auto src = reg1_src.src.lower;
 
     switch(reg1_src.type)
     {
@@ -1410,8 +1410,8 @@ void panic_lowered(const char* name)
 
 void emit_sign_extend(AsmEmitter& emitter, const SignExtend& sign_extend)
 {
-    const auto dst = sign_extend.dst.reg;
-    const auto src = sign_extend.src.reg;
+    const auto dst = sign_extend.dst.lower.reg;
+    const auto src = sign_extend.src.lower.reg;
 
     switch(sign_extend.type)
     {
@@ -1424,8 +1424,8 @@ void emit_sign_extend(AsmEmitter& emitter, const SignExtend& sign_extend)
 
 void emit_unary_reg2(AsmEmitter& emitter, const UnaryRegTwo& unary_reg2)
 {
-    const auto dst = unary_reg2.dst.reg;
-    const auto src = unary_reg2.src.reg;
+    const auto dst = unary_reg2.dst.lower.reg;
+    const auto src = unary_reg2.src.lower.reg;
 
     switch(unary_reg2.type)
     {
@@ -1439,7 +1439,7 @@ void emit_unary_reg2(AsmEmitter& emitter, const UnaryRegTwo& unary_reg2)
 
 void emit_unary_reg1(AsmEmitter& emitter, const UnaryRegOne& unary_reg1)
 {
-    const auto dst = unary_reg1.dst.reg;
+    const auto dst = unary_reg1.dst.lower.reg;
 
     switch(unary_reg1.type)
     {
@@ -1450,7 +1450,7 @@ void emit_unary_reg1(AsmEmitter& emitter, const UnaryRegOne& unary_reg1)
 
 void emit_mov_imm(AsmEmitter& emitter, const MovGprImm& mov)
 {
-    mov_imm(emitter,mov.dst.reg,mov.imm);
+    mov_imm(emitter,mov.dst.lower.reg,mov.imm);
 }
 
 void emit_load(AsmEmitter& emitter, const Opcode& opcode, const Load& load)
@@ -1533,7 +1533,7 @@ void emit_implicit(AsmEmitter& emitter, const Implicit& implicit)
 
 void emit_arith_imm2(AsmEmitter& emitter, const ArithImm2& arith)
 {
-    const auto dst = arith.dst.reg;
+    const auto dst = arith.dst.lower.reg;
     const auto imm = static_cast<s64>(arith.imm);
 
     switch(arith.type)
@@ -1548,8 +1548,8 @@ void emit_arith_imm2(AsmEmitter& emitter, const ArithImm2& arith)
 
 void emit_arith_imm3(AsmEmitter& emitter, const ArithImm3& arith)
 {
-    const auto dst = arith.dst.reg;
-    const auto src = arith.src.reg;
+    const auto dst = arith.dst.lower.reg;
+    const auto src = arith.src.lower.reg;
     const auto imm = arith.imm;
 
     switch(arith.type)
@@ -1561,7 +1561,7 @@ void emit_arith_imm3(AsmEmitter& emitter, const ArithImm3& arith)
 
 void emit_reg1_dst(AsmEmitter& emitter, const RegOneDst& reg)
 {
-    const auto dst = reg.dst.reg;
+    const auto dst = reg.dst.lower.reg;
 
     switch(reg.type)
     {
@@ -1577,7 +1577,7 @@ void emit_directive(AsmEmitter& emitter, const Opcode& opcode, const Directive& 
         {
             const auto dst = directive.operand[0].reg;
 
-            lea(emitter,dst,x86_gpr::rip,option::none,1,0);
+            lea(emitter,dst.reg,x86_gpr::rip,option::none,1,0);
             add_rip_rel_link(emitter,opcode);
             break;
         }
@@ -1586,7 +1586,7 @@ void emit_directive(AsmEmitter& emitter, const Opcode& opcode, const Directive& 
         {
             const auto dst = directive.operand[0].reg;
 
-            lea(emitter,dst,x86_gpr::rip,option::none,1,0);
+            lea(emitter,dst.reg,x86_gpr::rip,option::none,1,0);
             add_rip_rel_link(emitter,opcode);
             break;
         }
@@ -1597,8 +1597,8 @@ void emit_directive(AsmEmitter& emitter, const Opcode& opcode, const Directive& 
 
 void emit_reg2_src(AsmEmitter& emitter, const RegTwoSrc& reg2_src)
 {
-    const auto v1 = reg2_src.v1.reg;
-    const auto v2 = reg2_src.v2.reg;
+    const auto v1 = reg2_src.v1.lower.reg;
+    const auto v2 = reg2_src.v2.lower.reg;
 
     switch(reg2_src.type)
     {
@@ -1611,8 +1611,8 @@ void emit_reg2_src(AsmEmitter& emitter, const RegTwoSrc& reg2_src)
 
 void emit_arith_fpr2(AsmEmitter& emitter, const ArithFpr2& arith)
 {
-    const auto dst = arith.dst.reg;
-    const auto src = arith.src.reg;
+    const auto dst = arith.dst.lower.reg;
+    const auto src = arith.src.lower.reg;
 
     switch(arith.type)
     {
@@ -1625,8 +1625,8 @@ void emit_arith_fpr2(AsmEmitter& emitter, const ArithFpr2& arith)
 
 void emit_arith_gpr2(AsmEmitter& emitter, const ArithGpr2& arith)
 {
-    const auto dst = arith.dst.reg;
-    const auto src = arith.src.reg;
+    const auto dst = arith.dst.lower.reg;
+    const auto src = arith.src.lower.reg;
 
     switch(arith.type)
     {
@@ -1643,9 +1643,9 @@ void emit_arith_gpr2(AsmEmitter& emitter, const ArithGpr2& arith)
 
 void emit_arith_gpr3(AsmEmitter& emitter, const ArithGpr3& arith)
 {
-    const auto dst = arith.dst.reg;
-    const auto v1 = arith.v1.reg;
-    const auto v2 = arith.v2.reg;
+    const auto dst = arith.dst.lower.reg;
+    const auto v1 = arith.v1.lower.reg;
+    const auto v2 = arith.v2.lower.reg;
 
 
     switch(arith.type)
@@ -1658,7 +1658,7 @@ void emit_arith_gpr3(AsmEmitter& emitter, const ArithGpr3& arith)
 
 void emit_shift_imm2(AsmEmitter& emitter, const ShiftImm2& shift)
 {
-    const auto dst = shift.dst.reg;
+    const auto dst = shift.dst.lower.reg;
     const auto imm = shift.imm;
     
     switch(shift.type)
@@ -1672,7 +1672,7 @@ void emit_shift_imm2(AsmEmitter& emitter, const ShiftImm2& shift)
 
 void emit_set_from_flag_fpr(AsmEmitter& emitter, const SetFromFlagFpr& set_flag)
 {
-    const auto dst = set_flag.dst.reg;
+    const auto dst = set_flag.dst.lower.reg;
 
     switch(set_flag.type)
     {
@@ -1688,7 +1688,7 @@ void emit_set_from_flag_fpr(AsmEmitter& emitter, const SetFromFlagFpr& set_flag)
 
 void emit_set_from_flag_gpr(AsmEmitter& emitter, const SetFromFlagGpr& set_flag)
 {
-    const auto dst = set_flag.dst.reg;
+    const auto dst = set_flag.dst.lower.reg;
 
     switch(set_flag.type)
     {
@@ -1709,7 +1709,7 @@ void emit_set_from_flag_gpr(AsmEmitter& emitter, const SetFromFlagGpr& set_flag)
 
 void emit_imm2_src(AsmEmitter& emitter, const ImmTwoSrc& imm_two)
 {
-    const auto src = imm_two.src.reg;
+    const auto src = imm_two.src.lower.reg;
     const auto imm = static_cast<s64>(imm_two.imm);
 
     switch(imm_two.type)
@@ -1720,7 +1720,7 @@ void emit_imm2_src(AsmEmitter& emitter, const ImmTwoSrc& imm_two)
 
 void emit_branch_reg(AsmEmitter& emitter, const BranchReg& branch)
 {
-    const auto src = branch.src.reg;
+    const auto src = branch.src.lower.reg;
 
     switch(branch.type)
     {
@@ -1731,8 +1731,8 @@ void emit_branch_reg(AsmEmitter& emitter, const BranchReg& branch)
 
 void emit_x86_fixed(AsmEmitter& emitter, X86Fixed x86_fixed)
 {
-    const auto dst = x86_fixed.dst.reg;
-    const auto src = x86_fixed.src.reg;
+    const auto dst = x86_fixed.dst.lower.reg;
+    const auto src = x86_fixed.src.lower.reg;
 
     switch(x86_fixed.type)
     {

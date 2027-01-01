@@ -160,7 +160,7 @@ u32 find_free_register(u32 set, u32 used, u32 pref)
 }
 
 
-u32 alloc_reg(RegisterFile& file, LocalRegisterFile& local, u32 pref)
+LoweredReg alloc_reg(RegisterFile& file, LocalRegisterFile& local, u32 pref)
 {
     const u32 reg = find_free_register(local.free_set,file.used_set,pref);
 
@@ -170,7 +170,7 @@ u32 alloc_reg(RegisterFile& file, LocalRegisterFile& local, u32 pref)
         mark_used(file,reg);
     }
 
-    return reg;
+    return LoweredReg(reg,file.type);
 }
 
 
@@ -182,18 +182,18 @@ LocalRegisterFile make_local_reg_file(RegisterFile& file)
     return local;
 }
 
-lowered_reg_t reload_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u32 reg,insertion_type type)
+LoweredReg reload_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, LoweredReg lower,insertion_type type)
 {
     auto& ir_reg = reg_from_slot(alloc,slot);
 
-    const auto opcode = make_load(reg,slot,alloc.stack_alloc.stack_offset);
-    logln_reg(alloc,"reload {} to {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg,reg),ir_reg.size);
+    const auto opcode = make_load(lower,slot,alloc.stack_alloc.stack_offset);
+    logln_reg(alloc,"reload {} to {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,lower),ir_reg.size);
 
     insert_node(block.list,node,opcode,type);
 
     panic_reg_cond(is_mem_unallocated(ir_reg),alloc,"Register {} is unallocated for reload",slot);
 
-    return reg;
+    return lower;
 }
 
 void reserve_offset(GraphAlloc& alloc, Reg& ir_reg,u32 reg)
@@ -204,16 +204,13 @@ void reserve_offset(GraphAlloc& alloc, Reg& ir_reg,u32 reg)
 
 
 // Spill a register to memory
-void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u32 reg, insertion_type type)
+void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, LoweredReg lower, insertion_type type)
 {
     auto& ir_reg = reg_from_slot(alloc,slot);
-    auto& regs = get_register_file(alloc,ir_reg);
-
 
     if(ir_reg.segment == reg_segment::constant)
     {
-        logln_reg(alloc,"Constant {} deallocated from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg,reg),ir_reg.size);
-        free_reg(regs.local,reg);
+        logln_reg(alloc,"Constant {} deallocated from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,lower),ir_reg.size);
         return;
     }
 
@@ -224,18 +221,12 @@ void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u3
 
     if(is_mem_unallocated(ir_reg))
     {
-        reserve_offset(alloc,ir_reg,reg);
+        reserve_offset(alloc,ir_reg,lower.reg);
     }
 
-    logln_reg(alloc,"spill {} from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg,reg),ir_reg.size);
+    logln_reg(alloc,"spill {} from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,lower),ir_reg.size);
 
 
-    const auto opcode = make_spill(reg,slot,alloc.stack_alloc.stack_offset);
+    const auto opcode = make_spill(lower,slot,alloc.stack_alloc.stack_offset);
     insert_node(block.list,node,opcode,type);
-
-    // Mark the register as freed
-    if(!alloc.stack_only)
-    {
-        free_reg(regs.local,reg);
-    }
 }

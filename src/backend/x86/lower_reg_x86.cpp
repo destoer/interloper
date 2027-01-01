@@ -1,4 +1,4 @@
-lowered_reg_t graph_allocate_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot reg, reg_arg_kind arg_kind);
+LoweredReg graph_allocate_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot reg, reg_arg_kind arg_kind);
 OpcodeNode* rewrite_x86_fixed_arith_stack(GraphAlloc& alloc,Block& block, OpcodeNode* node);
 OpcodeNode* rewrite_x86_fixed_shift_stack(GraphAlloc& alloc,Block& block, OpcodeNode* node);
 
@@ -15,19 +15,19 @@ OpcodeNode* rewrite_x86_fixed_arith(GraphAlloc& alloc,Block& block, OpcodeNode* 
     const auto src = fixed.src.ir;
 
     // Rewrite dst
-    fixed.dst.reg = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst);
-    const auto dst_reg = fixed.dst.reg;
+    fixed.dst.lower = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst);
+    const auto dst_reg = fixed.dst.lower;
 
     // Rewrite flexible operand
-    fixed.src.reg = graph_allocate_reg(alloc,block,node,src,reg_arg_kind::src);
+    fixed.src.lower = graph_allocate_reg(alloc,block,node,src,reg_arg_kind::src);
 
-    // Mark if with its real dst
-    fixed.dst.reg = x86_gpr::rax;
+    // Mark it with its real dst
+    fixed.dst.lower = LoweredReg(x86_gpr::rax,reg_type::gpr);
 
 
     // RAX, is always the "dst" with RDX an implicit operand
     // What register we actually want the result out of varies.
-    const auto mov = make_mov_gpr_lowered_instr(x86_gpr::rax,dst_reg);
+    const auto mov = make_mov_gpr_lowered_instr(fixed.dst.lower,dst_reg);
     insert_at(block.list,node,mov);
 
     node->value.state = opcode_state::lowered;
@@ -39,7 +39,7 @@ OpcodeNode* rewrite_x86_fixed_arith(GraphAlloc& alloc,Block& block, OpcodeNode* 
         const x86_gpr out_reg = rdx_out? x86_gpr::rdx : x86_gpr::rax;
 
         // Copy the out reg back into the real one.
-        const auto mov = make_mov_gpr_lowered_instr(dst_reg,out_reg);
+        const auto mov = make_mov_gpr_lowered_instr(dst_reg,LoweredReg(out_reg,reg_type::gpr));
         node = insert_after(block.list,node,mov);
     }
     
@@ -58,13 +58,15 @@ OpcodeNode* rewrite_x86_fixed_shift(GraphAlloc& alloc,Block& block, OpcodeNode* 
     const auto dst = fixed.dst.ir;
 
     // Allocate in src and dst
-    fixed.src.reg = graph_allocate_reg(alloc,block,node,src,reg_arg_kind::src);
-    fixed.dst.reg = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst_src);
+    fixed.src.lower = graph_allocate_reg(alloc,block,node,src,reg_arg_kind::src);
+    fixed.dst.lower = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst_src);
 
     // Copy src into rcx and rewrite.
-    const auto mov = make_mov_gpr_lowered_instr(x86_gpr::rcx,fixed.src.reg);
+    const LoweredReg rcx = LoweredReg(x86_gpr::rcx,reg_type::gpr);
+    const auto mov = make_mov_gpr_lowered_instr(rcx,fixed.src.lower);
+
     insert_at(block.list,node,mov);
-    fixed.src.reg = x86_gpr::rcx;
+    fixed.src.lower = rcx;
 
     node->value.state = opcode_state::lowered;
     

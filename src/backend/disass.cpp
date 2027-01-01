@@ -46,24 +46,16 @@ void print_ir_reg(const Disass& disass, RegSlot reg)
 }
 
 
-void print_lowered_reg(const Disass& disass, lowered_reg_t reg)
+void print_lowered_reg(const Disass& disass, LoweredReg lower)
 {
-    if(is_raw_special_reg(reg))
+    if(is_raw_special_reg(lower.reg))
     {
-        const u32 idx = reg - SPECIAL_REG_START;
+        const u32 idx = lower.reg - SPECIAL_REG_START;
         printf("%s",SPECIAL_REG_NAMES[idx]);
         return;
     }
 
-    switch(disass.arch)
-    {
-        case arch_target::x86_64_t:
-        {
-            printf("%s",CMP_NAMES[reg]);
-            break;
-        }
-    }
-    
+    printf("%s",reg_name(disass.arch,lower));
 }
 
 
@@ -110,7 +102,7 @@ void print_specifier_disass([[maybe_unused]] const Disass& disass, [[maybe_unuse
     {
         if(opcode.state == opcode_state::lowered)
         {
-            print_lowered_reg(disass,parameter.reg);
+            print_lowered_reg(disass,parameter.lower);
         }
 
         else
@@ -277,11 +269,11 @@ void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<ty
     if(opcode.state == opcode_state::lowered)
     {
         const auto& addr = addr_op.addr;
-        base.reg = addr.base;
-        index.reg = addr.index;
+        base.lower = addr.base;
+        index.lower = addr.index;
         scale = addr.scale;
         offset = addr.offset;
-        is_null = spec_reg(index.reg) == spec_reg::null;
+        is_null = spec_reg(index.lower.reg) == spec_reg::null;
     }
 
     else

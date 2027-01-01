@@ -43,20 +43,20 @@ RegOneSrc make_reg1_src(RegSlot src, reg1_src_type type)
     return reg_one;
 }
 
-Opcode make_lowered_reg1_src_instr(lowered_reg_t src, reg1_src_type type)
+Opcode make_lowered_reg1_src_instr(LoweredReg src, reg1_src_type type)
 {
     RegOneSrc reg_one{};
     reg_one.type = type;
-    reg_one.src.reg = src;
+    reg_one.src.lower = src;
 
     return {reg_one,opcode_state::lowered};
 }
 
-Opcode make_lowered_reg1_dst_instr(lowered_reg_t dst, reg1_dst_type type)
+Opcode make_lowered_reg1_dst_instr(LoweredReg dst, reg1_dst_type type)
 {
     RegOneDst reg_one{};
     reg_one.type = type;
-    reg_one.dst.reg = dst;
+    reg_one.dst.lower = dst;
 
     return {reg_one,opcode_state::lowered};
 }

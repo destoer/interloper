@@ -326,6 +326,12 @@ const char* reg_name(arch_target arch, reg_type type, lowered_reg_t reg)
     unreachable();
 }
 
+const char* reg_name(arch_target arch, LoweredReg lower)
+{
+    return reg_name(arch,lower.type,lower.reg);
+}
+
+
 const char* reg_name(arch_target arch, const Reg& ir_reg, lowered_reg_t reg)
 {
     return reg_name(arch,ir_rtype(ir_reg),reg);
@@ -634,13 +640,13 @@ spec_reg return_reg_from_type(const Type* type)
     }
 }
 
-std::pair<u32,lowered_reg_t> reg_offset(Interloper& itl,const Reg& ir_reg, u32 stack_offset)
+std::pair<LoweredReg,u32> reg_offset(Interloper& itl,const Reg& ir_reg, u32 stack_offset)
 {
     switch(ir_reg.segment)
     {
         case reg_segment::local:
         {
-            const u32 SP = arch_sp(itl.arch);
+            const auto SP = LoweredReg(arch_sp(itl.arch),reg_type::gpr);
 
             const u32 offset = ir_reg.offset + stack_offset;
             return std::pair{SP,offset};
@@ -653,12 +659,14 @@ std::pair<u32,lowered_reg_t> reg_offset(Interloper& itl,const Reg& ir_reg, u32 s
             const PoolSlot pool_slot = pool_slot_from_idx(handle);
             auto& section = pool_section_from_slot(itl.const_pool,pool_slot);
 
-            return std::pair{static_cast<u32>(spec_reg::const_seg),section.offset};
+            const auto CONST_SEG = LoweredReg(static_cast<u32>(spec_reg::const_seg),reg_type::gpr);
+            return std::pair{CONST_SEG,section.offset};
         }
 
         case reg_segment::global:
         {
-            return std::pair{static_cast<u32>(spec_reg::global_seg),ir_reg.offset};
+            const auto GLOBAL_SEG = LoweredReg(static_cast<u32>(spec_reg::global_seg),reg_type::gpr);
+            return std::pair{GLOBAL_SEG,ir_reg.offset};
         }
     }
 

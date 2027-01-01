@@ -47,7 +47,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, GraphAlloc& alloc,[[maybe
         case directive_type::alloc_local_array:
         {
             const u32 idx = directive.operand[1].imm;
-            const lowered_reg_t dst = directive.operand[0].reg;
+            const auto dst = directive.operand[0].reg;
 
             ArrayAllocation &allocation = alloc.stack_alloc.array_allocation[idx];
 
@@ -56,7 +56,9 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, GraphAlloc& alloc,[[maybe
             logln_reg(alloc,"final array offset {} = [{},{}] -> ({})",allocation.slot,allocation.size,allocation.count,allocation.offset);
 
             // NOTE: this is allways on the stack, globals handle their own allocation...
-            node->value = make_lowered_lea_instr(dst,arch_sp(itl.arch),static_cast<u32>(spec_reg::null),1,allocation.offset + allocation.stack_offset);
+            const auto null = LoweredReg(static_cast<u32>(spec_reg::null),reg_type::gpr);
+            const auto sp = LoweredReg(arch_sp(itl.arch),reg_type::gpr);
+            node->value = make_lowered_lea_instr(dst,sp,null,1,allocation.offset + allocation.stack_offset);
 
             return node->next;
         }
@@ -67,7 +69,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, GraphAlloc& alloc,[[maybe
             auto& reg = reg_from_slot(alloc,slot);
 
             const auto stack_offset = static_cast<s32>(directive.operand[2].imm);
-            const lowered_reg_t src = directive.operand[0].reg;
+            const auto src = directive.operand[0].reg;
 
             // write value back out into mem
             const auto [offset_reg,offset] = reg_offset(itl,reg,stack_offset);
@@ -88,7 +90,7 @@ OpcodeNode* lower_directive_addr_pass(Interloper& itl, GraphAlloc& alloc,[[maybe
 
         case directive_type::load:
         {
-            const lowered_reg_t dst = directive.operand[0].reg;
+            const auto dst = directive.operand[0].reg;
 
             RegSlot slot = directive.operand[1].ir_reg;
             auto& reg = reg_from_slot(alloc,slot);

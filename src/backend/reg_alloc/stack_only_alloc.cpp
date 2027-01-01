@@ -1,25 +1,25 @@
-lowered_reg_t stack_allocate_and_rewrite_var(GraphAlloc& alloc, Block& block, OpcodeNode* node, const RegSlot& slot, reg_arg_kind kind)
+LoweredReg stack_allocate_and_rewrite_var(GraphAlloc& alloc, Block& block, OpcodeNode* node, const RegSlot& slot, reg_arg_kind kind)
 {
     auto& ir_reg = reg_from_slot(alloc,slot);
     auto& file = get_register_file(alloc,ir_reg);
-    const auto scratch_reg = alloc_reg(file,file.local,0);
+    const auto scratch = alloc_reg(file,file.local,0);
 
     // This allocation should never fail for the stack.
-    assert(scratch_reg != FFS_EMPTY);
+    assert(scratch.reg != FFS_EMPTY);
 
     // src do a reload
     if(is_arg_src(kind)) 
     {
-        reload_reg(alloc,block,node,slot,scratch_reg,insertion_type::before);
+        reload_reg(alloc,block,node,slot,scratch,insertion_type::before);
     }
 
     // If this is also a dst just spill
     if(is_arg_dst(kind))
     {
-        spill_reg(alloc,block,node,slot,scratch_reg,insertion_type::after);      
+        spill_reg(alloc,block,node,slot,scratch,insertion_type::after);      
     }
 
-    return scratch_reg;
+    return scratch;
 }
 
 OpcodeNode* rewrite_x86_fixed_shift_stack(GraphAlloc& alloc,Block& block, OpcodeNode* node)
@@ -29,10 +29,10 @@ OpcodeNode* rewrite_x86_fixed_shift_stack(GraphAlloc& alloc,Block& block, Opcode
     const auto dst = fixed.dst.ir;
 
     // Issue the load into rcx
-    fixed.src.reg = reload_reg(alloc,block,node,src,x86_gpr::rcx,insertion_type::before);
+    fixed.src.lower = reload_reg(alloc,block,node,src,LoweredReg(x86_gpr::rcx,reg_type::gpr),insertion_type::before);
     
     // Finally allocate in dst
-    fixed.dst.reg = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst_src);
+    fixed.dst.lower = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst_src);
 
     node->value.state = opcode_state::lowered;
     
@@ -46,10 +46,10 @@ OpcodeNode* rewrite_x86_fixed_arith_stack(GraphAlloc& alloc,Block& block, Opcode
     // RAX, is always the "dst" with RDX an implicit operand
     // What register we actually want the result out of varies
     const auto dst = fixed.dst.ir;
-    fixed.dst.reg = reload_reg(alloc,block,node,dst,x86_gpr::rax,insertion_type::before);
+    fixed.dst.lower = reload_reg(alloc,block,node,dst,LoweredReg(x86_gpr::rax,reg_type::gpr),insertion_type::before);
 
     // Rewrite flexible operand
-    fixed.src.reg = graph_allocate_reg(alloc,block,node,fixed.src.ir,reg_arg_kind::src);
+    fixed.src.lower = graph_allocate_reg(alloc,block,node,fixed.src.ir,reg_arg_kind::src);
     
     if(dst.kind != reg_kind::spec)
     { 
@@ -57,7 +57,7 @@ OpcodeNode* rewrite_x86_fixed_arith_stack(GraphAlloc& alloc,Block& block, Opcode
         const bool rdx_out = type == x86_fixed_type::umod || type == x86_fixed_type::smod;
         const x86_gpr out_reg = rdx_out? x86_gpr::rdx : x86_gpr::rax;
 
-        spill_reg(alloc,block,node, dst, out_reg, insertion_type::after);
+        spill_reg(alloc,block,node, dst, LoweredReg(out_reg,reg_type::gpr), insertion_type::after);
     }
 
     node->value.state = opcode_state::lowered;

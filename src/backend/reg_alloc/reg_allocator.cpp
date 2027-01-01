@@ -70,7 +70,7 @@ OpcodeNode* allocate_opcode_addr_pass(Interloper& itl,[[maybe_unused]] Function 
                 case unary_reg2_op::mov_gpr_reg:
                 case unary_reg2_op::mov_fpr_reg:
                 {
-                    if(unary.dst.reg == unary.src.reg)
+                    if(unary.dst.lower == unary.src.lower)
                     {
                         return remove(block.list,node);
                     }
@@ -99,8 +99,8 @@ OpcodeNode* allocate_opcode_addr_pass(Interloper& itl,[[maybe_unused]] Function 
             // make sure callee restore comes after stack clean
 
             // NOTE: as floats were last thing saved, they are the first to restore
-            OpcodeNode* float_node = emit_popm_float(itl,block,node,alloc.fpr.saved_set);
-            emit_popm(itl,block,float_node,alloc.gpr.saved_set);
+            OpcodeNode* float_node = emit_popm_float(itl,block,node,RegSet(alloc.fpr.saved_set,alloc.fpr.type));
+            emit_popm(itl,block,float_node,RegSet(alloc.gpr.saved_set,alloc.gpr.type));
 
 
             if(itl.debug)
@@ -174,8 +174,8 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
     log(alloc.stack_alloc.print,"calling stack size: %d\n",func.sig.call_stack_size + GPR_SIZE);
 
     auto& entry = func.emitter.program[0];
-    const u32 SP = arch_sp(itl.arch);
-    const u32 FP = arch_fp(itl.arch);
+    const auto SP = LoweredReg(arch_sp(itl.arch),reg_type::gpr);
+    const auto FP = LoweredReg(arch_fp(itl.arch),reg_type::gpr);
 
     // iterate over the function by here and add callee cleanup at every ret
     // and insert the stack offsets and load and spill directives
@@ -197,10 +197,10 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
         u32 frame_offset = 1;
 
         // make sure callee saved regs are not saved inside the func
-        alloc.gpr.saved_set = alloc.gpr.used_set & ~(CALLEE_GPR_SAVED_MASK | (1 << SP));
+        alloc.gpr.saved_set = alloc.gpr.used_set & ~(CALLEE_GPR_SAVED_MASK | (1 << SP.reg));
         if(itl.debug)
         {
-            alloc.gpr.saved_set = deset_bit(alloc.gpr.saved_set,FP);
+            alloc.gpr.saved_set = deset_bit(alloc.gpr.saved_set,FP.reg);
             // Push fp
             frame_offset += 1;
         }
@@ -229,8 +229,8 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
     // entry point does not need to preserve regs
     auto& start_block = func.emitter.program[0];
 
-    auto float_node = emit_pushm(itl,start_block,start_block.list.start,alloc.gpr.saved_set);
-    auto alloc_node = emit_pushm_float(itl,start_block,float_node,alloc.fpr.saved_set);
+    auto float_node = emit_pushm(itl,start_block,start_block.list.start,RegSet(alloc.gpr.saved_set,alloc.gpr.type));
+    auto alloc_node = emit_pushm_float(itl,start_block,float_node,RegSet(alloc.fpr.saved_set,alloc.fpr.type));
 
     // only allocate a stack if we need it
     if(alloc.stack_alloc.stack_size)

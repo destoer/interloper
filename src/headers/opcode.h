@@ -287,19 +287,39 @@ IrRegSpan make_ir_reg_span(IrRegSpanStorage& storage)
     return regs;
 }
 
+
+struct LoweredReg
+{
+    LoweredReg() = default;
+
+    explicit LoweredReg(lowered_reg_t reg, reg_type type)
+    {
+        this->reg = reg;
+        this->type = type;
+    }
+
+    lowered_reg_t reg = 0;
+    reg_type type = reg_type::gpr;
+};
+
+inline bool operator == (const LoweredReg& v1, const LoweredReg &v2)
+{
+    return v1.type == v2.type && v1.reg == v2.reg;
+}
+
 struct LoweredRegSpanStorage
 {
-    std::array<lowered_reg_t,MAX_OPCODE_REGS> src;
-    std::array<lowered_reg_t,MAX_OPCODE_REGS> dst;
-    std::array<lowered_reg_t,MAX_OPCODE_REGS> dst_src;
+    std::array<LoweredReg,MAX_OPCODE_REGS> src;
+    std::array<LoweredReg,MAX_OPCODE_REGS> dst;
+    std::array<LoweredReg,MAX_OPCODE_REGS> dst_src;
 };
 
 
 struct LoweredRegSpan
 {
-    Span<lowered_reg_t> dst;
-    Span<lowered_reg_t> src;
-    Span<lowered_reg_t> dst_src; 
+    Span<LoweredReg> dst;
+    Span<LoweredReg> src;
+    Span<LoweredReg> dst_src; 
 };
 
 LoweredRegSpan make_lowered_reg_span(LoweredRegSpanStorage& storage)
@@ -323,9 +343,9 @@ struct ConstLoweredRegSpan
 
     ConstLoweredRegSpan() = default;
 
-    ConstSpan<lowered_reg_t> dst{};
-    ConstSpan<lowered_reg_t> src{};
-    ConstSpan<lowered_reg_t> dst_src{};
+    ConstSpan<LoweredReg> dst{};
+    ConstSpan<LoweredReg> src{};
+    ConstSpan<LoweredReg> dst_src{};
 };
 
 
@@ -340,8 +360,8 @@ struct Addr
 
 struct LoweredAddr
 {
-    lowered_reg_t base = static_cast<u32>(spec_reg::null);
-    lowered_reg_t index = static_cast<u32>(spec_reg::null);
+    LoweredReg base;
+    LoweredReg index;
     u32 scale = 1;
     u32 offset = 0;
 
@@ -796,7 +816,7 @@ struct IrRegister
     union
     {
         RegSlot ir;
-        lowered_reg_t reg;
+        LoweredReg lower;
     };
 };
 
@@ -825,7 +845,7 @@ struct DirectiveOperand
         RegSlot ir_reg = RegSlot(spec_reg::null);
         LabelSlot label;
         PoolSlot pool;
-        lowered_reg_t reg;
+        LoweredReg reg;
     };
 
     directive_operand_type type = directive_operand_type::dst_src;

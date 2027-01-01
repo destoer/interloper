@@ -41,7 +41,7 @@ DirectiveOperand make_reg_operand(RegSlot slot,ir_reg_type rtype)
 }
 
 
-DirectiveOperand make_lowered_reg_operand(lowered_reg_t reg)
+DirectiveOperand make_lowered_reg_operand(LoweredReg reg)
 {
     DirectiveOperand oper;
     oper.reg = reg;
@@ -310,7 +310,7 @@ void load_func_addr(Interloper& itl, Function& func, RegSlot dst, LabelSlot labe
     emit_block_func(itl,func,opcode);  
 }
 
-Opcode make_spill(lowered_reg_t reg, RegSlot slot, u64 stack_offset)
+Opcode make_spill(LoweredReg reg, RegSlot slot, u64 stack_offset)
 {
     const auto reg_oper = make_lowered_reg_operand(reg);
     const auto slot_oper = make_reg_operand(slot,ir_reg_type::directive);
@@ -319,7 +319,7 @@ Opcode make_spill(lowered_reg_t reg, RegSlot slot, u64 stack_offset)
     return opcode;
 }
 
-Opcode make_load(lowered_reg_t reg, RegSlot slot, u64 stack_offset)
+Opcode make_load(LoweredReg reg, RegSlot slot, u64 stack_offset)
 {
     const auto reg_oper = make_lowered_reg_operand(reg);
     const auto slot_oper = make_reg_operand(slot,ir_reg_type::directive);
