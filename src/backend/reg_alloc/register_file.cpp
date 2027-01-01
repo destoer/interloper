@@ -17,19 +17,28 @@ RegisterFile& get_register_file(GraphAlloc& alloc, reg_type rtype)
     unreachable();
 }
 
+RegisterFile& get_register_file(GraphAlloc& alloc, spec_reg spec)
+{
+    return get_register_file(alloc,spec_rtype(spec));
+}
+
 RegisterFile& get_register_file(GraphAlloc& alloc, Reg& reg)
 {
     return get_register_file(alloc,ir_rtype(reg));
 }
 
 
+RegisterFile& get_register_file(GraphAlloc& alloc, LocalSlot local)
+{
+    auto& reg = reg_from_local(alloc.local,local);   
+    return get_register_file(alloc,reg);
+}
+
 RegisterFile& get_register_file(GraphAlloc& alloc, RegSlot slot)
 {
     auto& reg = reg_from_slot(alloc,slot);   
     return get_register_file(alloc,ir_rtype(reg));
 }
-
-
 
 void remove_reg(LocalRegisterFile& regs, u32 reg)
 {
@@ -41,7 +50,7 @@ void free_reg(LocalRegisterFile& regs,u32 reg)
     regs.free_set = set_bit(regs.free_set,reg);
 }
 
-void add_reg(LocalRegisterFile& regs, x86_reg reg)
+void add_reg(LocalRegisterFile& regs, x86::x86_reg reg)
 {
     free_reg(regs,static_cast<u32>(reg));
 }
@@ -55,13 +64,13 @@ void mark_used(RegisterFile& regs, u32 reg)
 void reset_stack_only_registers(GraphAlloc& alloc)
 {
     // just add the scratch registers
-    add_reg(alloc.gpr.local,x86_reg::r11);
-    add_reg(alloc.gpr.local,x86_reg::r12);
-    add_reg(alloc.gpr.local,x86_reg::r13);
+    add_reg(alloc.gpr.local,x86_gpr::r11);
+    add_reg(alloc.gpr.local,x86_gpr::r12);
+    add_reg(alloc.gpr.local,x86_gpr::r13);
 
-    add_reg(alloc.fpr.local,x86_reg::xmm5);
-    add_reg(alloc.fpr.local,x86_reg::xmm6);
-    add_reg(alloc.fpr.local,x86_reg::xmm7);
+    add_reg(alloc.fpr.local,x86_fpr::xmm5);
+    add_reg(alloc.fpr.local,x86_fpr::xmm6);
+    add_reg(alloc.fpr.local,x86_fpr::xmm7);
 }
 
 void init_regs(GraphAlloc& alloc)
@@ -75,39 +84,39 @@ void init_regs(GraphAlloc& alloc)
     // add grps
 
     // Restrict register usage for fixed args
-    add_reg(alloc.gpr.local,x86_reg::rax);
-    add_reg(alloc.gpr.local,x86_reg::rcx);
-    add_reg(alloc.gpr.local,x86_reg::rdx);
+    add_reg(alloc.gpr.local,x86_gpr::rax);
+    add_reg(alloc.gpr.local,x86_gpr::rcx);
+    add_reg(alloc.gpr.local,x86_gpr::rdx);
 
-    add_reg(alloc.gpr.local,x86_reg::rbx);
+    add_reg(alloc.gpr.local,x86_gpr::rbx);
 
     // Frame pointer is reserved in debug
     if(!alloc.debug)
     {
-        add_reg(alloc.gpr.local,x86_reg::rbp);
+        add_reg(alloc.gpr.local,x86_gpr::rbp);
     }
 
-    add_reg(alloc.gpr.local,x86_reg::rsi);
-    add_reg(alloc.gpr.local,x86_reg::rdi);
+    add_reg(alloc.gpr.local,x86_gpr::rsi);
+    add_reg(alloc.gpr.local,x86_gpr::rdi);
 
-    add_reg(alloc.gpr.local,x86_reg::r8);
-    add_reg(alloc.gpr.local,x86_reg::r9);
-    add_reg(alloc.gpr.local,x86_reg::r10);
-    add_reg(alloc.gpr.local,x86_reg::r11);
-    add_reg(alloc.gpr.local,x86_reg::r12);
-    add_reg(alloc.gpr.local,x86_reg::r13);
-    add_reg(alloc.gpr.local,x86_reg::r14);
-    add_reg(alloc.gpr.local,x86_reg::r15);
+    add_reg(alloc.gpr.local,x86_gpr::r8);
+    add_reg(alloc.gpr.local,x86_gpr::r9);
+    add_reg(alloc.gpr.local,x86_gpr::r10);
+    add_reg(alloc.gpr.local,x86_gpr::r11);
+    add_reg(alloc.gpr.local,x86_gpr::r12);
+    add_reg(alloc.gpr.local,x86_gpr::r13);
+    add_reg(alloc.gpr.local,x86_gpr::r14);
+    add_reg(alloc.gpr.local,x86_gpr::r15);
 
     // add sse regs
-    add_reg(alloc.fpr.local,x86_reg::xmm0);
-    add_reg(alloc.fpr.local,x86_reg::xmm1);
-    add_reg(alloc.fpr.local,x86_reg::xmm2);
-    add_reg(alloc.fpr.local,x86_reg::xmm3);
-    add_reg(alloc.fpr.local,x86_reg::xmm4);
-    add_reg(alloc.fpr.local,x86_reg::xmm5);
-    add_reg(alloc.fpr.local,x86_reg::xmm6);
-    add_reg(alloc.fpr.local,x86_reg::xmm7);
+    add_reg(alloc.fpr.local,x86_fpr::xmm0);
+    add_reg(alloc.fpr.local,x86_fpr::xmm1);
+    add_reg(alloc.fpr.local,x86_fpr::xmm2);
+    add_reg(alloc.fpr.local,x86_fpr::xmm3);
+    add_reg(alloc.fpr.local,x86_fpr::xmm4);
+    add_reg(alloc.fpr.local,x86_fpr::xmm5);
+    add_reg(alloc.fpr.local,x86_fpr::xmm6);
+    add_reg(alloc.fpr.local,x86_fpr::xmm7);
 }
 
 void reset_register_file(RegisterFile& file, LocalRegisterFile& local)
@@ -176,8 +185,9 @@ LocalRegisterFile make_local_reg_file(RegisterFile& file)
 lowered_reg_t reload_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u32 reg,insertion_type type)
 {
     auto& ir_reg = reg_from_slot(alloc,slot);
+
     const auto opcode = make_load(reg,slot,alloc.stack_alloc.stack_offset);
-    logln_reg(alloc,"reload {} to {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+    logln_reg(alloc,"reload {} to {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg,reg),ir_reg.size);
 
     insert_node(block.list,node,opcode,type);
 
@@ -188,7 +198,7 @@ lowered_reg_t reload_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlo
 
 void reserve_offset(GraphAlloc& alloc, Reg& ir_reg,u32 reg)
 {
-    logln_reg(alloc,"reserve offset for {} in {}",ir_reg.reg_slot,reg_name(alloc.arch,reg));
+    logln_reg(alloc,"reserve offset for {} in {}",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg,reg));
     stack_reserve_reg(alloc.stack_alloc,ir_reg);
 }
 
@@ -202,7 +212,7 @@ void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u3
 
     if(ir_reg.segment == reg_segment::constant)
     {
-        logln_reg(alloc,"Constant {} deallocated from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+        logln_reg(alloc,"Constant {} deallocated from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg,reg),ir_reg.size);
         free_reg(regs.local,reg);
         return;
     }
@@ -217,7 +227,7 @@ void spill_reg(GraphAlloc& alloc,Block& block,OpcodeNode* node, RegSlot slot, u3
         reserve_offset(alloc,ir_reg,reg);
     }
 
-    logln_reg(alloc,"spill {} from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,reg),ir_reg.size);
+    logln_reg(alloc,"spill {} from {} (size {})",ir_reg.reg_slot,reg_name(alloc.arch,ir_reg,reg),ir_reg.size);
 
 
     const auto opcode = make_spill(reg,slot,alloc.stack_alloc.stack_offset);

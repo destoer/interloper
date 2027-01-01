@@ -221,7 +221,7 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
 
     const u32 save_count = popcount(alloc.gpr.saved_set) + popcount(alloc.fpr.saved_set);
 
-    logln_reg(alloc,"saved registers: {} {} {}",save_count,RegSet(alloc.gpr.saved_set),RegSet(alloc.fpr.saved_set));
+    logln_reg(alloc,"saved registers: {} {} {}",save_count,RegSet(alloc.gpr.saved_set,alloc.gpr.type),RegSet(alloc.fpr.saved_set,alloc.fpr.type));
 
 
     alloc_args(func,alloc,itl.symbol_table,GPR_SIZE * save_count);

@@ -29,25 +29,35 @@ struct StackAlloc
 struct LocalRegisterFile
 {
     // what registers are we currently allowed to use?
-    u32 free_set = 0;
+    u64 free_set = 0;
+};
+
+struct LiveRange
+{
+    u32 start = U32_MAX;
+    u32 end = 0;
 };
 
 struct RegisterFile
 {
+    reg_type type = reg_type::gpr;
+
     // what registers have we used total for this function?
-    u32 used_set = 0;
+    u64 used_set = 0;
 
     // what is the default set of register that are free?
-    u32 free_set_full = 0;
+    u64 free_set_full = 0;
 
     // how many registers do we have free max
     u32 max_colours = 0;
 
     // What registers are saved by the current function?
-    u32 saved_set = 0;
+    u64 saved_set = 0;
 
     // NOTE: This should only be used by the stack allocator in place.
     LocalRegisterFile local;
+
+    std::array<Array<LiveRange>,MACHINE_REG_SIZE> held_range;
 };
 
 struct GraphAlloc

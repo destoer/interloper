@@ -221,16 +221,7 @@ void print(const Reg& reg)
 }
 
 
-void print_regm(u64 set);
-
-struct RegSet
-{
-    explicit RegSet(u64 set)
-    {
-        this->set = set;
-    }
-    u64 set;
-};
+void print_regm(const RegSet& set);
 
 void print_reg_name_internal(const Reg& reg,SymbolTable& table)
 {   
@@ -248,38 +239,98 @@ void print_reg_name_internal(const Reg& reg,SymbolTable& table)
 }
 
 
-
 const char* spec_reg_name(spec_reg reg)
 {
     return SPECIAL_REG_NAMES[static_cast<u32>(reg) - SPECIAL_REG_START];    
 }
 
 
-const char* reg_name(arch_target arch, u32 reg)
+
+struct AbiInfo
 {
-    switch(arch)
+    lowered_reg_t gpr_rv;
+    lowered_reg_t fpr_rv;
+    lowered_reg_t sp;
+    lowered_reg_t fp;
+
+    std::array<lowered_reg_t,MACHINE_REG_SIZE> gpr_arg;
+    lowered_reg_t gpr_arg_count;
+
+    std::span<const char* const> gpr_name;
+    std::span<const char* const> fpr_name;
+};
+
+static constexpr std::array ABI_INFO = std::to_array<AbiInfo>(
+{
+    // arch_target::x86_64_t
     {
-        case arch_target::x86_64_t:
-        {
-            if(reg < X86_REG_SIZE)
-            {
-                return X86_NAMES[reg];
-            }
+        .gpr_rv=x86_gpr::rax,
+        .fpr_rv=x86_fpr::xmm0,
+        .sp=x86_gpr::rsp,
+        .fp=x86_gpr::rbp,
+        .gpr_arg={x86_gpr::rdi,x86_gpr::rsi},
+        .gpr_arg_count=2,
+        .gpr_name = X86_GPR_NAMES,
+        .fpr_name = X86_FPR_NAMES,
+    }, 
+});
 
-            else if(reg == REG_FREE)
-            {
-                return "Free";
-            }
+// TODO: This should not just be down to arch
+const AbiInfo& get_abi_info(arch_target arch)
+{
+    return ABI_INFO[static_cast<u32>(arch)];
+}
 
-            else
-            {
-                return "ERROR";
-            }
-        }
+const char* error_reg_name(lowered_reg_t reg)
+{
+    if(reg == REG_FREE)
+    {
+        return "Free";
     }
 
-    return nullptr;
+    return "ERROR";
 }
+
+const char* gpr_name(arch_target arch, lowered_reg_t reg)
+{
+    auto& abi = get_abi_info(arch);
+
+    if(reg < abi.gpr_name.size())
+    {
+        return abi.gpr_name[reg];
+    }
+
+    return error_reg_name(reg);
+}
+
+const char* fpr_name(arch_target arch, lowered_reg_t reg)
+{
+    auto& abi = get_abi_info(arch);
+
+    if(reg < abi.fpr_name.size())
+    {
+        return abi.fpr_name[reg];
+    }
+
+    return error_reg_name(reg);
+}
+
+const char* reg_name(arch_target arch, reg_type type, lowered_reg_t reg)
+{
+    switch(type)
+    {
+        case reg_type::gpr: return gpr_name(arch,reg);
+        case reg_type::fpr: return fpr_name(arch,reg);
+    }
+
+    unreachable();
+}
+
+const char* reg_name(arch_target arch, const Reg& ir_reg, lowered_reg_t reg)
+{
+    return reg_name(arch,ir_rtype(ir_reg),reg);
+}
+
 
 void print_reg_name(GraphAlloc& alloc, RegSlot slot)
 {
@@ -347,7 +398,7 @@ void log_reg_specifier([[maybe_unused]] GraphAlloc& alloc, const Param& paramete
 
     else if constexpr(std::is_same_v<Param,RegSet>)
     {
-        print_regm(parameter.set);
+        print_regm(parameter);
     }
 
     else
@@ -499,36 +550,6 @@ bool is_local_reg(const Reg &reg)
     return !is_aliased(reg) && is_local(reg) && !stored_in_mem(reg);
 }
 
-struct AbiInfo
-{
-    lowered_reg_t gpr_rv;
-    lowered_reg_t fpr_rv;
-    lowered_reg_t sp;
-    lowered_reg_t fp;
-
-    std::array<lowered_reg_t,MACHINE_REG_SIZE> gpr_arg;
-    lowered_reg_t gpr_arg_count;
-};
-
-static constexpr std::array ABI_INFO = std::to_array<AbiInfo>(
-{
-    // arch_target::x86_64_t
-    {
-        .gpr_rv=x86_reg::rax,
-        .fpr_rv=x86_reg::xmm0,
-        .sp=x86_reg::rsp,
-        .fp=x86_reg::rbp,
-        .gpr_arg={x86_reg::rdi,x86_reg::rsi},
-        .gpr_arg_count=2,
-    }, 
-});
-
-// TODO: This should not just be down to arch
-const AbiInfo& get_abi_info(arch_target arch)
-{
-    return ABI_INFO[static_cast<u32>(arch)];
-}
-
 
 lowered_reg_t arch_sp(arch_target arch)
 {
@@ -561,87 +582,33 @@ lowered_reg_t arch_frv(arch_target arch)
 
 lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
 {
+    auto& abi = get_abi_info(arch);
+
     switch(spec)
     {
-        case spec_reg::sp:
-        { 
-            switch(arch)
-            {
-                case arch_target::x86_64_t:
-                {
-                    return x86_reg::rsp;
-                }
-            }
-
-            break;
-        }
-
-
-        case spec_reg::rv_gpr: 
-        {
-            switch(arch)
-            {
-                case arch_target::x86_64_t:
-                {
-                    return x86_reg::rax;
-                }
-            }
-
-            break;
-        }
-
-        case spec_reg::rv_fpr: 
-        {
-            switch(arch)
-            {
-                case arch_target::x86_64_t:
-                {
-                    return x86_reg::xmm0;
-                }
-            }
-
-            break;
-        }
-
-
-        case spec_reg::rax: return static_cast<u32>(x86_reg::rax);
-        case spec_reg::rcx: return static_cast<u32>(x86_reg::rcx);
-        case spec_reg::rdx: return static_cast<u32>(x86_reg::rdx);
-        case spec_reg::rdi: return static_cast<u32>(x86_reg::rdi); 
-        case spec_reg::rsi: return static_cast<u32>(x86_reg::rsi); 
-        case spec_reg::r8: return static_cast<u32>(x86_reg::r8);
-        case spec_reg::r9: return static_cast<u32>(x86_reg::r9);
-        case spec_reg::r10: return static_cast<u32>(x86_reg::r10);
-        case spec_reg::r11: return static_cast<u32>(x86_reg::r11);
+        case spec_reg::sp: return abi.sp;
+        
+        case spec_reg::rv_gpr: return abi.gpr_rv;
+        case spec_reg::rv_fpr: return abi.fpr_rv;
+        
+        case spec_reg::rax: return x86_gpr::rax;
+        case spec_reg::rcx: return x86_gpr::rcx;
+        case spec_reg::rdx: return x86_gpr::rdx;
+        case spec_reg::rdi: return x86_gpr::rdi; 
+        case spec_reg::rsi: return x86_gpr::rsi; 
+        case spec_reg::r8: return x86_gpr::r8;
+        case spec_reg::r9: return x86_gpr::r9;
+        case spec_reg::r10: return x86_gpr::r10;
+        case spec_reg::r11: return x86_gpr::r11;
 
         case spec_reg::const_seg: return static_cast<u32>(spec_reg::const_seg);
         case spec_reg::null: return static_cast<u32>(spec_reg::null);
 
-
+        case spec_reg::a2:
         case spec_reg::a1:
         {
-            switch(arch)
-            {
-                case arch_target::x86_64_t:
-                {
-                    return x86_reg::rdi;
-                }
-            }
-            break;
+            return abi.gpr_arg[static_cast<u32>(spec) - static_cast<u32>(spec_reg::a1)];
         }
-
-        case spec_reg::a2:
-        {
-            switch(arch)
-            {
-                case arch_target::x86_64_t:
-                {
-                    return x86_reg::rsi;
-                }
-            }
-            break;
-        }
-
 
         default: crash_and_burn("unhandled special reg %x\n",static_cast<u32>(spec)); 
     }

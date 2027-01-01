@@ -7,7 +7,7 @@ struct Disass
     arch_target arch;
 };
 
-void print_regm(u64 set)
+void print_regm(const RegSet& reg)
 {
     printf("{");
 
@@ -15,9 +15,9 @@ void print_regm(u64 set)
 
     for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
     {
-        if(is_set(set,r))
+        if(is_set(reg.set,r))
         {
-            printf("%s%s",count != 0? "," : "",X86_NAMES[r]);
+            printf("%s%s",count != 0? "," : "",CMP_NAMES[r]);
             count++;
         }
     }
@@ -59,7 +59,7 @@ void print_lowered_reg(const Disass& disass, lowered_reg_t reg)
     {
         case arch_target::x86_64_t:
         {
-            printf("%s",X86_NAMES[reg]);
+            printf("%s",CMP_NAMES[reg]);
             break;
         }
     }

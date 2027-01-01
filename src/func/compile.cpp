@@ -514,7 +514,8 @@ void handle_call(Interloper& itl, Function& func, const FuncCall& call_info, Reg
         }
     }
 
-    unlock_reg_set(itl,func,sig.locked_regs);
+    const auto set = RegSet(sig.locked_regs,reg_type::gpr);
+    unlock_reg_set(itl,func,set);
 }
 
 void compile_function_call(Interloper& itl, Function& func, AstNode* call_node_ast, RegSlot dst_slot)

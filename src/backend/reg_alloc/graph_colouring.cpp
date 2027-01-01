@@ -24,7 +24,10 @@ GraphAlloc make_graph_alloc(b32 print,b32 stack_only, b32 debug, RegTable local,
     init_regs(alloc);
 
     alloc.fpr.free_set_full = alloc.fpr.local.free_set;
+    alloc.fpr.type = reg_type::gpr;
+
     alloc.gpr.free_set_full = alloc.gpr.local.free_set;
+    alloc.gpr.type = reg_type::fpr;
 
     return alloc;
 }
@@ -192,11 +195,13 @@ void build_interference_graph(VariableGraph& graph,GraphAlloc& alloc, ProgramRan
             }
         }
 
+        auto& file = get_register_file(alloc,node.slot);
+
         // If this variable overlaps with a point where a register is restricted
         // then it cannot use it.
         for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
         {
-            if(live_ranges_overlap(var.range,program.held_range[i]))
+            if(live_ranges_overlap(var.range,file.held_range[i]))
             {
                 node.held_set |= (1ULL << i);
             }
@@ -341,7 +346,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
 
         u64 restricted_set = node.held_set;
 
-        logln_reg(alloc,"Attempting to allocate {} with register constraints {}",slot,RegSet(node.fixed_set));
+        logln_reg(alloc,"Attempting to allocate {} with register constraints {}",slot,RegSet(node.fixed_set,file.type));
 
         // Look at all its adjacent nodes deallocate any used colours
         for(auto& adjacent_slot : node.adjacent_list)
@@ -357,7 +362,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
             }
         }
 
-        logln_reg(alloc,"{} free {} restricted {}",slot,RegSet(local.free_set),RegSet(restricted_set));
+        logln_reg(alloc,"{} free {} restricted {}",slot,RegSet(local.free_set,file.type),RegSet(restricted_set,file.type));
 
         // Remove restricted registers from allocation.
         // Any that are fixed at this PC should not be allocated.
@@ -381,7 +386,7 @@ bool select_colours(VariableGraph& graph, GraphAlloc& alloc)
 
         else
         {
-            logln_reg(alloc,"{} allocated to {}",node.slot,reg_name(alloc.arch,node.colour));
+            logln_reg(alloc,"{} allocated to {}",node.slot,reg_name(alloc.arch,file.type,node.colour));
         }
     }
 
@@ -400,7 +405,10 @@ void setup_passing_constraints(GraphAlloc& alloc, Function& func)
     // Deal with fixed registers
     if(func.sig.locked_regs)
     {
-        const auto lock_set = make_directive_one(directive_type::lock_reg_set, make_reg_set_operand(func.sig.locked_regs));
+        // TODO: Deal with locks for fpr
+        const auto set = RegSet(func.sig.locked_regs,reg_type::gpr);
+
+        const auto lock_set = make_directive_one(directive_type::lock_reg_set, make_reg_set_operand(set));
         node = insert_at(entry.list,node,lock_set);
 
         for(auto& fixed : func.sig.fixed_args)

@@ -190,11 +190,22 @@ static constexpr std::array<const char*,SPECIAL_REG_SIZE> SPECIAL_REG_NAMES =
 };
 
 
-b32 is_raw_special_reg(lowered_reg_t reg)
+inline b32 is_raw_special_reg(lowered_reg_t reg)
 {
     return reg >= SPECIAL_REG_START && reg <= SPECIAL_REG_END;
 }
 
+struct RegSet
+{
+    explicit RegSet(u64 set, reg_type type)
+    {
+        this->set = set;
+        this->type = type;
+    }
+
+    u64 set;
+    reg_type type;
+};
 
 struct RegSlot
 {
@@ -810,7 +821,7 @@ struct DirectiveOperand
     {
         f64 decimal;
         u64 imm;
-        u64 reg_set;
+        RegSet reg_set;
         RegSlot ir_reg = RegSlot(spec_reg::null);
         LabelSlot label;
         PoolSlot pool;

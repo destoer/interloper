@@ -361,7 +361,7 @@ void emit_asm(Interloper& itl);
 }
 
 // NOLINTNEXTLINE
-enum x86_reg : u64
+enum x86_gpr : u32
 {
     rax,
     rcx,
@@ -382,8 +382,13 @@ enum x86_reg : u64
     r14,
     r15,
 
+    // special regs (needs special encoding to access)
+    rip,
+};
 
-    // sse regs
+// NOLINTNEXTLINE
+enum x86_fpr : u32
+{
     xmm0,
     xmm1,
     xmm2,
@@ -401,16 +406,9 @@ enum x86_reg : u64
     xmm13,
     xmm14,
     xmm15,
-
-    // special regs (needs special encoding to access)
-    rip,
 };
 
-static constexpr u32 X86_REG_SIZE = 33;
-static constexpr u32 X86_GPR_SIZE = 16;
-static constexpr u32 X86_FPR_SIZE = 16;
-
-static constexpr std::array<const char*,X86_REG_SIZE> X86_NAMES =
+static constexpr std::array X86_GPR_NAMES =
 {
     "rax",
     "rcx",
@@ -428,8 +426,13 @@ static constexpr std::array<const char*,X86_REG_SIZE> X86_NAMES =
     "r12",
     "r13",
     "r14",
-    "r15",
+    "r15",    
 
+    "rip",
+};
+
+static constexpr std::array X86_FPR_NAMES = 
+{
     "xmm0",
     "xmm1",
     "xmm2",
@@ -446,9 +449,7 @@ static constexpr std::array<const char*,X86_REG_SIZE> X86_NAMES =
     "xmm12",
     "xmm13",
     "xmm14",
-    "xmm15",      
-
-    "rip",
+    "xmm15",
 };
 
 // intrin

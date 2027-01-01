@@ -29,7 +29,7 @@ OpcodeNode* rewrite_x86_fixed_shift_stack(GraphAlloc& alloc,Block& block, Opcode
     const auto dst = fixed.dst.ir;
 
     // Issue the load into rcx
-    fixed.src.reg = reload_reg(alloc,block,node,src,x86_reg::rcx,insertion_type::before);
+    fixed.src.reg = reload_reg(alloc,block,node,src,x86_gpr::rcx,insertion_type::before);
     
     // Finally allocate in dst
     fixed.dst.reg = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst_src);
@@ -46,7 +46,7 @@ OpcodeNode* rewrite_x86_fixed_arith_stack(GraphAlloc& alloc,Block& block, Opcode
     // RAX, is always the "dst" with RDX an implicit operand
     // What register we actually want the result out of varies
     const auto dst = fixed.dst.ir;
-    fixed.dst.reg = reload_reg(alloc,block,node,dst,x86_reg::rax,insertion_type::before);
+    fixed.dst.reg = reload_reg(alloc,block,node,dst,x86_gpr::rax,insertion_type::before);
 
     // Rewrite flexible operand
     fixed.src.reg = graph_allocate_reg(alloc,block,node,fixed.src.ir,reg_arg_kind::src);
@@ -55,7 +55,7 @@ OpcodeNode* rewrite_x86_fixed_arith_stack(GraphAlloc& alloc,Block& block, Opcode
     { 
         const auto type = fixed.type;
         const bool rdx_out = type == x86_fixed_type::umod || type == x86_fixed_type::smod;
-        const x86_reg out_reg = rdx_out? x86_reg::rdx : x86_reg::rax;
+        const x86_gpr out_reg = rdx_out? x86_gpr::rdx : x86_gpr::rax;
 
         spill_reg(alloc,block,node, dst, out_reg, insertion_type::after);
     }

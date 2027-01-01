@@ -22,12 +22,12 @@ OpcodeNode* rewrite_x86_fixed_arith(GraphAlloc& alloc,Block& block, OpcodeNode* 
     fixed.src.reg = graph_allocate_reg(alloc,block,node,src,reg_arg_kind::src);
 
     // Mark if with its real dst
-    fixed.dst.reg = x86_reg::rax;
+    fixed.dst.reg = x86_gpr::rax;
 
 
     // RAX, is always the "dst" with RDX an implicit operand
     // What register we actually want the result out of varies.
-    const auto mov = make_mov_gpr_lowered_instr(x86_reg::rax,dst_reg);
+    const auto mov = make_mov_gpr_lowered_instr(x86_gpr::rax,dst_reg);
     insert_at(block.list,node,mov);
 
     node->value.state = opcode_state::lowered;
@@ -36,7 +36,7 @@ OpcodeNode* rewrite_x86_fixed_arith(GraphAlloc& alloc,Block& block, OpcodeNode* 
     { 
         const auto type = fixed.type;
         const bool rdx_out = type == x86_fixed_type::umod || type == x86_fixed_type::smod;
-        const x86_reg out_reg = rdx_out? x86_reg::rdx : x86_reg::rax;
+        const x86_gpr out_reg = rdx_out? x86_gpr::rdx : x86_gpr::rax;
 
         // Copy the out reg back into the real one.
         const auto mov = make_mov_gpr_lowered_instr(dst_reg,out_reg);
@@ -62,9 +62,9 @@ OpcodeNode* rewrite_x86_fixed_shift(GraphAlloc& alloc,Block& block, OpcodeNode* 
     fixed.dst.reg = graph_allocate_reg(alloc,block,node,dst,reg_arg_kind::dst_src);
 
     // Copy src into rcx and rewrite.
-    const auto mov = make_mov_gpr_lowered_instr(x86_reg::rcx,fixed.src.reg);
+    const auto mov = make_mov_gpr_lowered_instr(x86_gpr::rcx,fixed.src.reg);
     insert_at(block.list,node,mov);
-    fixed.src.reg = x86_reg::rcx;
+    fixed.src.reg = x86_gpr::rcx;
 
     node->value.state = opcode_state::lowered;
     

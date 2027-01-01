@@ -1,10 +1,4 @@
 
-struct LiveRange
-{
-    u32 start = U32_MAX;
-    u32 end = 0;
-};
-
 struct VariableRange : LiveRange
 {
     BlockSlot block_slot = {INVALID_HANDLE};
@@ -20,7 +14,6 @@ struct VariableLive
 struct ProgramRange
 {
     Array<VariableLive> var;
-    std::array<Array<LiveRange>,MACHINE_REG_SIZE> held_range;
 };
 
 
@@ -362,7 +355,7 @@ void mark_fixed_use(GraphAlloc& alloc, RegisterFile& file, RegSlot slot, lowered
     auto& ir_reg = reg_from_local(alloc.local,local);
     ir_reg.fixed_set |= (1ULL << reg);
 
-    logln_reg(alloc,"Marked fixed register {} {} <- {} {}",local.handle,slot,reg_name(alloc.arch,reg),RegSet(ir_reg.fixed_set));
+    logln_reg(alloc,"Marked fixed register {} {} <- {} {}",local.handle,slot,reg_name(alloc.arch,ir_reg,reg),RegSet(ir_reg.fixed_set,ir_rtype(ir_reg)));
 }
 
 void mark_fixed_use(GraphAlloc& alloc, RegSlot slot, spec_reg spec)
@@ -372,41 +365,41 @@ void mark_fixed_use(GraphAlloc& alloc, RegSlot slot, spec_reg spec)
     mark_fixed_use(alloc,file,slot,reg);
 }
 
-void add_fixed_range(RegisterFile& file, ProgramRange& program, lowered_reg_t reg, u32 start, u32 end)
+void add_fixed_range(RegisterFile& file, lowered_reg_t reg, u32 start, u32 end)
 {
     mark_used(file,reg);
     const LiveRange range = {.start=start,.end=end};
-    push_var(program.held_range[reg],range);
+    push_var(file.held_range[reg],range);
 }
 
 
-void add_fixed_range(GraphAlloc& alloc, ProgramRange& program, spec_reg spec, u32 start, u32 end)
+void add_fixed_range(GraphAlloc& alloc, spec_reg spec, u32 start, u32 end)
 {
-    auto& file = get_register_file(alloc,spec_rtype(spec));
+    auto& file = get_register_file(alloc,spec);
     const auto reg = special_reg_to_reg(alloc.arch,spec);
-    add_fixed_range(file,program,reg,start,end);
+    add_fixed_range(file,reg,start,end);
 }
 
 
-void start_fixed_range(RegisterFile& file, ProgramRange& program, lowered_reg_t reg, u32 start)
+void start_fixed_range(RegisterFile& file, lowered_reg_t reg, u32 start)
 {
-    add_fixed_range(file, program,reg,start,start);
+    add_fixed_range(file,reg,start,start);
 }
 
-void start_fixed_range(GraphAlloc& alloc, ProgramRange& program, spec_reg spec, u32 start)
+void start_fixed_range(GraphAlloc& alloc, spec_reg spec, u32 start)
 {
-    add_fixed_range(alloc, program,spec,start,start);
+    add_fixed_range(alloc,spec,start,start);
 }
 
 
-void end_fixed_range(ProgramRange& program, lowered_reg_t reg, u32 end)
+void end_fixed_range(RegisterFile& file, lowered_reg_t reg, u32 end)
 {
-    auto& range = program.held_range[reg];
+    auto& range = file.held_range[reg];
     range[count(range)-1].end = end;
 }
 
 
-void handle_directive_locks(GraphAlloc& alloc, ProgramRange& program, const Opcode& opcode)
+void handle_directive_locks(GraphAlloc& alloc, const Opcode& opcode)
 {
     const auto& directive = opcode.directive; 
 
@@ -415,11 +408,13 @@ void handle_directive_locks(GraphAlloc& alloc, ProgramRange& program, const Opco
         case directive_type::unlock_reg_set:
         {
             const auto reg_set = directive.operand[0].reg_set;
-            for(u64 i = 0; i < MACHINE_REG_SIZE; i++)
+            auto& file = get_register_file(alloc,reg_set.type);
+
+            for(lowered_reg_t reg = 0; reg < MACHINE_REG_SIZE; reg++)
             {
-                if(is_set(reg_set,i))
+                if(is_set(reg_set.set,reg))
                 {
-                    end_fixed_range(program,i,opcode.pc);
+                    end_fixed_range(file,reg,opcode.pc);
                 }
             }
 
@@ -429,11 +424,12 @@ void handle_directive_locks(GraphAlloc& alloc, ProgramRange& program, const Opco
         case directive_type::lock_reg_set:
         {
             const auto reg_set = directive.operand[0].reg_set;
-            for(u64 i = 0; i < MACHINE_REG_SIZE; i++)
+            auto& file = get_register_file(alloc,reg_set.type);
+            for(lowered_reg_t reg = 0; reg < MACHINE_REG_SIZE; reg++)
             {
-                if(is_set(reg_set,i))
+                if(is_set(reg_set.set,reg))
                 {
-                    start_fixed_range(alloc.gpr, program,i,opcode.pc);
+                    start_fixed_range(file,reg,opcode.pc);
                 }
             }
 
@@ -442,7 +438,7 @@ void handle_directive_locks(GraphAlloc& alloc, ProgramRange& program, const Opco
 
         case directive_type::lock_reg:
         {
-            start_fixed_range(alloc,program,directive.operand[0].ir_reg.spec,opcode.pc);            
+            start_fixed_range(alloc,directive.operand[0].ir_reg.spec,opcode.pc);            
             break;
         }
 
@@ -450,7 +446,8 @@ void handle_directive_locks(GraphAlloc& alloc, ProgramRange& program, const Opco
         {
             const auto spec = directive.operand[1].ir_reg.spec;
             const auto reg = special_reg_to_reg(alloc.arch,spec);
-            end_fixed_range(program,reg,opcode.pc);
+            auto& file = get_register_file(alloc,spec);
+            end_fixed_range(file,reg,opcode.pc);
             mark_fixed_use(alloc,directive.operand[0].ir_reg,spec);
             break;
         }
@@ -460,7 +457,7 @@ void handle_directive_locks(GraphAlloc& alloc, ProgramRange& program, const Opco
             // This is locked AFTER the instruction
             const auto spec = directive.operand[0].ir_reg.spec;
             mark_fixed_use(alloc,directive.operand[1].ir_reg,spec);
-            start_fixed_range(alloc,program,spec,opcode.pc + 1);
+            start_fixed_range(alloc,spec,opcode.pc + 1);
             break;
         }
 
@@ -469,7 +466,7 @@ void handle_directive_locks(GraphAlloc& alloc, ProgramRange& program, const Opco
 }
 
 
-void handle_branch_label(GraphAlloc& alloc,  ProgramRange& program, const Opcode& opcode)
+void handle_branch_label(GraphAlloc& alloc,  const Opcode& opcode)
 {
     const auto& branch = opcode.branch_label;
     if(branch.type != branch_type::call)
@@ -484,15 +481,15 @@ void handle_branch_label(GraphAlloc& alloc,  ProgramRange& program, const Opcode
     // Mark all arg regs as used
     for(u32 a = 0; a < abi.gpr_arg_count; a++)
     {
-        add_fixed_range(alloc.gpr, program,abi.gpr_arg[a],opcode.pc,opcode.pc);
+        add_fixed_range(alloc.gpr,abi.gpr_arg[a],opcode.pc,opcode.pc);
     }
 
     // And the return register
-    add_fixed_range(alloc.gpr,program,abi.gpr_rv,opcode.pc,opcode.pc);
-    add_fixed_range(alloc.fpr,program,abi.fpr_rv,opcode.pc,opcode.pc);
+    add_fixed_range(alloc.gpr,abi.gpr_rv,opcode.pc,opcode.pc);
+    add_fixed_range(alloc.fpr,abi.fpr_rv,opcode.pc,opcode.pc);
 }
 
-void handle_x86_fixed_locks(GraphAlloc& alloc, ProgramRange& program, const Opcode& opcode)
+void handle_x86_fixed_locks(GraphAlloc& alloc, const Opcode& opcode)
 {
     const auto& fixed = opcode.x86_fixed;
     switch(fixed.type)
@@ -501,15 +498,15 @@ void handle_x86_fixed_locks(GraphAlloc& alloc, ProgramRange& program, const Opco
         case x86_fixed_type::asr:
         case x86_fixed_type::lsr:
         {
-            mark_fixed_use(alloc,alloc.gpr,fixed.src.ir,x86_reg::rcx);
+            mark_fixed_use(alloc,alloc.gpr,fixed.src.ir,x86_gpr::rcx);
             break;
         }
 
         case x86_fixed_type::udiv:
         case x86_fixed_type::sdiv:
         {
-            mark_fixed_use(alloc,alloc.gpr,fixed.dst.ir,x86_reg::rax);
-            add_fixed_range(alloc.gpr,program,x86_reg::rdx,opcode.pc,opcode.pc);
+            mark_fixed_use(alloc,alloc.gpr,fixed.dst.ir,x86_gpr::rax);
+            add_fixed_range(alloc.gpr,x86_gpr::rdx,opcode.pc,opcode.pc);
             break;
         }
 
@@ -518,32 +515,32 @@ void handle_x86_fixed_locks(GraphAlloc& alloc, ProgramRange& program, const Opco
         case x86_fixed_type::umod:
         case x86_fixed_type::smod:
         {
-            mark_fixed_use(alloc,alloc.gpr,fixed.dst.ir,x86_reg::rdx);
-            add_fixed_range(alloc.gpr,program,x86_reg::rax,opcode.pc,opcode.pc);
+            mark_fixed_use(alloc,alloc.gpr,fixed.dst.ir,x86_gpr::rdx);
+            add_fixed_range(alloc.gpr,x86_gpr::rax,opcode.pc,opcode.pc);
             break;
         }
     }
 }
 
-void handle_opcode_locks(GraphAlloc& alloc, const Opcode& opcode, ProgramRange& program)
+void handle_opcode_locks(GraphAlloc& alloc, const Opcode& opcode)
 {
     switch(opcode.group)
     {
         case op_group::directive:
         {
-            handle_directive_locks(alloc,program,opcode);
+            handle_directive_locks(alloc,opcode);
             break;
         }
 
         case op_group::branch_label:
         {
-            handle_branch_label(alloc,program,opcode);
+            handle_branch_label(alloc,opcode);
             break;
         }
 
         case op_group::x86_fixed:
         {
-            handle_x86_fixed_locks(alloc,program,opcode);
+            handle_x86_fixed_locks(alloc,opcode);
             break;
         }
 
@@ -567,7 +564,7 @@ void find_program_ranges(Interloper& itl, Function& func, GraphAlloc& alloc, Pro
         for(const OpcodeNode& node : block.list)
         {
             const auto& opcode = node.value;
-            handle_opcode_locks(alloc,opcode,program);
+            handle_opcode_locks(alloc,opcode);
 
             const auto regs = opcode_ir_reg_span(opcode,itl.reg_span);
 

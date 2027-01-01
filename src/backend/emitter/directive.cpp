@@ -69,7 +69,7 @@ DirectiveOperand make_imm_operand(u64 imm)
     return oper;
 }
 
-DirectiveOperand make_reg_set_operand(u64 set)
+DirectiveOperand make_reg_set_operand(const RegSet& set)
 {
     DirectiveOperand oper;
     oper.reg_set = set;
@@ -172,10 +172,13 @@ void emit_directive_reg_imm1(Interloper& itl, Function& func, directive_type typ
     emit_block_func(itl,func,opcode);    
 }
 
-void emit_directive_reg_set(Interloper& itl, Function& func, directive_type type, u64 set)
+void emit_directive_reg_set(Interloper& itl, Function& func, directive_type type, const RegSet& reg)
 {
-    const auto opcode = make_directive_one(type, make_reg_set_operand(set));
-    emit_block_func(itl,func,opcode);     
+    if(reg.set != 0)
+    {
+        const auto opcode = make_directive_one(type, make_reg_set_operand(reg));
+        emit_block_func(itl,func,opcode); 
+    }    
 }
 
 
@@ -200,21 +203,15 @@ void clean_args(Interloper& itl, Function& func, u64 args)
     }
 }
 
-void unlock_reg_set(Interloper& itl, Function& func, u64 set)
+void unlock_reg_set(Interloper& itl, Function& func, const RegSet& reg)
 {
-    if(set != 0)
-    {
-        emit_directive_reg_set(itl,func,directive_type::unlock_reg_set,set);
-    }
+    emit_directive_reg_set(itl,func,directive_type::unlock_reg_set,reg);
 }
 
 
-void lock_reg_set(Interloper& itl, Function& func, u64 set)
+void lock_reg_set(Interloper& itl, Function& func, const RegSet& reg)
 {
-    if(set != 0)
-    {
-        emit_directive_reg_set(itl,func,directive_type::lock_reg_set,set);
-    }
+    emit_directive_reg_set(itl,func,directive_type::lock_reg_set,reg);
 }
 
 void lock_reg(Interloper& itl, Function& func, spec_reg reg)
