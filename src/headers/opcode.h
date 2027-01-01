@@ -147,6 +147,10 @@ enum class spec_reg
     // args
     a1 = SPECIAL_REG_START + 17,
     a2 = SPECIAL_REG_START + 18,
+    a3 = SPECIAL_REG_START + 19,
+    a4 = SPECIAL_REG_START + 20,
+    a5 = SPECIAL_REG_START + 21,
+    a6 = SPECIAL_REG_START + 22,
 };
 
 inline b32 spec_reg_is_gpr(spec_reg reg)
@@ -154,7 +158,7 @@ inline b32 spec_reg_is_gpr(spec_reg reg)
     return reg >= spec_reg::rv_gpr && reg <= spec_reg::r10;
 }
 
-static constexpr u32 SPECIAL_REG_SIZE = (static_cast<u32>(spec_reg::a2) - SPECIAL_REG_START) + 1;
+static constexpr u32 SPECIAL_REG_SIZE = (static_cast<u32>(spec_reg::a6) - SPECIAL_REG_START) + 1;
 static constexpr u32 SPECIAL_REG_END = (SPECIAL_REG_START + SPECIAL_REG_SIZE) - 1;
 
 
@@ -187,6 +191,10 @@ static constexpr std::array<const char*,SPECIAL_REG_SIZE> SPECIAL_REG_NAMES =
 
     "a1",
     "a2",
+    "a3",
+    "a4",
+    "a5",
+    "a6",
 };
 
 

@@ -174,21 +174,11 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
     log(alloc.stack_alloc.print,"calling stack size: %d\n",func.sig.call_stack_size + GPR_SIZE);
 
     auto& entry = func.emitter.program[0];
-    const auto SP = LoweredReg(arch_sp(itl.arch),reg_type::gpr);
-    const auto FP = LoweredReg(arch_fp(itl.arch),reg_type::gpr);
 
     // iterate over the function by here and add callee cleanup at every ret
     // and insert the stack offsets and load and spill directives
 
-    // RA is callee saved
-    const u32 CALLEE_GPR_SAVED_MASK = (
-        1 << arch_rv(alloc.arch) |
-        1 << special_reg_to_reg(alloc.arch,spec_reg::a1) |
-        1 << special_reg_to_reg(alloc.arch,spec_reg::a2)
-    );
-
-    // RA is callee saved
-    const u32 CALLEE_FPR_SAVED_MASK = (1 << arch_frv(alloc.arch));
+    const auto abi = get_abi_info(alloc.arch);
 
     // we dont want to save these on start
     if(func.name != "start")
@@ -196,16 +186,16 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
         // Return address
         u32 frame_offset = 1;
 
-        // make sure callee saved regs are not saved inside the func
-        alloc.gpr.saved_set = alloc.gpr.used_set & ~(CALLEE_GPR_SAVED_MASK | (1 << SP.reg));
+        // make sure caller saved regs are not saved inside the func
+        alloc.gpr.saved_set = alloc.gpr.used_set & ~(abi.caller_saved_gpr_set | (1 << abi.sp));
         if(itl.debug)
         {
-            alloc.gpr.saved_set = deset_bit(alloc.gpr.saved_set,FP.reg);
+            alloc.gpr.saved_set = deset_bit(alloc.gpr.saved_set,abi.fp);
             // Push fp
             frame_offset += 1;
         }
 
-        alloc.fpr.saved_set = alloc.fpr.used_set & ~(CALLEE_FPR_SAVED_MASK);
+        alloc.fpr.saved_set = alloc.fpr.used_set & ~(abi.caller_saved_fpr_set);
 
         // return addr + saved regs + call stack
         const u32 call_align = frame_offset + popcount(alloc.gpr.saved_set) + popcount(alloc.fpr.saved_set) + (func.sig.call_stack_size / GPR_SIZE);
@@ -231,6 +221,9 @@ void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
 
     auto float_node = emit_pushm(itl,start_block,start_block.list.start,RegSet(alloc.gpr.saved_set,alloc.gpr.type));
     auto alloc_node = emit_pushm_float(itl,start_block,float_node,RegSet(alloc.fpr.saved_set,alloc.fpr.type));
+
+    const auto SP = LoweredReg(abi.sp,reg_type::gpr);
+    const auto FP = LoweredReg(abi.fp,reg_type::gpr);
 
     // only allocate a stack if we need it
     if(alloc.stack_alloc.stack_size)

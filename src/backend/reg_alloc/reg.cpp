@@ -255,10 +255,25 @@ struct AbiInfo
 
     std::array<lowered_reg_t,MACHINE_REG_SIZE> gpr_arg;
     lowered_reg_t gpr_arg_count;
+    
+    u64 caller_saved_gpr_set = 0;
+    u64 caller_saved_fpr_set = 0;
 
     std::span<const char* const> gpr_name;
     std::span<const char* const> fpr_name;
 };
+
+
+constexpr u64 make_flags() 
+{
+    return 0;
+}
+
+template <typename ...Params>
+constexpr u64 make_flags(u32 flag, Params... flags)
+{
+    return (1 << flag) | make_flags(flags...);
+}
 
 static constexpr std::array ABI_INFO = std::to_array<AbiInfo>(
 {
@@ -268,8 +283,10 @@ static constexpr std::array ABI_INFO = std::to_array<AbiInfo>(
         .fpr_rv=x86_fpr::xmm0,
         .sp=x86_gpr::rsp,
         .fp=x86_gpr::rbp,
-        .gpr_arg={x86_gpr::rdi,x86_gpr::rsi},
-        .gpr_arg_count=2,
+        .gpr_arg={x86_gpr::rdi, x86_gpr::rsi, x86_gpr::rdx, x86_gpr::rcx, x86_gpr::r8, x86_gpr::r9},
+        .gpr_arg_count=6,
+        .caller_saved_gpr_set=make_flags(x86_gpr::rax,x86_gpr::rdi, x86_gpr::rsi, x86_gpr::rdx, x86_gpr::rcx, x86_gpr::r8, x86_gpr::r9),
+        .caller_saved_fpr_set=make_flags(x86_fpr::xmm0),
         .gpr_name = X86_GPR_NAMES,
         .fpr_name = X86_FPR_NAMES,
     }, 
@@ -610,10 +627,15 @@ lowered_reg_t special_reg_to_reg(arch_target arch,spec_reg spec)
         case spec_reg::const_seg: return static_cast<u32>(spec_reg::const_seg);
         case spec_reg::null: return static_cast<u32>(spec_reg::null);
 
-        case spec_reg::a2:
         case spec_reg::a1:
+        case spec_reg::a2:
+        case spec_reg::a3:
+        case spec_reg::a4:
+        case spec_reg::a5:
+        case spec_reg::a6:
         {
-            return abi.gpr_arg[static_cast<u32>(spec) - static_cast<u32>(spec_reg::a1)];
+            const auto arg = static_cast<u32>(spec) - static_cast<u32>(spec_reg::a1);
+            return abi.gpr_arg[arg];
         }
 
         default: crash_and_burn("unhandled special reg %x\n",static_cast<u32>(spec)); 

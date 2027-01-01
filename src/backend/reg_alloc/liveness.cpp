@@ -477,12 +477,20 @@ void handle_branch_label(GraphAlloc& alloc,  const Opcode& opcode)
     const auto& abi = get_abi_info(alloc.arch);
 
     // TODO: Clean this up with a callee saved bitset.
+    // (Probably want to go back to spill func bounds we do want to be able to allocate into these registers)
+    // we just want to avoid doing so...
 
     // Mark all arg regs as used
     for(u32 a = 0; a < abi.gpr_arg_count; a++)
     {
         add_fixed_range(alloc.gpr,abi.gpr_arg[a],opcode.pc,opcode.pc);
     }
+
+    // for(u32 a = 0; a < abi.fpr_arg_count; a++)
+    // {
+    //     add_fixed_range(alloc.gpr,abi.fpr_arg[a],opcode.pc,opcode.pc);
+    // }
+
 
     // And the return register
     add_fixed_range(alloc.gpr,abi.gpr_rv,opcode.pc,opcode.pc);
