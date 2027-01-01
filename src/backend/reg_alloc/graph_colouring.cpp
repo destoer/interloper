@@ -24,10 +24,10 @@ GraphAlloc make_graph_alloc(b32 print,b32 stack_only, b32 debug, RegTable local,
     init_regs(alloc);
 
     alloc.fpr.free_set_full = alloc.fpr.local.free_set;
-    alloc.fpr.type = reg_type::gpr;
+    alloc.fpr.type = reg_type::fpr;
 
     alloc.gpr.free_set_full = alloc.gpr.local.free_set;
-    alloc.gpr.type = reg_type::fpr;
+    alloc.gpr.type = reg_type::gpr;
 
     return alloc;
 }

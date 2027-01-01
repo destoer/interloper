@@ -365,7 +365,7 @@ void log_reg([[maybe_unused]] GraphAlloc& alloc, const String& fmt)
 }
 
 template <typename Param>
-void log_reg_specifier([[maybe_unused]] GraphAlloc& alloc, const Param& parameter)
+void log_reg_specifier(GraphAlloc& alloc, const Param& parameter)
 {
     // TODO: Is there a way to avoid repeating this, with the ITL template
     // i.e an internal function that we can continue the chain on
@@ -404,7 +404,7 @@ void log_reg_specifier([[maybe_unused]] GraphAlloc& alloc, const Param& paramete
 
     else if constexpr(std::is_same_v<Param,RegSet>)
     {
-        print_regm(parameter);
+        print_regm(alloc.arch,parameter);
     }
 
     else

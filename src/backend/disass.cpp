@@ -7,7 +7,7 @@ struct Disass
     arch_target arch;
 };
 
-void print_regm(const RegSet& reg)
+void print_regm(arch_target arch, const RegSet& reg)
 {
     printf("{");
 
@@ -17,7 +17,7 @@ void print_regm(const RegSet& reg)
     {
         if(is_set(reg.set,r))
         {
-            printf("%s%s",count != 0? "," : "",CMP_NAMES[r]);
+            printf("%s%s",count != 0? "," : "",reg_name(arch,reg.type,r));
             count++;
         }
     }
@@ -198,7 +198,7 @@ void disass_directive(const Opcode& opcode, const Disass& disass)
 
             case directive_operand_type::decimal: printf("%f",operand.decimal); break;
             case directive_operand_type::imm: printf("0x%lx",operand.imm); break;
-            case directive_operand_type::reg_set: print_regm(operand.reg_set); break;
+            case directive_operand_type::reg_set: print_regm(disass.arch,operand.reg_set); break;
             case directive_operand_type::pool: printf("0x%x",operand.pool.handle); break;
             case directive_operand_type::label: 
             {

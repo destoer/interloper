@@ -1089,13 +1089,13 @@ void setne(AsmEmitter& emitter, x86_reg dst)
 }
 
 
-void push(AsmEmitter& emitter, x86_reg src)
+void emit_push(AsmEmitter& emitter, x86_reg src)
 {
     // push +r64
     emit_plus_reg_opcode(emitter,src,0x50);
 }
 
-void pop(AsmEmitter& emitter, x86_reg src)
+void emit_pop(AsmEmitter& emitter, x86_reg src)
 {
     // pop +r64
     emit_plus_reg_opcode(emitter,src,0x58);
@@ -1394,11 +1394,11 @@ void setfne(AsmEmitter& emitter, x86_reg dst)
 
 void emit_reg1_src(AsmEmitter& emitter, const RegOneSrc& reg1_src)
 {
-    const auto src = reg1_src.src.lower;
+    const auto src = reg1_src.src.lower.reg;
 
     switch(reg1_src.type)
     {
-        case reg1_src_type::push: push(emitter,src); break;
+        case reg1_src_type::push: emit_push(emitter,src); break;
     }
 }
 
@@ -1565,7 +1565,7 @@ void emit_reg1_dst(AsmEmitter& emitter, const RegOneDst& reg)
 
     switch(reg.type)
     {
-        case reg1_dst_type::pop: pop(emitter,dst); break;
+        case reg1_dst_type::pop: emit_pop(emitter,dst); break;
     }
 }
 
