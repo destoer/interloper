@@ -69,7 +69,7 @@ void make_any(Interloper& itl,Function& func, const AddrSlot& addr, const TypedR
 
         default:
         {
-            compile_panic(itl,itl_error::invalid_expr,"Cannot store %t as rtti",reg.type);
+            compile_panic(itl,itl_error::invalid_expr,"Cannot store {} as rtti",reg.type);
             break;
         }
     }

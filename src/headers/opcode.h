@@ -108,6 +108,13 @@ static constexpr u32 LOCATION_GLOBAL = 0xfffffffe;
 static constexpr u32 SPECIAL_REG_START = 0x7000'0000;
 
 // These constants are large so they cant be confused with any legitimate register
+// NOTE: Only the following instructions are allowed to hold this
+/*
+    directives
+    load/store (segment and sp only)
+    mov
+    x86_fixed
+*/
 enum class spec_reg
 {
     // generic
@@ -140,6 +147,10 @@ enum class spec_reg
     // args
     a1 = SPECIAL_REG_START + 17,
     a2 = SPECIAL_REG_START + 18,
+    a3 = SPECIAL_REG_START + 19,
+    a4 = SPECIAL_REG_START + 20,
+    a5 = SPECIAL_REG_START + 21,
+    a6 = SPECIAL_REG_START + 22,
 };
 
 inline b32 spec_reg_is_gpr(spec_reg reg)
@@ -147,7 +158,7 @@ inline b32 spec_reg_is_gpr(spec_reg reg)
     return reg >= spec_reg::rv_gpr && reg <= spec_reg::r10;
 }
 
-static constexpr u32 SPECIAL_REG_SIZE = (static_cast<u32>(spec_reg::a2) - SPECIAL_REG_START) + 1;
+static constexpr u32 SPECIAL_REG_SIZE = (static_cast<u32>(spec_reg::a6) - SPECIAL_REG_START) + 1;
 static constexpr u32 SPECIAL_REG_END = (SPECIAL_REG_START + SPECIAL_REG_SIZE) - 1;
 
 
@@ -180,14 +191,29 @@ static constexpr std::array<const char*,SPECIAL_REG_SIZE> SPECIAL_REG_NAMES =
 
     "a1",
     "a2",
+    "a3",
+    "a4",
+    "a5",
+    "a6",
 };
 
 
-b32 is_raw_special_reg(lowered_reg_t reg)
+inline b32 is_raw_special_reg(lowered_reg_t reg)
 {
     return reg >= SPECIAL_REG_START && reg <= SPECIAL_REG_END;
 }
 
+struct RegSet
+{
+    explicit RegSet(u64 set, reg_type type)
+    {
+        this->set = set;
+        this->type = type;
+    }
+
+    u64 set;
+    reg_type type;
+};
 
 struct RegSlot
 {
@@ -221,16 +247,16 @@ inline bool operator == (const RegSlot& v1, const RegSlot &v2)
         case reg_kind::spec: return v1.spec == v2.spec;
     }
 
-    assert(false);
+    unreachable();
 }
 
 static constexpr u32 MAX_OPCODE_REGS = 8;
 
 struct IrRegSpanStorage
 {
-    std::array<RegSlot,MAX_OPCODE_REGS> src;
-    std::array<RegSlot,MAX_OPCODE_REGS> dst;
-    std::array<RegSlot,MAX_OPCODE_REGS> dst_src;
+    std::array<RegSlot,MAX_OPCODE_REGS> src = {};
+    std::array<RegSlot,MAX_OPCODE_REGS> dst = {};
+    std::array<RegSlot,MAX_OPCODE_REGS> dst_src = {};
 };
 
 struct IrRegSpan
@@ -269,19 +295,39 @@ IrRegSpan make_ir_reg_span(IrRegSpanStorage& storage)
     return regs;
 }
 
+
+struct LoweredReg
+{
+    LoweredReg() = default;
+
+    explicit LoweredReg(lowered_reg_t reg, reg_type type)
+    {
+        this->reg = reg;
+        this->type = type;
+    }
+
+    lowered_reg_t reg = 0;
+    reg_type type = reg_type::gpr;
+};
+
+inline bool operator == (const LoweredReg& v1, const LoweredReg &v2)
+{
+    return v1.type == v2.type && v1.reg == v2.reg;
+}
+
 struct LoweredRegSpanStorage
 {
-    std::array<lowered_reg_t,MAX_OPCODE_REGS> src;
-    std::array<lowered_reg_t,MAX_OPCODE_REGS> dst;
-    std::array<lowered_reg_t,MAX_OPCODE_REGS> dst_src;
+    std::array<LoweredReg,MAX_OPCODE_REGS> src;
+    std::array<LoweredReg,MAX_OPCODE_REGS> dst;
+    std::array<LoweredReg,MAX_OPCODE_REGS> dst_src;
 };
 
 
 struct LoweredRegSpan
 {
-    Span<lowered_reg_t> dst;
-    Span<lowered_reg_t> src;
-    Span<lowered_reg_t> dst_src; 
+    Span<LoweredReg> dst;
+    Span<LoweredReg> src;
+    Span<LoweredReg> dst_src; 
 };
 
 LoweredRegSpan make_lowered_reg_span(LoweredRegSpanStorage& storage)
@@ -305,9 +351,9 @@ struct ConstLoweredRegSpan
 
     ConstLoweredRegSpan() = default;
 
-    ConstSpan<lowered_reg_t> dst{};
-    ConstSpan<lowered_reg_t> src{};
-    ConstSpan<lowered_reg_t> dst_src{};
+    ConstSpan<LoweredReg> dst{};
+    ConstSpan<LoweredReg> src{};
+    ConstSpan<LoweredReg> dst_src{};
 };
 
 
@@ -322,8 +368,8 @@ struct Addr
 
 struct LoweredAddr
 {
-    lowered_reg_t base = static_cast<u32>(spec_reg::null);
-    lowered_reg_t index = static_cast<u32>(spec_reg::null);
+    LoweredReg base;
+    LoweredReg index;
     u32 scale = 1;
     u32 offset = 0;
 
@@ -527,7 +573,7 @@ inline shift_op shift_type_to_op(shift_type type, bool sign)
         case shift_type::left: return shift_op::lsl; 
     }
 
-    assert(false);
+    unreachable();
 }
 
 static constexpr std::array SHIFT_NAMES = 
@@ -722,7 +768,6 @@ static constexpr std::array OP_GROUP_NAMES =
     "branch_label",
     "branch_reg",
     "branch_cond",
-    "branch_cond_flag",
     "branch_cmp",
     "branch_cmp_imm",
     "branch_cmp_flag",
@@ -779,7 +824,7 @@ struct IrRegister
     union
     {
         RegSlot ir;
-        lowered_reg_t reg;
+        LoweredReg lower;
     };
 };
 
@@ -804,11 +849,11 @@ struct DirectiveOperand
     {
         f64 decimal;
         u64 imm;
-        u64 reg_set;
+        RegSet reg_set;
         RegSlot ir_reg = RegSlot(spec_reg::null);
         LabelSlot label;
         PoolSlot pool;
-        lowered_reg_t reg;
+        LoweredReg reg;
     };
 
     directive_operand_type type = directive_operand_type::dst_src;
@@ -818,12 +863,13 @@ enum class directive_type
 {
     push_arg,
     push_float_arg,
-    reload_slot,
-    spill_slot,
+    reload_slot_to,
+    spill_slot_to,
     clean_args,
     lock_reg_set,
     unlock_reg_set,
     lock_reg,
+    mov_lock,
     mov_unlock,
     pool_addr,
     alloc_stack,
@@ -832,22 +878,21 @@ enum class directive_type
     alloc_local_array,
     alloc_global_array,
     load_const_float,
-    live_var,
     spill,
     load,
-    spill_func_bounds
 };
 
 static constexpr std::array DIRECTIVE_NAMES = 
 {
     "push_arg",
     "push_float_arg",
-    "reload_slot",
-    "spill_slot",
+    "reload_slot_to",
+    "spill_slot_to",
     "clean_args",
     "lock_reg_set",
     "unlock_reg_set",
     "lock",
+    "mov_lock",
     "mov_unlock",
     "pool_addr",
     "alloc_stack",
@@ -856,10 +901,8 @@ static constexpr std::array DIRECTIVE_NAMES =
     "alloc_local_array",
     "alloc_global_array",
     "load_const_float",
-    "live_var",
     "spill",
     "load",
-    "spill_func_bounds"
 };
 
 struct Directive
@@ -1402,4 +1445,5 @@ struct Opcode
     };
 
     opcode_state state = opcode_state::ir;
+    u32 pc = 0;
 };

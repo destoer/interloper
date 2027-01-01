@@ -23,6 +23,7 @@ static constexpr u8 REX_X = REX | (1 << 1);
 // extend sib base / modrm
 static constexpr u8 REX_B = REX | (1 << 0);
 
+using x86_reg = lowered_reg_t;
 
 u32 mask_reg(x86_reg reg)
 {
@@ -111,7 +112,7 @@ void prefix_u16_reg(AsmEmitter& emitter)
 
 b32 is_extended_reg(x86_reg reg)
 {
-    return (reg >= x86_reg::r8 && reg <= x86_reg::r15) || (reg >= x86_reg::xmm8 && reg <= x86_reg::xmm15);
+    return (reg >= x86_gpr::r8 && reg <= x86_gpr::r15) || (reg >= x86_fpr::xmm8 && reg <= x86_fpr::xmm15);
 }
 
 u8 rex_rm(x86_reg r, x86_reg m)
@@ -205,7 +206,7 @@ void prefix_u8_data_m(AsmEmitter& emitter, x86_reg m)
 
     // index or data reg, used must prefix with rex
     // as it is not possible to access 8 bits on older x86 versions
-    else if(m > x86_reg::rdx)
+    else if(m > x86_gpr::rdx)
     {
         push_u8(emitter,REX);
     }
@@ -219,7 +220,7 @@ void prefix_u8_data_rm(AsmEmitter& emitter, x86_reg r, x86_reg m)
     }
 
     // index or data reg, used must prefix with rex
-    else if(r > x86_reg::rdx)
+    else if(r > x86_gpr::rdx)
     {
         push_u8(emitter,REX);
     }
@@ -233,7 +234,7 @@ void prefix_u8_data_rbi(AsmEmitter& emitter, x86_reg r, x86_reg b, x86_reg i)
     }
 
     // index or data reg, used must prefix with rex
-    else if(r > x86_reg::rdx)
+    else if(r > x86_gpr::rdx)
     {
         push_u8(emitter,REX);
     }
@@ -244,7 +245,7 @@ void prefix_u8_data_rbi(AsmEmitter& emitter, x86_reg r, x86_reg b, x86_reg i)
 void push_reg_base_disp(AsmEmitter& emitter,x86_reg reg, x86_reg base, u64 imm)
 {
     // handle special regs
-    if(base == x86_reg::rip)
+    if(base == x86_gpr::rip)
     {
         // reg [rip + disp32]
         const u8 mod = (0b00 << 6) | (mask_reg(reg) << 3) | (0b101 << 0);
@@ -256,7 +257,7 @@ void push_reg_base_disp(AsmEmitter& emitter,x86_reg reg, x86_reg base, u64 imm)
     {
         // rbp is reserved for RIP encoding, and r13 is reserved also
         // when no base is used we have to use disp 8 anyways
-        if(base == x86_reg::rbp || base == x86_reg::r13)
+        if(base == x86_gpr::rbp || base == x86_gpr::r13)
         {
             push_u16(emitter,reg_base_disp_8(reg,base));
             push_u8(emitter,0);     
@@ -293,13 +294,13 @@ void push_reg_base_index_disp(AsmEmitter& emitter,x86_reg reg, x86_reg base, x86
 {
     // Cannot do indexed RIP relative addressing.
     // If we have emitted these instructions we have messed up.
-    assert(base != x86_reg::rip);
+    assert(base != x86_gpr::rip);
 
     if(imm == 0)
     {
         // rbp is reserved for RIP encoding, and r13 is reserved also
         // when no base is used we have to use disp 8 anyways
-        if(base == x86_reg::rbp || base == x86_reg::r13)
+        if(base == x86_gpr::rbp || base == x86_gpr::r13)
         {
             push_u16(emitter,reg_base_index_disp_8(reg,base,index,scale));
             push_u8(emitter,0);     
@@ -766,7 +767,7 @@ void xor_imm(AsmEmitter& emitter, x86_reg dst, s64 v1)
 void zxb(AsmEmitter& emitter, x86_reg dst)
 {
     // movzx r64, r8
-    if(dst <= x86_reg::rbx)
+    if(dst <= x86_gpr::rbx)
     {
         emit_reg2_rm_extended_32(emitter,0xb6'0f,dst,dst);
     }
@@ -1088,13 +1089,13 @@ void setne(AsmEmitter& emitter, x86_reg dst)
 }
 
 
-void push(AsmEmitter& emitter, x86_reg src)
+void emit_push(AsmEmitter& emitter, x86_reg src)
 {
     // push +r64
     emit_plus_reg_opcode(emitter,src,0x50);
 }
 
-void pop(AsmEmitter& emitter, x86_reg src)
+void emit_pop(AsmEmitter& emitter, x86_reg src)
 {
     // pop +r64
     emit_plus_reg_opcode(emitter,src,0x58);
@@ -1113,12 +1114,18 @@ void cqo(AsmEmitter& emitter)
 
 void udiv_x86(AsmEmitter& emitter, x86_reg src)
 {
+    // mov rdx, 0
+    mov_imm(emitter,x86_gpr::rdx,0);
+
     // udiv r64
     emit_arith_fixed(emitter,src,6);
 }
 
 void sdiv_x86(AsmEmitter& emitter, x86_reg src)
 {
+    // cqo
+    cqo(emitter);
+
     // idiv r64
     emit_arith_fixed(emitter,src,7);
 }
@@ -1185,15 +1192,15 @@ void add_rip_rel_link(AsmEmitter& emitter, const Opcode& opcode)
 template<typename T, typename FUNC_PTR>
 void emit_load_store(AsmEmitter& emitter, const Opcode& opcode, const T& addr_op, FUNC_PTR func)
 {
-    const auto dst = x86_reg(addr_op.v1.reg);
-    auto addr = x86_reg(addr_op.addr.base);
+    const auto dst = addr_op.v1.lower.reg;
+    auto addr = addr_op.addr.base.reg;
 
     Option<x86_reg> index = option::none; 
-    auto raw_index = u32(addr_op.addr.index);
+    auto raw_index = u32(addr_op.addr.index.reg);
     
     if(raw_index != static_cast<u32>(spec_reg::null))
     {
-        index = x86_reg(raw_index);
+        index = raw_index;
     }
     
     s64 offset = static_cast<s64>(addr_op.addr.offset);
@@ -1203,7 +1210,7 @@ void emit_load_store(AsmEmitter& emitter, const Opcode& opcode, const T& addr_op
 
     if(is_data_sect)
     {
-        addr = x86_reg::rip;
+        addr = x86_gpr::rip;
         offset = 0;
     }
 
@@ -1387,11 +1394,11 @@ void setfne(AsmEmitter& emitter, x86_reg dst)
 
 void emit_reg1_src(AsmEmitter& emitter, const RegOneSrc& reg1_src)
 {
-    const auto src = x86_reg(reg1_src.src.reg);
+    const auto src = reg1_src.src.lower.reg;
 
     switch(reg1_src.type)
     {
-        case reg1_src_type::push: push(emitter,src); break;
+        case reg1_src_type::push: emit_push(emitter,src); break;
     }
 }
 
@@ -1403,8 +1410,8 @@ void panic_lowered(const char* name)
 
 void emit_sign_extend(AsmEmitter& emitter, const SignExtend& sign_extend)
 {
-    const auto dst = x86_reg(sign_extend.dst.reg);
-    const auto src = x86_reg(sign_extend.src.reg);
+    const auto dst = sign_extend.dst.lower.reg;
+    const auto src = sign_extend.src.lower.reg;
 
     switch(sign_extend.type)
     {
@@ -1417,8 +1424,8 @@ void emit_sign_extend(AsmEmitter& emitter, const SignExtend& sign_extend)
 
 void emit_unary_reg2(AsmEmitter& emitter, const UnaryRegTwo& unary_reg2)
 {
-    const auto dst = x86_reg(unary_reg2.dst.reg);
-    const auto src = x86_reg(unary_reg2.src.reg);
+    const auto dst = unary_reg2.dst.lower.reg;
+    const auto src = unary_reg2.src.lower.reg;
 
     switch(unary_reg2.type)
     {
@@ -1432,7 +1439,7 @@ void emit_unary_reg2(AsmEmitter& emitter, const UnaryRegTwo& unary_reg2)
 
 void emit_unary_reg1(AsmEmitter& emitter, const UnaryRegOne& unary_reg1)
 {
-    const auto dst = x86_reg(unary_reg1.dst.reg);
+    const auto dst = unary_reg1.dst.lower.reg;
 
     switch(unary_reg1.type)
     {
@@ -1443,7 +1450,7 @@ void emit_unary_reg1(AsmEmitter& emitter, const UnaryRegOne& unary_reg1)
 
 void emit_mov_imm(AsmEmitter& emitter, const MovGprImm& mov)
 {
-    mov_imm(emitter,x86_reg(mov.dst.reg),mov.imm);
+    mov_imm(emitter,mov.dst.lower.reg,mov.imm);
 }
 
 void emit_load(AsmEmitter& emitter, const Opcode& opcode, const Load& load)
@@ -1526,7 +1533,7 @@ void emit_implicit(AsmEmitter& emitter, const Implicit& implicit)
 
 void emit_arith_imm2(AsmEmitter& emitter, const ArithImm2& arith)
 {
-    const auto dst = x86_reg(arith.dst.reg);
+    const auto dst = arith.dst.lower.reg;
     const auto imm = static_cast<s64>(arith.imm);
 
     switch(arith.type)
@@ -1541,8 +1548,8 @@ void emit_arith_imm2(AsmEmitter& emitter, const ArithImm2& arith)
 
 void emit_arith_imm3(AsmEmitter& emitter, const ArithImm3& arith)
 {
-    const auto dst = x86_reg(arith.dst.reg);
-    const auto src = x86_reg(arith.src.reg);
+    const auto dst = arith.dst.lower.reg;
+    const auto src = arith.src.lower.reg;
     const auto imm = arith.imm;
 
     switch(arith.type)
@@ -1554,11 +1561,11 @@ void emit_arith_imm3(AsmEmitter& emitter, const ArithImm3& arith)
 
 void emit_reg1_dst(AsmEmitter& emitter, const RegOneDst& reg)
 {
-    const auto dst = x86_reg(reg.dst.reg);
+    const auto dst = reg.dst.lower.reg;
 
     switch(reg.type)
     {
-        case reg1_dst_type::pop: pop(emitter,dst); break;
+        case reg1_dst_type::pop: emit_pop(emitter,dst); break;
     }
 }
 
@@ -1568,18 +1575,18 @@ void emit_directive(AsmEmitter& emitter, const Opcode& opcode, const Directive& 
     {
         case directive_type::pool_addr:
         {
-            const auto dst = x86_reg(directive.operand[0].reg);
+            const auto dst = directive.operand[0].reg;
 
-            lea(emitter,dst,x86_reg::rip,option::none,1,0);
+            lea(emitter,dst.reg,x86_gpr::rip,option::none,1,0);
             add_rip_rel_link(emitter,opcode);
             break;
         }
 
         case directive_type::load_func_addr:
         {
-            const auto dst = x86_reg(directive.operand[0].reg);
+            const auto dst = directive.operand[0].reg;
 
-            lea(emitter,dst,x86_reg::rip,option::none,1,0);
+            lea(emitter,dst.reg,x86_gpr::rip,option::none,1,0);
             add_rip_rel_link(emitter,opcode);
             break;
         }
@@ -1590,8 +1597,8 @@ void emit_directive(AsmEmitter& emitter, const Opcode& opcode, const Directive& 
 
 void emit_reg2_src(AsmEmitter& emitter, const RegTwoSrc& reg2_src)
 {
-    const auto v1 = x86_reg(reg2_src.v1.reg);
-    const auto v2 = x86_reg(reg2_src.v2.reg);
+    const auto v1 = reg2_src.v1.lower.reg;
+    const auto v2 = reg2_src.v2.lower.reg;
 
     switch(reg2_src.type)
     {
@@ -1604,8 +1611,8 @@ void emit_reg2_src(AsmEmitter& emitter, const RegTwoSrc& reg2_src)
 
 void emit_arith_fpr2(AsmEmitter& emitter, const ArithFpr2& arith)
 {
-    const auto dst = x86_reg(arith.dst.reg);
-    const auto src = x86_reg(arith.src.reg);
+    const auto dst = arith.dst.lower.reg;
+    const auto src = arith.src.lower.reg;
 
     switch(arith.type)
     {
@@ -1618,8 +1625,8 @@ void emit_arith_fpr2(AsmEmitter& emitter, const ArithFpr2& arith)
 
 void emit_arith_gpr2(AsmEmitter& emitter, const ArithGpr2& arith)
 {
-    const auto dst = x86_reg(arith.dst.reg);
-    const auto src = x86_reg(arith.src.reg);
+    const auto dst = arith.dst.lower.reg;
+    const auto src = arith.src.lower.reg;
 
     switch(arith.type)
     {
@@ -1636,9 +1643,9 @@ void emit_arith_gpr2(AsmEmitter& emitter, const ArithGpr2& arith)
 
 void emit_arith_gpr3(AsmEmitter& emitter, const ArithGpr3& arith)
 {
-    const auto dst = x86_reg(arith.dst.reg);
-    const auto v1 = x86_reg(arith.v1.reg);
-    const auto v2 = x86_reg(arith.v2.reg);
+    const auto dst = arith.dst.lower.reg;
+    const auto v1 = arith.v1.lower.reg;
+    const auto v2 = arith.v2.lower.reg;
 
 
     switch(arith.type)
@@ -1651,7 +1658,7 @@ void emit_arith_gpr3(AsmEmitter& emitter, const ArithGpr3& arith)
 
 void emit_shift_imm2(AsmEmitter& emitter, const ShiftImm2& shift)
 {
-    const auto dst = x86_reg(shift.dst.reg);
+    const auto dst = shift.dst.lower.reg;
     const auto imm = shift.imm;
     
     switch(shift.type)
@@ -1665,7 +1672,7 @@ void emit_shift_imm2(AsmEmitter& emitter, const ShiftImm2& shift)
 
 void emit_set_from_flag_fpr(AsmEmitter& emitter, const SetFromFlagFpr& set_flag)
 {
-    const auto dst = x86_reg(set_flag.dst.reg);
+    const auto dst = set_flag.dst.lower.reg;
 
     switch(set_flag.type)
     {
@@ -1681,7 +1688,7 @@ void emit_set_from_flag_fpr(AsmEmitter& emitter, const SetFromFlagFpr& set_flag)
 
 void emit_set_from_flag_gpr(AsmEmitter& emitter, const SetFromFlagGpr& set_flag)
 {
-    const auto dst = x86_reg(set_flag.dst.reg);
+    const auto dst = set_flag.dst.lower.reg;
 
     switch(set_flag.type)
     {
@@ -1702,7 +1709,7 @@ void emit_set_from_flag_gpr(AsmEmitter& emitter, const SetFromFlagGpr& set_flag)
 
 void emit_imm2_src(AsmEmitter& emitter, const ImmTwoSrc& imm_two)
 {
-    const auto src = x86_reg(imm_two.src.reg);
+    const auto src = imm_two.src.lower.reg;
     const auto imm = static_cast<s64>(imm_two.imm);
 
     switch(imm_two.type)
@@ -1713,7 +1720,7 @@ void emit_imm2_src(AsmEmitter& emitter, const ImmTwoSrc& imm_two)
 
 void emit_branch_reg(AsmEmitter& emitter, const BranchReg& branch)
 {
-    const auto src = x86_reg(branch.src.reg);
+    const auto src = branch.src.lower.reg;
 
     switch(branch.type)
     {
@@ -1724,8 +1731,8 @@ void emit_branch_reg(AsmEmitter& emitter, const BranchReg& branch)
 
 void emit_x86_fixed(AsmEmitter& emitter, X86Fixed x86_fixed)
 {
-    const auto dst = x86_reg(x86_fixed.dst.reg);
-    const auto src = x86_reg(x86_fixed.src.reg);
+    const auto dst = x86_fixed.dst.lower.reg;
+    const auto src = x86_fixed.src.lower.reg;
 
     switch(x86_fixed.type)
     {
@@ -1906,7 +1913,10 @@ void emit_func(Interloper& itl, Function& func)
 {
     const u32 func_idx = add_func(itl.asm_emitter,func);
 
-    for(auto& block : func.emitter.program)
+    
+    Array<Block> in_order = ordered_cfg(func);
+
+    for(auto& block : in_order)
     {
         // store cur relative offset to finalise later
         write_cur_rel_offset(itl,block.label_slot);
@@ -1916,6 +1926,8 @@ void emit_func(Interloper& itl, Function& func)
             emit_opcode(itl.asm_emitter,node.value);
         }
     }
+
+    destroy_arr(in_order);
 
     end_func(itl.asm_emitter,func_idx);
 }

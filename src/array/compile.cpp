@@ -340,7 +340,7 @@ TypedAddr index_arr(Interloper& itl, Function& func, IndexNode* index)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 void compile_index(Interloper& itl, Function& func, AstNode* expr, RegSlot dst_slot)

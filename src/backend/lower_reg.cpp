@@ -1,33 +1,33 @@
-void allocate_and_rewrite_opcode(LinearAlloc& alloc, Block& block, OpcodeNode* node);
+void allocate_and_rewrite_opcode(GraphAlloc& alloc, Block& block, OpcodeNode* node);
 
 #include "x86/lower_reg_x86.cpp"
 #include "lower_directive.cpp"
 
 
 template<typename T,typename Y>
-OpcodeNode* lower_struct_addr_pass2(Interloper& itl, LinearAlloc& alloc,OpcodeNode* node, const Y& addr_op)
+OpcodeNode* lower_struct_addr_pass2(Interloper& itl, GraphAlloc& alloc,OpcodeNode* node, const Y& addr_op)
 {
     const RegSlot slot = addr_op.addr.base_ir;
-    const lowered_reg_t v1 = addr_op.v1.reg;
-    const lowered_reg_t index = addr_op.addr.index;
+    const auto v1 = addr_op.v1.lower;
+    const auto index = addr_op.addr.index;
 
     const u32 scale = addr_op.addr.scale;
     const u32 base_offset = addr_op.addr.offset;
     const auto type = addr_op.type;
 
-    auto &reg = reg_from_slot(slot,alloc);
+    auto &reg = reg_from_slot(alloc,slot);
 
     assert(is_mem_allocated(reg));
 
-    const auto [offset_reg,offset] = reg_offset(itl,reg,0);
+    const auto [base,offset] = reg_offset(itl,reg,0);
 
-    node->value = make_lowered_addr_instr<T>(v1,offset_reg,index,scale,base_offset + offset,type);
+    node->value = make_lowered_addr_instr<T>(v1,base,index,scale,base_offset + offset,type);
     
     return node->next;    
 }
 
 template<typename op_type,const bool IS_LOAD, const bool IS_STRUCT, op_group group>
-void lower_addr_reg_pass(LinearAlloc& alloc, AddrOpcode<op_type,IS_LOAD,IS_STRUCT,group>& addr_op, const ConstLoweredRegSpan& regs)
+void lower_addr_reg_pass(GraphAlloc& alloc, AddrOpcode<op_type,IS_LOAD,IS_STRUCT,group>& addr_op, const ConstLoweredRegSpan& regs)
 {    
     const u32 scale = addr_op.addr_ir.scale;
     const u32 offset = addr_op.addr_ir.offset;
@@ -42,22 +42,22 @@ void lower_addr_reg_pass(LinearAlloc& alloc, AddrOpcode<op_type,IS_LOAD,IS_STRUC
 
     if constexpr(IS_LOAD)
     {
-        addr_op.v1.reg = regs.dst[0];
+        addr_op.v1.lower = regs.dst[0];
     }
 
     else
     {
-        addr_op.v1.reg = regs.src[src++];
+        addr_op.v1.lower = regs.src[src++];
     }
 
     if constexpr(IS_STRUCT)
     {
         addr_op.addr.base_ir = base;
-        auto& reg = reg_from_slot(base,alloc);
+        auto& reg = reg_from_slot(alloc,base);
 
         if(is_mem_unallocated(reg))
         {
-            assert(stored_in_mem(reg));
+            panic_reg_cond(!is_stored_in_mem(reg),alloc,"Register {} is not stored in mem",base);
 
             stack_reserve_reg(alloc.stack_alloc,reg);
         }
@@ -79,73 +79,73 @@ void lower_addr_reg_pass(LinearAlloc& alloc, AddrOpcode<op_type,IS_LOAD,IS_STRUC
 
 void lower_mov_gpr_imm(MovGprImm& mov, const ConstLoweredRegSpan& regs)
 {
-    mov.dst.reg = regs.dst[0];
+    mov.dst.lower = regs.dst[0];
 }
 
 template<typename op_type, op_group group>
 void lower_unary_reg2(UnaryReg2<op_type,group>& unary, const ConstLoweredRegSpan& regs)
 {
-    unary.dst.reg = regs.dst[0];
-    unary.src.reg = regs.src[0];
+    unary.dst.lower = regs.dst[0];
+    unary.src.lower = regs.src[0];
 }
 
 template<typename op_type, op_group group>
 void lower_unary_reg1(UnaryReg1<op_type,group>& unary, const ConstLoweredRegSpan& regs)
 {
-    unary.dst.reg = regs.dst[0];
+    unary.dst.lower = regs.dst[0];
 }
 
 
 void lower_reg1_src(RegOneSrc& reg1, const ConstLoweredRegSpan& regs)
 {
-    reg1.src.reg = regs.src[0];
+    reg1.src.lower = regs.src[0];
 }
 
 void lower_reg2_src(RegTwoSrc& reg2, const ConstLoweredRegSpan& regs)
 {
-    reg2.v1.reg = regs.src[0];
-    reg2.v2.reg = regs.src[1];
+    reg2.v1.lower = regs.src[0];
+    reg2.v2.lower = regs.src[1];
 }
 
 template<typename op_type,op_group group>
 void lower_reg2_dst(RegTwoDst<op_type,group>& reg2, const ConstLoweredRegSpan& regs)
 {
-    reg2.dst.reg = regs.dst_src[0];
-    reg2.src.reg = regs.src[0];
+    reg2.dst.lower = regs.dst_src[0];
+    reg2.src.lower = regs.src[0];
 }
 
 template<typename op_type,op_group group>
 void lower_reg3(RegThree<op_type,group>& reg3, const ConstLoweredRegSpan& regs)
 {
-    reg3.dst.reg = regs.dst[0];
-    reg3.v1.reg = regs.src[0];
-    reg3.v2.reg = regs.src[1];
+    reg3.dst.lower = regs.dst[0];
+    reg3.v1.lower = regs.src[0];
+    reg3.v2.lower = regs.src[1];
 }
 
 template<typename op_type, op_group group>
 void lower_imm2_dst(ImmTwoDst<op_type,group>& imm2, const ConstLoweredRegSpan& regs)
 {
-    imm2.dst.reg = regs.dst_src[0];
+    imm2.dst.lower = regs.dst_src[0];
 }
 
 template<typename op_type, op_group group>
 void lower_imm3(ImmThree<op_type,group>& imm3, const ConstLoweredRegSpan& regs)
 {
-    imm3.dst.reg = regs.dst[0];
-    imm3.src.reg = regs.src[0];
+    imm3.dst.lower = regs.dst[0];
+    imm3.src.lower = regs.src[0];
 }
 
 void lower_imm2_src(ImmTwoSrc& imm2, const ConstLoweredRegSpan& regs)
 {
-    imm2.src.reg = regs.src[0];
+    imm2.src.lower = regs.src[0];
 }
 
 void lower_branch_reg(BranchReg& branch, const ConstLoweredRegSpan& regs)
 {
-    branch.src.reg = regs.src[0];
+    branch.src.lower = regs.src[0];
 }
 
-void lower_opcode(LinearAlloc& alloc, Opcode& opcode, const ConstLoweredRegSpan& regs)
+void lower_opcode(GraphAlloc& alloc, Opcode& opcode, const ConstLoweredRegSpan& regs)
 {
     if(opcode.state == opcode_state::lowered)
     {
@@ -319,13 +319,14 @@ void lower_opcode(LinearAlloc& alloc, Opcode& opcode, const ConstLoweredRegSpan&
 
 
 // TODO: this assumes we have no access to the instruction
-OpcodeNode* emit_popm([[maybe_unused]] Interloper& itl, Block& block, OpcodeNode* node, u32 bitset)
+OpcodeNode* emit_popm([[maybe_unused]] Interloper& itl, Block& block, OpcodeNode* node, const RegSet& reg)
 {
-    for(s32 i = MACHINE_REG_SIZE - 1; i >= 0; i--)
+    for(s32 r = MACHINE_REG_SIZE - 1; r >= 0; r--)
     {
-        if(is_set(bitset,i))
+        if(is_set(reg.set,r))
         {
-            node = insert_at(block.list,node,make_lowered_reg1_dst_instr(i,reg1_dst_type::pop));
+            const auto lower = LoweredReg(r,reg.type);
+            node = insert_at(block.list,node,make_lowered_reg1_dst_instr(lower,reg1_dst_type::pop));
             node = node->next;
         }
     }
@@ -333,13 +334,14 @@ OpcodeNode* emit_popm([[maybe_unused]] Interloper& itl, Block& block, OpcodeNode
     return node;
 }
 
-OpcodeNode* emit_pushm([[maybe_unused]] Interloper& itl, Block& block, OpcodeNode* node,u32 bitset)
+OpcodeNode* emit_pushm([[maybe_unused]] Interloper& itl, Block& block, OpcodeNode* node,const RegSet& reg)
 {
-    for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
+    for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
     {
-        if(is_set(bitset,i))
+        if(is_set(reg.set,r))
         {
-            node = insert_at(block.list,node,make_lowered_reg1_src_instr(i,reg1_src_type::push));
+            const auto lower = LoweredReg(r,reg.type);
+            node = insert_at(block.list,node,make_lowered_reg1_src_instr(lower,reg1_src_type::push));
             node = node->next;
         }
     }
@@ -347,24 +349,25 @@ OpcodeNode* emit_pushm([[maybe_unused]] Interloper& itl, Block& block, OpcodeNod
     return node;
 }
 
-OpcodeNode* emit_popm_float(Interloper& itl, Block& block, OpcodeNode* node, u32 bitset)
+OpcodeNode* emit_popm_float(Interloper& itl, Block& block, OpcodeNode* node, const RegSet& reg)
 {
-    if(!bitset)
+    if(!reg.set)
     {
         return node;
     }
 
-    const u32 size = popcount(bitset) * FLOAT_SIZE;
+    const u32 size = popcount(reg.set) * FLOAT_SIZE;
 
     u32 offset = size - FLOAT_SIZE;
 
-    const u32 sp = arch_sp(itl.arch);
+    const auto sp = LoweredReg(arch_sp(itl.arch),reg_type::gpr);
 
-    for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
+    for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
     {
-        if(is_set(bitset,i))
+        if(is_set(reg.set,r))
         {
-            node = insert_at(block.list,node,make_lowered_load_instr(i,sp,offset,load_type::lf));
+            const auto lower = LoweredReg(r,reg.type);
+            node = insert_at(block.list,node,make_lowered_load_instr(lower,sp,offset,load_type::lf));
             node = node->next;
             offset -= FLOAT_SIZE;
         }
@@ -376,26 +379,27 @@ OpcodeNode* emit_popm_float(Interloper& itl, Block& block, OpcodeNode* node, u32
     return node;
 }
 
-OpcodeNode* emit_pushm_float(Interloper& itl, Block& block, OpcodeNode* node,u32 bitset)
+OpcodeNode* emit_pushm_float(Interloper& itl, Block& block, OpcodeNode* node,const RegSet& reg)
 {
-    if(!bitset)
+    if(!reg.set)
     {
         return node;
     }
 
-    const u32 size = popcount(bitset) * FLOAT_SIZE;
+    const u32 size = popcount(reg.set) * FLOAT_SIZE;
     u32 offset = size - FLOAT_SIZE;
 
-    const u32 sp = arch_sp(itl.arch);
+    const auto sp = LoweredReg(arch_sp(itl.arch),reg_type::gpr);;
 
     node = insert_at(block.list,node,make_lowered_arith_imm2_instr(sp,size,arith_bin_op::sub_t));
     node = node->next;
 
-    for(u32 i = 0; i < MACHINE_REG_SIZE; i++)
+    for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
     {
-        if(is_set(bitset,i))
+        if(is_set(reg.set,r))
         {
-            node = insert_at(block.list,node,make_lowered_store_instr(i,sp,offset,store_type::sf));
+            const auto lower = LoweredReg(r,reg.type);
+            node = insert_at(block.list,node,make_lowered_store_instr(lower,sp,offset,store_type::sf));
             node = node->next;
             offset -= FLOAT_SIZE;
         }

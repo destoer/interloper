@@ -189,7 +189,7 @@ Result<TypeDecl*,itl_error> parse_enum_def(Interloper& itl, TypeDecl& decl, Set<
                 // we have flags automatically assign the next value
                 if(node->attr_flags & ATTR_FLAG)
                 {
-                    member.value = (1 << member_count);
+                    member.value = (1ULL << member_count);
                 }
 
                 else

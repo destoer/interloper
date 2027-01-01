@@ -147,7 +147,7 @@ Option<itl_error> type_check_nested_array_initializer(Interloper& itl, Initializ
 
     if(size != node_len)
     {
-        return compile_error(itl,itl_error::missing_initializer,"array %t expects {} initializers got {}",type,size,node_len);
+        return compile_error(itl,itl_error::missing_initializer,"array {} expects {} initializers got {}",type,size,node_len);
     }        
 
     for(AstNode* node: init_list->list)

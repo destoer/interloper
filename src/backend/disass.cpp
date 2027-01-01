@@ -7,7 +7,7 @@ struct Disass
     arch_target arch;
 };
 
-void print_regm(u64 set)
+void print_regm(arch_target arch, const RegSet& reg)
 {
     printf("{");
 
@@ -15,9 +15,9 @@ void print_regm(u64 set)
 
     for(u32 r = 0; r < MACHINE_REG_SIZE; r++)
     {
-        if(is_set(set,r))
+        if(is_set(reg.set,r))
         {
-            printf("%s%s",count != 0? "," : "",X86_NAMES[r]);
+            printf("%s%s",count != 0? "," : "",reg_name(arch,reg.type,r));
             count++;
         }
     }
@@ -46,117 +46,16 @@ void print_ir_reg(const Disass& disass, RegSlot reg)
 }
 
 
-void print_lowered_reg(const Disass& disass, lowered_reg_t reg)
+void print_lowered_reg(const Disass& disass, LoweredReg lower)
 {
-    if(is_raw_special_reg(reg))
+    if(is_raw_special_reg(lower.reg))
     {
-        const u32 idx = reg - SPECIAL_REG_START;
+        const u32 idx = lower.reg - SPECIAL_REG_START;
         printf("%s",SPECIAL_REG_NAMES[idx]);
         return;
     }
 
-    switch(disass.arch)
-    {
-        case arch_target::x86_64_t:
-        {
-            printf("%s",X86_NAMES[reg]);
-            break;
-        }
-    }
-    
-}
-
-void vprint_disass(const Opcode& opcode, const Disass& disass, const String& fmt, va_list args)
-{
-    // %x  hex
-    // %f  float
-    // %r  register
-    // %p  pool
-    // %a  address
-    // %m  register set
-    // %s  string
-
-    for(size_t i = 0; i < fmt.size; i++)
-    {
-        const char token = fmt[i];
-
-        if(token != '%')
-        {
-            putchar(token);
-            continue;
-        }
-
-        assert(i != fmt.size);
-
-        const char specifier = fmt[++i];
-        switch(specifier)
-        {
-            case 'r':
-            {
-                const IrRegister reg = va_arg(args,IrRegister);
-
-                if(opcode.state == opcode_state::lowered)
-                {
-                    print_lowered_reg(disass,reg.reg);
-                }
-
-                else
-                {
-                    print_ir_reg(disass,reg.ir);
-                }
-                break;
-            }
-
-
-            // hex constant
-            case 'x':
-            {
-                const u64 imm = va_arg(args,u64);
-                printf("0x%lx",imm);
-                break;
-            }
-
-            case 'f':
-            {
-                const f64 decimal = va_arg(args,f64);
-                printf("%lf",decimal);
-                break;
-            }
-
-            case 'm':
-            {
-                const u64 imm = va_arg(args,u64);
-                print_regm(imm);
-                break;
-            }
-
-            // pool
-            case 'p':
-            {
-                const PoolSlot pool = va_arg(args,PoolSlot);
-                printf("%d",pool.handle);
-                break;
-            }
-
-            // address
-            case 'a':
-            {
-                const LabelSlot label = va_arg(args,LabelSlot);
-                const String& name = disass.table.label_lookup[label.handle].name;
-                printf("%s",name.buf);
-                break;
-            }
-
-            case 's':
-            {
-                const char* str = va_arg(args,const char*);
-                printf("%s",str);
-                break;
-            }
-
-            default: assert(false);
-        }
-    }
+    printf("%s",reg_name(disass.arch,lower));
 }
 
 
@@ -203,7 +102,7 @@ void print_specifier_disass([[maybe_unused]] const Disass& disass, [[maybe_unuse
     {
         if(opcode.state == opcode_state::lowered)
         {
-            print_lowered_reg(disass,parameter.reg);
+            print_lowered_reg(disass,parameter.lower);
         }
 
         else
@@ -299,7 +198,7 @@ void disass_directive(const Opcode& opcode, const Disass& disass)
 
             case directive_operand_type::decimal: printf("%f",operand.decimal); break;
             case directive_operand_type::imm: printf("0x%lx",operand.imm); break;
-            case directive_operand_type::reg_set: print_regm(operand.reg_set); break;
+            case directive_operand_type::reg_set: print_regm(disass.arch,operand.reg_set); break;
             case directive_operand_type::pool: printf("0x%x",operand.pool.handle); break;
             case directive_operand_type::label: 
             {
@@ -370,11 +269,11 @@ void disass_addr(const Opcode& opcode, const Disass& disass, const AddrOpcode<ty
     if(opcode.state == opcode_state::lowered)
     {
         const auto& addr = addr_op.addr;
-        base.reg = addr.base;
-        index.reg = addr.index;
+        base.lower = addr.base;
+        index.lower = addr.index;
         scale = addr.scale;
         offset = addr.offset;
-        is_null = spec_reg(index.reg) == spec_reg::null;
+        is_null = spec_reg(index.lower.reg) == spec_reg::null;
     }
 
     else
@@ -531,6 +430,8 @@ void dump_ir(Interloper& itl,Function &func,SymbolTable& table)
     printf("%s:\n",func.name.buf);
     Disass disass =  Disass(table,func.local,itl.arch);
 
+    Array<Block> in_order = ordered_cfg(func);
+
     for(auto& block : func.emitter.program)
     {       
         const auto label = label_from_slot(table.label_lookup,block.label_slot);
@@ -542,6 +443,8 @@ void dump_ir(Interloper& itl,Function &func,SymbolTable& table)
             disass_opcode(node.value,disass);
         }
     }
+
+    destroy_arr(in_order);
 
     printf("\n");  
 }

@@ -41,7 +41,7 @@ DirectiveOperand make_reg_operand(RegSlot slot,ir_reg_type rtype)
 }
 
 
-DirectiveOperand make_lowered_reg_operand(lowered_reg_t reg)
+DirectiveOperand make_lowered_reg_operand(LoweredReg reg)
 {
     DirectiveOperand oper;
     oper.reg = reg;
@@ -69,7 +69,7 @@ DirectiveOperand make_imm_operand(u64 imm)
     return oper;
 }
 
-DirectiveOperand make_reg_set_operand(u64 set)
+DirectiveOperand make_reg_set_operand(const RegSet& set)
 {
     DirectiveOperand oper;
     oper.reg_set = set;
@@ -172,10 +172,13 @@ void emit_directive_reg_imm1(Interloper& itl, Function& func, directive_type typ
     emit_block_func(itl,func,opcode);    
 }
 
-void emit_directive_reg_set(Interloper& itl, Function& func, directive_type type, u64 set)
+void emit_directive_reg_set(Interloper& itl, Function& func, directive_type type, const RegSet& reg)
 {
-    const auto opcode = make_directive_one(type, make_reg_set_operand(set));
-    emit_block_func(itl,func,opcode);     
+    if(reg.set != 0)
+    {
+        const auto opcode = make_directive_one(type, make_reg_set_operand(reg));
+        emit_block_func(itl,func,opcode); 
+    }    
 }
 
 
@@ -200,21 +203,15 @@ void clean_args(Interloper& itl, Function& func, u64 args)
     }
 }
 
-void unlock_reg_set(Interloper& itl, Function& func, u64 set)
+void unlock_reg_set(Interloper& itl, Function& func, const RegSet& reg)
 {
-    if(set != 0)
-    {
-        emit_directive_reg_set(itl,func,directive_type::unlock_reg_set,set);
-    }
+    emit_directive_reg_set(itl,func,directive_type::unlock_reg_set,reg);
 }
 
 
-void lock_reg_set(Interloper& itl, Function& func, u64 set)
+void lock_reg_set(Interloper& itl, Function& func, const RegSet& reg)
 {
-    if(set != 0)
-    {
-        emit_directive_reg_set(itl,func,directive_type::lock_reg_set,set);
-    }
+    emit_directive_reg_set(itl,func,directive_type::lock_reg_set,reg);
 }
 
 void lock_reg(Interloper& itl, Function& func, spec_reg reg)
@@ -238,27 +235,18 @@ void push_float_arg(Interloper& itl, Function& func, ArgPass& pass, RegSlot src)
     emit_directive_reg1(itl,func,directive_type::push_float_arg,v1);
 }
 
-
-void reload_slot(Interloper& itl, Function& func, const Reg& reg)
+Opcode make_reload_slot_to(RegSlot dst,RegSlot slot)
 {
-    if(stored_in_mem(reg))
-    {
-        return;
-    }
-
-    const DirectiveReg v1 = {.slot=reg.reg_slot,.type=ir_reg_type::directive};
-    emit_directive_reg1(itl,func,directive_type::reload_slot,v1);
+    const auto dst_operand = make_reg_operand(dst,ir_reg_type::dst);
+    const auto slot_operand = make_reg_operand(slot,ir_reg_type::directive);
+    return make_directive_two(directive_type::reload_slot_to,dst_operand,slot_operand);
 }
 
-void spill_slot(Interloper& itl, Function& func, const Reg& reg)
+Opcode make_spill_slot_to(RegSlot src,RegSlot slot)
 {
-    if(stored_in_mem(reg))
-    {
-        return;
-    }
-
-    const DirectiveReg v1 = {.slot=reg.reg_slot,.type=ir_reg_type::directive};
-    emit_directive_reg1(itl,func,directive_type::spill_slot,v1);
+    const auto src_operand = make_reg_operand(src,ir_reg_type::src);
+    const auto slot_operand = make_reg_operand(slot,ir_reg_type::directive);
+    return make_directive_two(directive_type::spill_slot_to,src_operand,slot_operand);
 }
 
 Opcode make_mov_unlock(RegSlot dst, spec_reg spec)
@@ -268,11 +256,25 @@ Opcode make_mov_unlock(RegSlot dst, spec_reg spec)
     return make_directive_two(directive_type::mov_unlock,make_reg_operand(v1.slot,v1.type),make_reg_operand(v2.slot,v2.type));
 }
 
+Opcode make_mov_lock(spec_reg spec, RegSlot src)
+{
+    const DirectiveReg v1 = {.slot=RegSlot(spec),.type=ir_reg_type::dst};
+    const DirectiveReg v2 = {.slot=RegSlot(src),.type=ir_reg_type::src};
+    return make_directive_two(directive_type::mov_lock,make_reg_operand(v1.slot,v1.type),make_reg_operand(v2.slot,v2.type));
+}
+
 
 void mov_unlock(Interloper& itl, Function& func, RegSlot dst, spec_reg spec)
 {
     emit_block_func(itl,func,make_mov_unlock(dst,spec));
 }
+
+
+void mov_lock(Interloper& itl, Function& func, spec_reg spec, RegSlot src)
+{
+    emit_block_func(itl,func,make_mov_lock(spec,src));
+}
+
 
 void pool_addr(Interloper& itl, Function& func, RegSlot dst, PoolSlot pool_slot, u32 offset)
 {
@@ -308,7 +310,7 @@ void load_func_addr(Interloper& itl, Function& func, RegSlot dst, LabelSlot labe
     emit_block_func(itl,func,opcode);  
 }
 
-Opcode make_spill(lowered_reg_t reg, RegSlot slot, u64 stack_offset)
+Opcode make_spill(LoweredReg reg, RegSlot slot, u64 stack_offset)
 {
     const auto reg_oper = make_lowered_reg_operand(reg);
     const auto slot_oper = make_reg_operand(slot,ir_reg_type::directive);
@@ -317,17 +319,11 @@ Opcode make_spill(lowered_reg_t reg, RegSlot slot, u64 stack_offset)
     return opcode;
 }
 
-Opcode make_load(lowered_reg_t reg, RegSlot slot, u64 stack_offset)
+Opcode make_load(LoweredReg reg, RegSlot slot, u64 stack_offset)
 {
     const auto reg_oper = make_lowered_reg_operand(reg);
     const auto slot_oper = make_reg_operand(slot,ir_reg_type::directive);
     const auto opcode = make_directive_three(directive_type::load,reg_oper,slot_oper,make_imm_operand(stack_offset));
 
     return opcode;
-}
-
-void spill_func_bounds(Interloper& itl, Function& func)
-{
-    const auto opcode = make_directive_zero(directive_type::spill_func_bounds);
-    emit_block_func(itl,func,opcode);
 }

@@ -27,6 +27,8 @@ const Symbol& sym_from_slot(const SymbolTable &table, SymSlot slot)
     return table.sym_lookup[slot.handle]; 
 }
 
+const char* spec_reg_name(spec_reg reg);
+
 Reg& reg_from_slot(SymbolTable &table,RegTable& local, const RegSlot& slot)
 {
     switch(slot.kind)
@@ -44,10 +46,9 @@ Reg& reg_from_slot(SymbolTable &table,RegTable& local, const RegSlot& slot)
         // These don't have registers backing them
         default:
         {
-            assert(false);
+            crash_and_burn("Attempt to access special register as slot %s",spec_reg_name(slot.spec));
         }
     }
-
 }
 
 Reg& reg_from_slot(SymbolTable &table,Function& func, const RegSlot& slot)
@@ -119,6 +120,7 @@ SymSlot add_symbol_reg(Interloper& itl,RegTable* local, Symbol& sym, reg_segment
         {
             LocalSlot local_slot = {count(local->registers)};
             push_var(local->registers,make_reg_sym(itl,RegSlot(local_slot),sym,flags));
+            sym.local = local;
             break;
         }
 
@@ -130,6 +132,9 @@ SymSlot add_symbol_reg(Interloper& itl,RegTable* local, Symbol& sym, reg_segment
             auto reg = make_reg_sym(itl,RegSlot(global),sym,flags);
             reserve_global_alloc(itl,reg);
             reg.segment = segment;
+            
+            // Treat globals as aliased
+            reg.flags |= ALIASED;
 
             push_var(table.global.registers,reg);
             break;
@@ -228,7 +233,7 @@ LabelSlot add_label(SymbolTable &sym_table,const String &name)
 {
     Label label;
     label.name = copy_string(*sym_table.string_allocator,name);
-    label.offset = 0;
+    label.offset = U32_MAX;
 
     const u32 handle = count(sym_table.label_lookup);
 
@@ -343,9 +348,9 @@ Reg& reg_from_local(Function& func, LocalSlot slot)
     return reg_from_local(func.local,slot);
 }
 
-Reg& local_reg_from_sym(Function& func, const Symbol& sym)
+Reg& local_reg_from_sym(const Symbol& sym)
 {
-    return reg_from_local(func,sym.reg_slot.local);
+    return reg_from_local(*sym.local,sym.reg_slot.local);
 }
 
 Reg& global_reg_from_sym(Interloper& itl, const Symbol& sym)

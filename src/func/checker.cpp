@@ -1,5 +1,7 @@
 void print_func_sig(Interloper& itl, const FuncSig& sig);
 void print_generic_overload(Interloper& itl, const ConstSpan<Generic>& generic_overload);
+void mark_symbol_aliased(Interloper& itl, AstNode* expr);
+
 
 FuncCall call_info_from_type(FuncPointerType* func_type, u32 flags)
 {
@@ -397,6 +399,8 @@ Option<itl_error> type_check_tuple_assign(Interloper& itl, Function& func, AstNo
         {
             return left_res.error();
         }
+
+        mark_symbol_aliased(itl,symbol.expr);
 
         const auto ltype = *left_res;
         const auto err = check_assign_init(itl,ltype,rtype);

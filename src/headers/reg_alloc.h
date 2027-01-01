@@ -26,59 +26,65 @@ struct StackAlloc
     b32 print = false;
 };
 
+struct LocalRegisterFile
+{
+    // what registers are we currently allowed to use?
+    u64 free_set = 0;
+};
+
+struct LiveRange
+{
+    u32 start = U32_MAX;
+    u32 end = 0;
+};
 
 struct RegisterFile
 {
+    reg_type type = reg_type::gpr;
+
     // what registers have we used total for this function?
-    u32 used_set = 0;
+    u64 used_set = 0;
 
-    // what registers are we allowed to use?
-    u32 free_set = 0;
+    // what is the default set of register that are free?
+    u64 free_set_full = 0;
 
-    // which regs are currently unusable
-    u32 locked_set = 0;
-
-    // Has this register been modified?
-    u32 dirty = 0;
+    // how many registers do we have free max
+    u32 max_colours = 0;
 
     // What registers are saved by the current function?
-    u32 saved_set = 0;
+    u64 saved_set = 0;
 
-    // What slot is being used by a register?
-    std::array<RegSlot,MACHINE_REG_SIZE> allocated{};
+    // NOTE: This should only be used by the stack allocator in place.
+    LocalRegisterFile local;
+
+    std::array<Array<LiveRange>,MACHINE_REG_SIZE> held_range;
 };
 
-// http://web.cs.ucla.edu/~palsberg/course/cs132/linearscan.pdf
-struct LinearAlloc
+struct GraphAlloc
 {
     arch_target arch = arch_target::x86_64_t;
-
-    // what instruction are we on?
-    u32 pc = 0;
 
     // allocation info of locals for current function
     // NOTE: this is owned by the func and we dont have to free it
     RegTable local;
     SymbolTable* table = nullptr;
 
-    b32 print = false;
-
     RegisterFile gpr;
     RegisterFile fpr;
-
-    // Registers marked for expiry
-    std::array<RegSlot,3> dead_slot{};
-    u32 dead_count = 0;
-    u32 total_misplaced = 0;
 
     StackAlloc stack_alloc;
 
     b32 stack_only = false;
     b32 debug = false;
 
-    IrRegSpanStorage ir_reg_span_storage{};
-    IrRegSpan ir_reg_span = make_ir_reg_span(ir_reg_span_storage);
+    b32 print = false;
+
+    IrRegSpanStorage ir_reg_span_storage;
+    IrRegSpan ir_reg = make_ir_reg_span(ir_reg_span_storage);
 
     LoweredRegSpanStorage lowered_reg_span_storage{};
-    LoweredRegSpan lowered_reg_span = make_lowered_reg_span(lowered_reg_span_storage);
+    LoweredRegSpan lowered_reg = make_lowered_reg_span(lowered_reg_span_storage);
 };
+
+Reg& reg_from_slot(GraphAlloc& alloc, LocalSlot slot);
+Reg& reg_from_slot(GraphAlloc& alloc, RegSlot slot);

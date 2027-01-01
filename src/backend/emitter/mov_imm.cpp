@@ -26,10 +26,10 @@ Opcode make_mov_imm(RegSlot dst, u64 imm)
     return {mov_imm,opcode_state::ir};
 }
 
-Opcode mov_imm_lowered(lowered_reg_t dst, u64 imm)
+Opcode mov_imm_lowered(LoweredReg dst, u64 imm)
 {
     MovGprImm mov_imm{};
-    mov_imm.dst.reg = dst;
+    mov_imm.dst.lower = dst;
     mov_imm.imm = imm;
 
     return {mov_imm,opcode_state::lowered};  

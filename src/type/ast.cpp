@@ -478,10 +478,14 @@ Option<itl_error> type_check_ast(Interloper& itl)
         return startup_err;
     }
 
+    
     // Type check every func even if we don't compile it.
     for(auto& func_def : itl.func_table.table)
     {
-        const auto res = finalise_func(itl, func_def, nullptr, true);
+        itl.forced_func_check = true;
+        const auto res = finalise_func(itl, func_def, nullptr);
+        itl.forced_func_check = false;
+        
         if(!res)
         {
             return res.error();

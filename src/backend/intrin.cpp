@@ -8,6 +8,9 @@ ConstValueResult type_check_const_int_expression(Interloper& itl, AstNode* node)
 void store_ptr(Interloper &itl,Function& func,RegSlot src_slot,RegSlot ptr,u32 offset,u32 size, b32 is_float);
 void compile_move(Interloper &itl, Function &func, const TypedReg& dst, const TypedReg& src);
 
+
+void lock_return_register(Interloper& itl, Function& func, const FuncSig& sig);
+
 // NOTE: This only handles gpr sized returns, and does not handle hidden args
 void call_intrin_func(Interloper& itl, Function& func, const Function& func_call, const std::span<const TypedReg>& regs, RegSlot dst_slot)
 {
@@ -57,6 +60,8 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
 
     const u32 arg_clean = pass_args(itl,func,pass);
 
+    lock_return_register(itl,func,func_call.sig);
+
     call(itl,func,func_call.label_slot);
     clean_args(itl,func,arg_clean); 
 
@@ -72,7 +77,9 @@ void call_intrin_func(Interloper& itl, Function& func, const Function& func_call
         compile_move(itl,func,dst,src);
     }
 
-    unlock_reg_set(itl,func,func_call.sig.locked_regs);
+    // TODO: Deal with floating point args
+    const auto set = RegSet(func_call.sig.locked_regs,reg_type::gpr);
+    unlock_reg_set(itl,func,set);
 }
 
 void call_intrin_func_no_return(Interloper& itl, Function& func, const Function& func_call, const std::span<const TypedReg>& regs)
@@ -237,7 +244,7 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
     mov_imm(itl,func,RegSlot(spec_reg::rax),syscall_value);
 
     // rcx and r11 are trashed and rax is the return value
-    u32 unlock_set = (1 << x86_reg::rax) | (1 << x86_reg::rcx) | (1 << x86_reg::r11);
+    u64 unlock_set = (1 << x86_gpr::rax) | (1 << x86_gpr::rcx) | (1 << x86_gpr::r11);
     
     const std::array REG_ARGS = {spec_reg::rdi,spec_reg::rsi,spec_reg::rdx,spec_reg::r10,spec_reg::r8,spec_reg::r9};
 
@@ -261,7 +268,7 @@ void compile_syscall(Interloper &itl,Function &func,FuncCallNode *func_call, Reg
         mov_reg(itl,func,dst_slot,RegSlot(spec_reg::rax));
     }
     
-    unlock_reg_set(itl,func,unlock_set);    
+    unlock_reg_set(itl,func,RegSet(unlock_set,reg_type::gpr));    
 }
 
 const std::array<HashNode<String,IntrinHandler>,INTRIN_TABLE_SIZE> INTRIN_TABLE = std::to_array<HashNode<String,IntrinHandler>>( 

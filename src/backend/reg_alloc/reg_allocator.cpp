@@ -1,15 +1,32 @@
+#include "backend/reg_alloc/register_file.cpp"
 #include "backend/lower_reg.cpp"
 
-void allocate_and_rewrite_opcode(LinearAlloc& alloc, Block& block, OpcodeNode* node)
+GraphAlloc make_graph_alloc(b32 print,b32 stack_only, b32 debug, RegTable local, SymbolTable* table,arch_target arch);
+void destroy_graph_alloc(GraphAlloc& alloc);
+ConstLoweredRegSpan graph_allocate_registers(GraphAlloc& alloc,Block& block,OpcodeNode* node, const ConstIrRegSpan& ir_reg);
+void graph_allocate(GraphAlloc& alloc,Interloper& itl, Function& func);
+
+Reg& reg_from_slot(GraphAlloc& alloc, LocalSlot slot)
 {
-    const auto ir_span = opcode_ir_reg_span(node->value,alloc.ir_reg_span);
-    const auto lowered_reg_span = linear_allocate_registers(alloc,block,node,ir_span,alloc.lowered_reg_span);
+    return reg_from_local(alloc.local,slot);
+}
+
+Reg& reg_from_slot(GraphAlloc& alloc, RegSlot slot)
+{
+    return reg_from_slot(*alloc.table,alloc.local,slot);
+}
+
+
+void allocate_and_rewrite_opcode(GraphAlloc& alloc, Block& block, OpcodeNode* node)
+{
+    const auto ir_span = opcode_ir_reg_span(node->value,alloc.ir_reg);
+    const auto lowered_reg_span = graph_allocate_registers(alloc,block,node,ir_span);
 
     auto& opcode = node->value;
     lower_opcode(alloc,opcode,lowered_reg_span);
 }
 
-OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,[[maybe_unused]] Function &func, LinearAlloc& alloc, Block& block, OpcodeNode* node)
+OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,[[maybe_unused]] Function &func, GraphAlloc& alloc, Block& block, OpcodeNode* node)
 {
     const auto& opcode = node->value;
 
@@ -38,7 +55,7 @@ OpcodeNode* allocate_opcode_reg_pass(Interloper& itl,[[maybe_unused]] Function &
     return node;
 }
 
-OpcodeNode* allocate_opcode_addr_pass([[maybe_unused]] Interloper& itl,[[maybe_unused]] Function &func, LinearAlloc& alloc, Block& block, OpcodeNode* node, const Opcode& stack_clean)
+OpcodeNode* allocate_opcode_addr_pass(Interloper& itl,[[maybe_unused]] Function &func, GraphAlloc& alloc, Block& block, OpcodeNode* node, const Opcode& stack_clean)
 {
     const auto& opcode = node->value;
 
@@ -53,7 +70,7 @@ OpcodeNode* allocate_opcode_addr_pass([[maybe_unused]] Interloper& itl,[[maybe_u
                 case unary_reg2_op::mov_gpr_reg:
                 case unary_reg2_op::mov_fpr_reg:
                 {
-                    if(unary.dst.reg == unary.src.reg)
+                    if(unary.dst.lower == unary.src.lower)
                     {
                         return remove(block.list,node);
                     }
@@ -82,8 +99,8 @@ OpcodeNode* allocate_opcode_addr_pass([[maybe_unused]] Interloper& itl,[[maybe_u
             // make sure callee restore comes after stack clean
 
             // NOTE: as floats were last thing saved, they are the first to restore
-            OpcodeNode* float_node = emit_popm_float(itl,block,node,alloc.fpr.saved_set);
-            emit_popm(itl,block,float_node,alloc.gpr.saved_set);
+            OpcodeNode* float_node = emit_popm_float(itl,block,node,RegSet(alloc.fpr.saved_set,alloc.fpr.type));
+            emit_popm(itl,block,float_node,RegSet(alloc.gpr.saved_set,alloc.gpr.type));
 
 
             if(itl.debug)
@@ -126,62 +143,42 @@ OpcodeNode* allocate_opcode_addr_pass([[maybe_unused]] Interloper& itl,[[maybe_u
 }
 
 
-void allocation_reg_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
+void allocation_reg_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
 {
-    for(auto& block : func.emitter.program)
+    
+    for(u32 b = 0; b < count(func.emitter.program); b++)
     {
-        log(alloc.print,"\nprocessing L%d:\n\n",block.label_slot.handle);
-
-        linear_setup_new_block(alloc,block);
+        auto& block = func.emitter.program[b];
 
         OpcodeNode *node = block.list.start;
-
+        
         while(node)
         {
-            clean_dead_regs(alloc);
-
             node = allocate_opcode_reg_pass(itl,func,alloc,block,node);
-            alloc.pc++;
-        }
 
-        clean_dead_regs(alloc);
-        correct_live_out(alloc,block);
+            // In a stack alloc we are actively using the allocation sets
+            // and we need to reset them every instruction
+            if(alloc.stack_only)
+            {
+                reset_register_files(alloc);
+            }
+        }
     }
 }
 
-void allocation_addr_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
+void allocation_addr_pass(Interloper& itl,Function &func, GraphAlloc& alloc)
 {
-    if(alloc.total_misplaced != 0)
-    {
-        log(alloc.print,"%s: Total misplaced %d\n",func.name.buf,alloc.total_misplaced);
-    }
-
     // Figure out how large a stack we need and put everything on it
     finish_stack_alloc(alloc);
 
     log(alloc.stack_alloc.print,"calling stack size: %d\n",func.sig.call_stack_size + GPR_SIZE);
 
-    if(alloc.print)
-    {
-        print_reg_alloc(alloc);
-    }
-
     auto& entry = func.emitter.program[0];
-    const u32 SP = arch_sp(itl.arch);
-    const u32 FP = arch_fp(itl.arch);
 
     // iterate over the function by here and add callee cleanup at every ret
     // and insert the stack offsets and load and spill directives
 
-    // RA is callee saved
-    const u32 CALLEE_GPR_SAVED_MASK = (
-        1 << arch_rv(alloc.arch) | 
-        1 << special_reg_to_reg(alloc.arch,spec_reg::a1) |
-        1 << special_reg_to_reg(alloc.arch,spec_reg::a2)
-    );
-
-    // RA is callee saved
-    const u32 CALLEE_FPR_SAVED_MASK = (1 << arch_frv(alloc.arch));
+    const auto abi = get_abi_info(alloc.arch);
 
     // we dont want to save these on start
     if(func.name != "start")
@@ -189,16 +186,16 @@ void allocation_addr_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
         // Return address
         u32 frame_offset = 1;
 
-        // make sure callee saved regs are not saved inside the func
-        alloc.gpr.saved_set = alloc.gpr.used_set & ~(CALLEE_GPR_SAVED_MASK | (1 << SP));
+        // make sure caller saved regs are not saved inside the func
+        alloc.gpr.saved_set = alloc.gpr.used_set & ~(abi.caller_saved_gpr_set | (1 << abi.sp));
         if(itl.debug)
         {
-            alloc.gpr.saved_set = deset_bit(alloc.gpr.saved_set,FP);
+            alloc.gpr.saved_set = deset_bit(alloc.gpr.saved_set,abi.fp);
             // Push fp
             frame_offset += 1;
         }
 
-        alloc.fpr.saved_set = alloc.fpr.used_set & ~(CALLEE_FPR_SAVED_MASK);
+        alloc.fpr.saved_set = alloc.fpr.used_set & ~(abi.caller_saved_fpr_set);
 
         // return addr + saved regs + call stack
         const u32 call_align = frame_offset + popcount(alloc.gpr.saved_set) + popcount(alloc.fpr.saved_set) + (func.sig.call_stack_size / GPR_SIZE);
@@ -214,7 +211,7 @@ void allocation_addr_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
 
     const u32 save_count = popcount(alloc.gpr.saved_set) + popcount(alloc.fpr.saved_set);
 
-    log(alloc.print,"saved registers: %d (0x%x) (0x%x)\n",save_count,alloc.gpr.saved_set,alloc.fpr.saved_set);
+    logln_reg(alloc,"saved registers: {} {} {}",save_count,RegSet(alloc.gpr.saved_set,alloc.gpr.type),RegSet(alloc.fpr.saved_set,alloc.fpr.type));
 
 
     alloc_args(func,alloc,itl.symbol_table,GPR_SIZE * save_count);
@@ -222,8 +219,11 @@ void allocation_addr_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
     // entry point does not need to preserve regs
     auto& start_block = func.emitter.program[0];
 
-    auto float_node = emit_pushm(itl,start_block,start_block.list.start,alloc.gpr.saved_set);
-    auto alloc_node = emit_pushm_float(itl,start_block,float_node,alloc.fpr.saved_set);
+    auto float_node = emit_pushm(itl,start_block,start_block.list.start,RegSet(alloc.gpr.saved_set,alloc.gpr.type));
+    auto alloc_node = emit_pushm_float(itl,start_block,float_node,RegSet(alloc.fpr.saved_set,alloc.fpr.type));
+
+    const auto SP = LoweredReg(abi.sp,reg_type::gpr);
+    const auto FP = LoweredReg(abi.fp,reg_type::gpr);
 
     // only allocate a stack if we need it
     if(alloc.stack_alloc.stack_size)
@@ -254,39 +254,19 @@ void allocation_addr_pass(Interloper& itl,Function &func, LinearAlloc& alloc)
         }
     }
 
-    destroy_linear_alloc(alloc);
+    destroy_graph_alloc(alloc);
 }
 
-void setup_passing_constraints(Function& func)
-{
-    if(!func.sig.locked_regs)
-    {
-        return;
-    }
-
-    auto &entry = func.emitter.program[0];
-    const auto lock_set = make_directive_one(directive_type::lock_reg_set, make_reg_set_operand(func.sig.locked_regs));
-    
-    OpcodeNode* node = insert_at(entry.list,entry.list.start,lock_set);
-
-    // Setup calling convention
-    for(auto& fixed : func.sig.fixed_args)
-    {
-        const auto mov_unlock = make_mov_unlock(fixed.slot,fixed.spec);
-        node = insert_after(entry.list,node,mov_unlock);
-    }
-}
 
 void allocate_registers(Interloper& itl,Function &func)
 {
-    auto alloc = make_linear_alloc(itl.print_reg_allocation,itl.stack_alloc,itl.debug,func.local,&itl.symbol_table,itl.arch);
+    auto alloc = make_graph_alloc(itl.print_reg_allocation,itl.stack_alloc,itl.debug,
+        func.local,&itl.symbol_table,itl.arch);
+
 
     log(alloc.print,"allocating registers for %s\n",func.name.buf);
 
-    linear_allocate(alloc,itl,func);
-
-    // Done after allocation pass to ensure these instructions are first!
-    setup_passing_constraints(func);
+    graph_allocate(alloc,itl,func);
 
     if(itl.print_ir)
     {

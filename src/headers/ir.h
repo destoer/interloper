@@ -35,6 +35,7 @@ static constexpr u32 REG_FLOAT = 1 << 6;
 static constexpr u32 STACK_ALLOCATED = 1 << 7;
 static constexpr u32 GLOBALLY_ALLOCATED = 1 << 8;
 static constexpr u32 REG_TMP = 1 << 9;
+static constexpr u32 SPILLED = 1 << 10;
 
 
 // TODO:
@@ -47,6 +48,13 @@ static constexpr u32 MACHINE_REG_SIZE = 32;
 static_assert(MACHINE_REG_SIZE >= 3);
 
 static constexpr lowered_reg_t REG_FREE = 0xffff'ffff;
+
+struct RegAllocation
+{
+    lowered_reg_t reg = REG_FREE;
+    u32 start = U32_MAX;
+    u32 end = U32_MAX;
+};
 
 struct Reg
 {
@@ -69,19 +77,14 @@ struct Reg
     // where is the current offset for its section?
     u32 offset = 0;
 
-    // Where is this register globally allocated if at all
-    lowered_reg_t global_reg = REG_FREE;
-    // Where does this register reside in the current block?
-    lowered_reg_t local_reg = REG_FREE;
-
-    // Registers that it has fixed interactions with
-    // Attempt to allocate register into here to avoid shuffles.
-    u32 hint = 0;
-
-    u32 cur_local_uses = 0;
-    Array<u32> local_uses;
+    // Where is this register globally allocated for each range
+    Array<RegAllocation> global_alloc;
 
     u32 flags = 0;
+
+    u32 spill_cost = 0;
+
+    u64 fixed_set = 0;
 };
 
 struct RegTable
@@ -210,6 +213,8 @@ struct Block
     OpcodeList list;
     u32 branch_count = 0;
 
+    u32 loop_depth = 0;
+
     // Kept as centralized copies in the emitter sets
     u32 flags = 0;
 
@@ -231,6 +236,8 @@ struct Block
     LocalRegSet use;
 
     BitSet links;
+    u32 pc_start = 0;
+    u32 pc_end = 0;
 };
 
 void add_func_exit(Function& func, BlockSlot slot);
@@ -285,7 +292,6 @@ void cmp_ugt_imm(Interloper& itl, Function& func, RegSlot dst, RegSlot src, u64 
 
 void mov_imm(Interloper& itl, Function& func, RegSlot dst, u64 imm);
 
-void spill_func_bounds(Interloper& itl, Function& func);
 
 void spill_slot(Interloper& itl, Function& func, const Reg& reg);
 
@@ -355,7 +361,7 @@ void emit_asm(Interloper& itl);
 }
 
 // NOLINTNEXTLINE
-enum x86_reg : u64
+enum x86_gpr : u32
 {
     rax,
     rcx,
@@ -376,8 +382,13 @@ enum x86_reg : u64
     r14,
     r15,
 
+    // special regs (needs special encoding to access)
+    rip,
+};
 
-    // sse regs
+// NOLINTNEXTLINE
+enum x86_fpr : u32
+{
     xmm0,
     xmm1,
     xmm2,
@@ -395,16 +406,9 @@ enum x86_reg : u64
     xmm13,
     xmm14,
     xmm15,
-
-    // special regs (needs special encoding to access)
-    rip,
 };
 
-static constexpr u32 X86_REG_SIZE = 33;
-static constexpr u32 X86_GPR_SIZE = 16;
-static constexpr u32 X86_FPR_SIZE = 16;
-
-static constexpr std::array<const char*,X86_REG_SIZE> X86_NAMES =
+static constexpr std::array X86_GPR_NAMES =
 {
     "rax",
     "rcx",
@@ -422,8 +426,13 @@ static constexpr std::array<const char*,X86_REG_SIZE> X86_NAMES =
     "r12",
     "r13",
     "r14",
-    "r15",
+    "r15",    
 
+    "rip",
+};
+
+static constexpr std::array X86_FPR_NAMES = 
+{
     "xmm0",
     "xmm1",
     "xmm2",
@@ -440,9 +449,7 @@ static constexpr std::array<const char*,X86_REG_SIZE> X86_NAMES =
     "xmm12",
     "xmm13",
     "xmm14",
-    "xmm15",      
-
-    "rip",
+    "xmm15",
 };
 
 // intrin

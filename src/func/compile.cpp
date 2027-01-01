@@ -35,8 +35,7 @@ u32 pass_args(Interloper& itl, Function& func, ArgPass& pass)
     // Move the passed args into place
     for(u32 a = 0; a < count(pass.args); a++)
     {
-        const auto arg_slot = RegSlot(pass.fixed_args[a].spec);
-        mov_reg(itl,func,arg_slot,pass.args[a]);
+        mov_lock(itl,func,pass.fixed_args[a].spec,pass.args[a]);
     }
 
     const u32 arg_clean = pass.arg_clean;
@@ -97,7 +96,7 @@ void compile_return(Interloper &itl,Function &func, AstNode* stmt)
             // Compile this into a tmp and then move it out so its easy to lock.
             const auto tmp = new_float(func);
             compile_expression(itl,func,expr,tmp);
-            mov_float(itl,func,rv,tmp);
+            mov_lock(itl,func,rv.spec,tmp);
             break;
         }
 
@@ -106,7 +105,7 @@ void compile_return(Interloper &itl,Function &func, AstNode* stmt)
             // Compile this into a tmp and then move it out so its easy to lock.
             const auto tmp = new_tmp(func,GPR_SIZE);
             compile_expression(itl,func,expr,tmp);
-            mov_reg(itl,func,rv,tmp);
+            mov_lock(itl,func,rv.spec,tmp);
             break;
         }
 
@@ -434,6 +433,28 @@ u32 pass_function_args(Interloper& itl, Function& func, FuncCallNode* call_node,
     return pass_args(itl,func,pass);
 }
 
+void lock_return_register(Interloper& itl, Function& func, const FuncSig& sig)
+{
+    const bool returns_value = !is_void(sig.return_type[0]);
+
+    if(returns_value && !sig.hidden_args)
+    {
+        const RegSlot rv = RegSlot(return_reg_from_type(sig.return_type[0]));
+
+        switch(rv.spec)
+        {
+            case spec_reg::rv_gpr:
+            case spec_reg::rv_fpr:
+            {
+                lock_reg(itl,func,rv.spec);
+                break;
+            }
+
+            default: break;
+        }
+    }    
+}
+
 void handle_call(Interloper& itl, Function& func, const FuncCall& call_info, RegSlot dst_slot, u32 arg_clean)
 {
     auto& sig = call_info.sig;
@@ -444,8 +465,7 @@ void handle_call(Interloper& itl, Function& func, const FuncCall& call_info, Reg
         add_func_exit(func,cur_block(func));
     }
 
-    // NOTE: func struct will hold a void value if it has nothing
-    const bool returns_value = !is_void(sig.return_type[0]);
+    lock_return_register(itl,func,sig);
 
     // func pointer
     if(call_info.flags & FUNC_CALL_FUNC_POINTER_FLAG)
@@ -464,17 +484,38 @@ void handle_call(Interloper& itl, Function& func, const FuncCall& call_info, Reg
     // clean up args after the function call
     clean_args(itl,func,arg_clean);
       
+    // NOTE: func struct will hold a void value if it has nothing
+    const bool returns_value = !is_void(sig.return_type[0]);
+
     // normal return
     // store the return value back into a reg (if its actually bound)
     if(returns_value && !is_special_reg(dst_slot,spec_reg::null) && !sig.hidden_args)
     {
         const RegSlot rv = RegSlot(return_reg_from_type(sig.return_type[0]));
-        const TypedReg dst = {.slot=dst_slot,.type=sig.return_type[0]};
-        const TypedReg src = {.slot=rv,.type=sig.return_type[0]};
-        compile_move(itl,func,dst,src);
+
+        switch(rv.spec)
+        {
+            case spec_reg::rv_struct:
+            {
+                const TypedReg dst = {.slot=dst_slot,.type=sig.return_type[0]};
+                const TypedReg src = {.slot=rv,.type=sig.return_type[0]};
+                compile_move(itl,func,dst,src);
+                break;
+            }
+
+            case spec_reg::rv_gpr:
+            case spec_reg::rv_fpr:
+            {
+                mov_unlock(itl,func,dst_slot,rv.spec);
+                break;
+            }
+
+            default: unreachable();
+        }
     }
 
-    unlock_reg_set(itl,func,sig.locked_regs);
+    const auto set = RegSet(sig.locked_regs,reg_type::gpr);
+    unlock_reg_set(itl,func,set);
 }
 
 void compile_function_call(Interloper& itl, Function& func, AstNode* call_node_ast, RegSlot dst_slot)

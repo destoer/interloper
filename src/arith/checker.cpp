@@ -1,3 +1,5 @@
+void mark_symbol_aliased(Interloper& itl, AstNode* expr);
+
 struct BinType
 {
     Type* ltype;
@@ -389,7 +391,7 @@ TypeResult compute_known_integer_arith(Interloper& itl, ArithBinNode* bin)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 TypeResult compute_known_float_arith(Interloper& itl, ArithBinNode* bin)
@@ -543,7 +545,7 @@ u64 compute_known_unary_arith(ArithUnaryNode* unary)
         }
     }
 
-    assert(false);
+    unreachable();
 }
 
 TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
@@ -603,6 +605,7 @@ TypeResult type_check_arith_unary(Interloper& itl, AstNode* expr)
     return make_builtin(itl,builtin_type::void_t);
 }
 
+
 TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
 {
     auto* addr = reinterpret_cast<AddrOfNode*>(expr);
@@ -618,6 +621,9 @@ TypeResult type_check_addrof(Interloper& itl, AstNode* expr)
     {
         return res.error();
     }
+
+    // If we take an addr on a locally defined symbol then we need to mark it as aliased
+    mark_symbol_aliased(itl,addr->expr);
 
     auto type = *res;
     if(type->flags & TYPE_CONST_STRUCT_ARG_FLAG)
@@ -793,5 +799,5 @@ TypeResult type_check_user_type_info(Interloper& itl, AstNode* expr)
         }
     }
 
-    assert(false);
+    unreachable();
 }

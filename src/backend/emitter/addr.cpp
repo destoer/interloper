@@ -35,11 +35,11 @@ T make_addr_op(RegSlot dst,const Addr& addr, op_type type)
 
 
 template<typename T, typename op_type>
-Opcode make_lowered_addr_instr(lowered_reg_t v1, lowered_reg_t base,lowered_reg_t index, u32 scale, u32 offset, op_type type)
+Opcode make_lowered_addr_instr(LoweredReg v1, LoweredReg base,LoweredReg index, u32 scale, u32 offset, op_type type)
 {
     T addr_op;
     addr_op.addr = {};
-    addr_op.v1.reg = v1;
+    addr_op.v1.lower = v1;
     addr_op.addr.base = base;
     addr_op.addr.index = index;
     addr_op.addr.offset = offset;
@@ -49,28 +49,26 @@ Opcode make_lowered_addr_instr(lowered_reg_t v1, lowered_reg_t base,lowered_reg_
     return Opcode(addr_op,opcode_state::lowered);
 }
 
-Opcode make_lowered_lea_instr(lowered_reg_t v1, lowered_reg_t base,lowered_reg_t index, u32 scale, u32 offset)
+Opcode make_lowered_lea_instr(LoweredReg v1, LoweredReg base,LoweredReg index, u32 scale, u32 offset)
 {
     return make_lowered_addr_instr<Lea>(v1,base,index,scale,offset,take_addr_type::take_addr);
 }
 
-Opcode make_lowered_load_instr(lowered_reg_t v1, lowered_reg_t base, u32 offset, load_type type)
+Opcode make_lowered_load_instr(LoweredReg v1, LoweredReg base, u32 offset, load_type type)
 {
-    return make_lowered_addr_instr<Load>(v1,base,static_cast<u32>(spec_reg::null),1,offset,type);
+    const auto null = LoweredReg(static_cast<u32>(spec_reg::null),reg_type::gpr);
+    return make_lowered_addr_instr<Load>(v1,base,null,1,offset,type);
 }
 
-Opcode make_lowered_store_instr(lowered_reg_t v1, lowered_reg_t base, u32 offset, store_type type)
+Opcode make_lowered_store_instr(LoweredReg v1, LoweredReg base, u32 offset, store_type type)
 {
-    return make_lowered_addr_instr<Store>(v1,base,static_cast<u32>(spec_reg::null),1,offset,type);
+    const auto null = LoweredReg(static_cast<u32>(spec_reg::null),reg_type::gpr);
+    return make_lowered_addr_instr<Store>(v1,base,null,1,offset,type);
 }
 
 void addrof(Interloper& itl,Function& func, RegSlot dst, const StructAddr& struct_addr)
 {
     assert(struct_addr.addr.scale <= 8);
-
-    // mark reg as aliased
-    auto& reg = reg_from_slot(itl,func,struct_addr.addr.base);
-    reg.flags |= ALIASED;
 
     const auto opcode = Opcode(make_addr_op<AddrOf>(dst,struct_addr.addr,take_addr_type::take_addr),opcode_state::ir);
     emit_block_func(itl,func,opcode);
